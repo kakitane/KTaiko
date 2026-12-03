@@ -13,13 +13,13 @@ project(ktaiko C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 pico_sdk_init()
 
-# Firmware version (reported over USB) and the PC-mode USB IDs.
-# 0x1209:0x0001 is the pid.codes test PID: apply for a KTaiko PID before selling and set it here.
-set(KTAIKO_VERSION_MAJOR 0)
-set(KTAIKO_VERSION_MINOR 5)
-set(KTAIKO_VERSION_PATCH 2)
+# Firmware version (reported over USB) and the PC-mode USB IDs (pid.codes 1209:D0CA; firmware 0.5.2 and earlier
+# used the pid.codes test ID 1209:0001).
+set(KTAIKO_VERSION_MAJOR 1)
+set(KTAIKO_VERSION_MINOR 0)
+set(KTAIKO_VERSION_PATCH 0)
 set(KTAIKO_USB_VID 0x1209 CACHE STRING "PC mode USB vendor ID")
-set(KTAIKO_USB_PID 0x0001 CACHE STRING "PC mode USB product ID")
+set(KTAIKO_USB_PID 0xD0CA CACHE STRING "PC mode USB product ID")
 
 add_executable(ktaiko
     src/main.c

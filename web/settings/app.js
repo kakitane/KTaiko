@@ -5,7 +5,8 @@
 // KTaiko settings page (WebUSB; WebHID with ?hid). Parameter ranges come from the device (PARAM_INFO), labels from below.
 'use strict';
 const { Client, FLAGS, CAP_STATE, PROTO_VERSION } = window.KTaikoProto;
-const VID = 0x1209, PID = 0x0001;
+// PC mode USB IDs: 1209:D0CA from firmware 1.0.0, 1209:0001 (pid.codes test ID) up to 0.5.2
+const VID = 0x1209, PIDS = [0xD0CA, 0x0001];
 
 const ROLES = ['左ふち（カッ）', '左面（ドン）', '右面（ドン）', '右ふち（カッ）'];
 const ROLE_KEYS = ['l_rim', 'l_face', 'r_face', 'r_rim'];
@@ -99,8 +100,9 @@ let onHidReport = null;               // receive callback of the current client 
 const LINK = viaHid ? {
   api: () => navigator.hid,
   // the board's config interface (the keyboard interface of the same board is a separate HIDDevice)
-  isBoard: (d) => d.vendorId === VID && d.productId === PID && d.collections.some((c) => c.usagePage === 0xFF00),
-  request: async () => (await navigator.hid.requestDevice({ filters: [{ vendorId: VID, productId: PID, usagePage: 0xFF00 }] }))[0],
+  isBoard: (d) => d.vendorId === VID && PIDS.includes(d.productId) && d.collections.some((c) => c.usagePage === 0xFF00),
+  request: async () => (await navigator.hid.requestDevice({
+    filters: PIDS.map((p) => ({ vendorId: VID, productId: p, usagePage: 0xFF00 })) }))[0],
   open: async (d) => {
     if (!d.opened) await d.open();   // still open after a connection attempt that failed
     if (!hidListening.has(d)) {      // one listener per device, however often it is connected
@@ -113,8 +115,8 @@ const LINK = viaHid ? {
   },
 } : {
   api: () => navigator.usb,
-  isBoard: (d) => d.vendorId === VID && d.productId === PID,
-  request: () => navigator.usb.requestDevice({ filters: [{ vendorId: VID, productId: PID, classCode: 0xFF }] }),
+  isBoard: (d) => d.vendorId === VID && PIDS.includes(d.productId),
+  request: () => navigator.usb.requestDevice({ filters: PIDS.map((p) => ({ vendorId: VID, productId: p, classCode: 0xFF })) }),
   // Reading stopped. When the board leaves USB (unplugged, update mode, reboot) the transfers fail too, and the
   // disconnect event may come after them: wait for it, and report only a board that is still there.
   open: (d) => window.KTaikoUsb.open(d, () => setTimeout(() => {

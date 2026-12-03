@@ -23,7 +23,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 // The board in PC mode: keyboard (HID), config (HID), and the vendor bulk interface with EP 3 OUT / 3 IN.
 class FakeDevice {
   constructor({ vendor = true, claimFails = false } = {}) {
-    this.vendorId = 0x1209; this.productId = 0x0001;
+    this.vendorId = 0x1209; this.productId = 0xD0CA;
     this.opened = false; this.configuration = null; this.claimed = new Set(); this.claimFails = claimFails;
     this.pending = []; this.out = []; this.halts = 0; this.onOut = null;
     const hid = (n, eps) => ({ interfaceNumber: n, alternate: { interfaceClass: 3, endpoints: eps } });

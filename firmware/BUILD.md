@@ -25,7 +25,7 @@ cloned at tag 2.1.1 and its HEAD commit is verified.
 sh firmware/build.sh          # -> firmware/build/ktaiko.uf2 (also .elf .bin .hex .map)
 ```
 Options (CMake cache, passed on by `build.sh`): `sh firmware/build.sh -DKTAIKO_USB_PID=0x....` for the PC-mode product
-ID (default 0x0001 = pid.codes test PID).
+ID (default 0xD0CA, KTaiko's ID at pid.codes).
 
 The build is reproducible: no build date (`PICO_NO_BI_PROGRAM_BUILD_DATE`) and no paths end up in the binary, so
 the same sources give a byte-identical `ktaiko.uf2` on Windows and on Linux. CI checks that
