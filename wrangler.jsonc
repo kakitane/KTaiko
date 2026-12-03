@@ -1,0 +1,10 @@
+// Cloudflare Workers: publishes web/ (home page at /, settings page at /settings/) as static files, no server code.
+// Deployed by Workers Builds on every push to master (deploy command: npx wrangler deploy).
+// "name" must match the Worker's name in the Cloudflare dashboard.
+{
+  "name": "ktaiko",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./web"
+  }
+}

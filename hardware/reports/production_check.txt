@@ -1,0 +1,19 @@
+KTaiko production files check
+SMT parts on board: 64 placements, 29 BOM lines; hand-soldered: J1
+Position file vs SMT BOM: match
+"With header" files (ktaiko_*_jlc_header.csv): SMT parts + J1 (through-hole)
+Extended part types (fee-bearing): 6 -> C138021, C165948, C41378174, C42411119, C50430, C7519
+
+Placement corrections (tools/check_cpl_rotation.py, details in reports/cpl_rotation_check.txt):
+  D3   SOT-23                                   KiCad  90.0 +180 -> JLC 270.0  offset (+0.000, +0.021) mm  [LCSC footprint]
+  D4   SOT-23                                   KiCad  90.0 +180 -> JLC 270.0  offset (+0.000, +0.021) mm  [LCSC footprint]
+  D5   SOT-23                                   KiCad  90.0 +180 -> JLC 270.0  offset (+0.000, +0.021) mm  [LCSC footprint]
+  D6   SOT-23                                   KiCad  90.0 +180 -> JLC 270.0  offset (+0.000, +0.021) mm  [LCSC footprint]
+  J2   USB_C_Receptacle_HRO_TYPE-C-31-M-12      KiCad 180.0   +0 -> JLC 180.0  offset (-0.000, -1.571) mm  [LCSC footprint]
+  L1   L_Abracon_AOTA-B201610S3R3               KiCad   0.0 +180 -> JLC 180.0  offset (+0.000, -0.000) mm  [JLC preview, set by hand]
+  U1   SOT-23-6                                 KiCad  90.0 +270 -> JLC   0.0  offset (+0.000, -0.000) mm  [LCSC footprint]
+  U2   SOT-23-3                                 KiCad   0.0 +180 -> JLC 180.0  offset (+0.033, -0.000) mm  [LCSC footprint]
+  J1   PinHeader_2x04_P2.54mm_Horizontal        KiCad 270.0  +90 -> JLC   0.0  offset (-3.810, -1.270) mm  [LCSC footprint]
+Not verified against LCSC footprint data (check in the JLC placement preview): none
+
+RESULT: PASS

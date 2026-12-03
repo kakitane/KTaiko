@@ -1,0 +1,56 @@
+# Licence of every file in the repository (https://reuse.software). Source files carry their own SPDX
+# header; this file covers the rest (documents, KiCad and CAD data, generated and binary files).
+# Check: reuse lint
+version = 1
+SPDX-PackageName = "KTaiko"
+SPDX-PackageDownloadLocation = "https://github.com/kakitane/KTaiko"
+
+# KTaiko: firmware, web pages and their pictures, board, case, tooling
+[[annotations]]
+path = ["firmware/**", "web/**", "hardware/**", "case/**", "tools/**", ".github/**", "README.md",
+        "README.en.md", ".gitignore", ".gitattributes", "wrangler.jsonc"]
+SPDX-FileCopyrightText = "2026 kakitane"
+SPDX-License-Identifier = "Apache-2.0"
+
+# AT3040 sensor lock: redesigned from the HIDtaiko part drumhead/AT3040sensor_look (Apache-2.0,
+# https://github.com/kasasiki3/HIDtaiko)
+[[annotations]]
+path = "drum/**"
+SPDX-FileCopyrightText = ["2026 kakitane", "2023 kasashiki"]
+SPDX-License-Identifier = "Apache-2.0"
+
+# copied from the Raspberry Pi Pico SDK (external/pico_sdk_import.cmake); its copyright line is in the file
+[[annotations]]
+path = "firmware/pico_sdk_import.cmake"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# the firmware binary also contains the Pico SDK (BSD-3-Clause) and TinyUSB (MIT); see firmware/THIRD-PARTY.md
+[[annotations]]
+path = "firmware/release/*.uf2"
+SPDX-FileCopyrightText = ["2026 kakitane", "2020 Raspberry Pi (Trading) Ltd.", "2018 hathach (tinyusb.org)"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause AND MIT"
+
+# symbols and footprints copied from the KiCad standard libraries by tools/gen_schematic.py, which modifies some of
+# them: derived symbols are flattened ("extends" expanded), the silkscreen of the USB-C receptacle and of the
+# right-angle header beyond the board edge is removed, the tact switch's pads of the same number are marked
+# as joined inside the part (duplicate_pad_numbers_are_jumpers), and the USB-C receptacle, the tact switch and the
+# QFN-60 point at the JLCPCB 3D models in hardware/JLCImport.3dshapes/ (not in the repository)
+[[annotations]]
+path = ["hardware/lib/ktaiko.kicad_sym", "hardware/lib/ktaiko.pretty/**"]
+SPDX-FileCopyrightText = "KiCad Library Team"
+SPDX-License-Identifier = "CC-BY-SA-4.0 WITH KiCad-libraries-exception"
+
+# the two footprints that tools/gen_schematic.py writes itself (not from the KiCad libraries): the RP2350 core
+# regulator inductor and its CIN/COUT, with the land patterns of the Raspberry Pi RP2350A Minimal board (MIT)
+[[annotations]]
+path = ["hardware/lib/ktaiko.pretty/L_Abracon_AOTA-B201610S3R3.kicad_mod",
+        "hardware/lib/ktaiko.pretty/C_0402_1005Metric_RP2350.kicad_mod"]
+SPDX-FileCopyrightText = ["2026 kakitane", "2026 Raspberry Pi Ltd"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+# the board and its manufacturing files contain the core regulator layout of the Raspberry Pi RP2350A Minimal
+# board (MIT)
+[[annotations]]
+path = ["hardware/ktaiko.kicad_pcb", "hardware/production/**"]
+SPDX-FileCopyrightText = ["2026 kakitane", "2026 Raspberry Pi Ltd"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"

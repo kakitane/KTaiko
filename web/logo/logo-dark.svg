@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236.062 64">
+<!--
+SPDX-FileCopyrightText: 2026 kakitane
+
+SPDX-License-Identifier: Apache-2.0
+-->
+<!-- KTaiko logo: the mark of favicon.svg and the name. The letters are outlines made from Noto Sans JP ExtraBold
+     (wght 800, tracking -0.02 em; SIL Open Font License 1.1, OFL-1.1), so the logo looks the same without the font. -->
+<title>KTaiko</title>
+<defs>
+  <clipPath id="ktaiko-disc"><circle cx="32" cy="32" r="32"/></clipPath>
+  <!-- the arms are clipped to the right half of the face: the stem covers x 28..36, and an arm edge near x 28
+       would leave a faint smudge left of the stem at 16 and 32 px in Chrome -->
+  <clipPath id="ktaiko-face-right"><path d="M32 8A24 24 0 0 1 32 56Z"/></clipPath>
+</defs>
+<g>
+  <circle cx="32" cy="32" r="32" fill="#b4561c"/>
+  <circle cx="32" cy="32" r="24" fill="#ebe1cb"/>
+  <rect x="28" y="0" width="8" height="64" fill="#5c2a10" clip-path="url(#ktaiko-disc)"/>
+  <g clip-path="url(#ktaiko-face-right)" fill="none" stroke="#5c2a10" stroke-width="8">
+    <path d="M31.4 39.4L53 13"/>
+    <path d="M39.5 28.5L55 55"/>
+  </g>
+</g>
+<path fill="#eaeae6" transform="translate(74.2129 50.56) scale(0.0506)" d="M89 0V-743H252V-435H255L483 -743H663L437 -448L703 0H525L341 -319L252 -202V0ZM875 0V-607H670V-743H1244V-607H1039V0ZM1391 14Q1340 14 1302.5 -8.5Q1265 -31 1244.5 -69.5Q1224 -108 1224 -156Q1224 -246 1300 -295.5Q1376 -345 1543 -364Q1542 -389 1532.5 -408Q1523 -427 1503.5 -437.5Q1484 -448 1453 -448Q1416 -448 1379 -434Q1342 -420 1301 -397L1244 -504Q1280 -526 1318 -542.5Q1356 -559 1397.5 -568.5Q1439 -578 1483 -578Q1556 -578 1605 -550Q1654 -522 1680 -466Q1706 -410 1706 -325V0H1573L1562 -58H1557Q1522 -27 1480.5 -6.5Q1439 14 1391 14ZM1446 -113Q1475 -113 1498 -126Q1521 -139 1543 -162V-264Q1482 -257 1445.5 -243Q1409 -229 1394 -210Q1379 -191 1379 -168Q1379 -139 1397.5 -126Q1416 -113 1446 -113ZM1829 0V-564H1991V0ZM1910 -649Q1868 -649 1843 -672.5Q1818 -696 1818 -736Q1818 -774 1843 -797.5Q1868 -821 1910 -821Q1951 -821 1976.5 -797.5Q2002 -774 2002 -736Q2002 -696 1976.5 -672.5Q1951 -649 1910 -649ZM2122 0V-798H2281V-337H2286L2465 -564H2644L2449 -331L2659 0H2483L2354 -224L2281 -141V0ZM2923 14Q2852 14 2789 -21Q2726 -56 2687.5 -122.5Q2649 -189 2649 -282Q2649 -376 2687.5 -442Q2726 -508 2789 -543Q2852 -578 2923 -578Q2976 -578 3025.5 -558.5Q3075 -539 3113 -500.5Q3151 -462 3173.5 -407.5Q3196 -353 3196 -282Q3196 -189 3157.5 -122.5Q3119 -56 3056.5 -21Q2994 14 2923 14ZM2923 -118Q2959 -118 2983 -138Q3007 -158 3018.5 -195.5Q3030 -233 3030 -282Q3030 -332 3018.5 -369Q3007 -406 2983 -426Q2959 -446 2923 -446Q2888 -446 2864 -426Q2840 -406 2827.5 -369Q2815 -332 2815 -282Q2815 -233 2827.5 -195.5Q2840 -158 2864 -138Q2888 -118 2923 -118Z"/>
+</svg>

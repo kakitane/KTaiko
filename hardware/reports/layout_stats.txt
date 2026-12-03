@@ -1,0 +1,49 @@
+Layout metrics of ktaiko.kicad_pcb
+
+track length top (F.Cu)       631.4 mm
+track length bottom (B.Cu)     51.4 mm
+signal copper on the bottom layer   50.2 mm (everything except GND)
+  +3V3 24.6, VBUS 17.4, SWCLK 2.5, SWDIO 1.9, VBIAS 1.5, RUN 1.3, UDM 1.0
+right-angle track corners: 2
+  GND 2
+
+vias: 136 GND, 15 other (14 of them fixed hand-placed, 1 from the autorouter)
+  +3V3 5, VBUS 4, UDM 2, RUN 1, SWCLK 1, SWDIO 1, VBIAS 1
+
+group            net           top mm   bot mm  vias
+USB              UDP             11.5      0.0     0
+                 UDM             12.7      1.0     2
+                 USB_DP           4.5      0.0     0
+                 USB_DM           4.2      0.0     0
+BOOT strap       QSPI_SS         18.2      0.0     0
+Core regulator   VREG_LX          4.0      0.0     0
+                 VREG_AVDD        3.5      0.0     0
+                 DVDD            29.6      0.0     0
+Crystal          XIN              6.7      0.0     0
+                 XOUT             2.5      0.0     0
+                 XTAL_O           3.3      0.0     0
+Sensor in        SEN0            17.5      0.0     0
+                 SEN1            18.2      0.0     0
+                 SEN2            20.0      0.0     0
+                 SEN3            21.2      0.0     0
+ADC in           AIN0            10.8      0.0     0
+                 AIN1            15.8      0.0     0
+                 AIN2            20.3      0.0     0
+                 AIN3            24.8      0.0     0
+Bias             VBIAS           25.6      1.5     1
+SWD / RUN        SWCLK           11.4      2.5     1
+                 SWDIO           14.8      1.9     1
+                 RUN             22.4      1.3     1
+Buttons / LEDs   BOOT_SW          4.5      0.0     0
+                 MODE_BTN        17.6      0.0     0
+                 LED_PC          37.5      0.0     0
+                 LED_PC_A         2.2      0.0     0
+                 LED_SW          28.2      0.0     0
+                 LED_SW_A         2.0      0.0     0
+Power            VBUS             4.9     17.4     4
+                 VBUS_F           8.9      0.0     0
+                 +3V3           124.8     24.6     5
+                 AVDD             9.1      0.0     0
+
+GND pour bottom 1806.5 mm2 = 90.7 % of the board (1991.1 mm2), 1 piece(s), largest 1806.5 mm2
+GND pour top    1341.3 mm2 = 67.4 % of the board (1991.1 mm2), 10 piece(s), largest 1158.5 mm2

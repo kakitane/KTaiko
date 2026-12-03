@@ -1,0 +1,212 @@
+{
+ "C_0805_2012Metric|C15850": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "C_0603_1608Metric|C19702": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "C_0402_1005Metric|C1525": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "C_0402_1005Metric_RP2350|C23733": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "C_0603_1608Metric|C15849": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "C_0402_1005Metric|C1548": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "C_0603_1608Metric|C1620": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "C_0402_1005Metric|C23733": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "LED_0603_1608Metric|C89811": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": -0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "LED_0603_1608Metric|C2286": {
+  "phi": 0,
+  "tx": -0.0001,
+  "ty": -0.0001,
+  "symmetric": false,
+  "by_number": true
+ },
+ "SOT-23|C7420333": {
+  "phi": 180,
+  "tx": 0.0208,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "PinHeader_2x04_P2.54mm_Horizontal|C492432": {
+  "phi": 90,
+  "tx": 1.27,
+  "ty": 3.81,
+  "symmetric": false,
+  "by_number": false
+ },
+ "USB_C_Receptacle_HRO_TYPE-C-31-M-12|C165948": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": -1.5709,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0603_1608Metric|C23186": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0402_1005Metric|C138021": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0603_1608Metric|C22859": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0603_1608Metric|C25804": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0402_1005Metric|C11702": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0603_1608Metric|C21190": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0603_1608Metric|C23179": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0603_1608Metric|C25803": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0805_2012Metric|C17514": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0805_2012Metric|C17560": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0603_1608Metric|C22939": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "R_0402_1005Metric|C25105": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "SW_Push_1P1T_XKB_TS-1187A|C318884": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": true,
+  "by_number": false
+ },
+ "SOT-23-6|C7519": {
+  "phi": 270,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "SOT-23-3|C5446": {
+  "phi": 180,
+  "tx": 0.0325,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "QFN-60-1EP_7x7mm_P0.4mm_EP3.4x3.4mm|C41378174": {
+  "phi": 0,
+  "tx": -0.0,
+  "ty": -0.0,
+  "symmetric": false,
+  "by_number": true
+ },
+ "Crystal_SMD_3225-4Pin_3.2x2.5mm|C50430": {
+  "phi": 0,
+  "tx": 0.0,
+  "ty": 0.0,
+  "symmetric": false,
+  "by_number": true
+ }
+}

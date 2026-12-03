@@ -1,0 +1,201 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 kakitane
+
+SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>KTaiko | USB converter board for taiko drum controllers</title>
+<meta name="description" content="A USB converter board for home-made taiko drum controllers (four piezo sensors). It works as a keyboard on a PC and as a gamepad on the Nintendo Switch, and takes HIDtaiko drums as they are.">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="KTaiko">
+<meta property="og:description" content="A USB converter board for home-made taiko drum controllers: a keyboard on a PC, a gamepad on the Nintendo Switch">
+<meta property="og:url" content="https://kakitane.github.io/KTaiko/en/">
+<meta property="og:image" content="https://kakitane.github.io/KTaiko/img/ktaiko_render_iso.png">
+<link rel="alternate" hreflang="ja" href="https://kakitane.github.io/KTaiko/">
+<link rel="alternate" hreflang="en" href="https://kakitane.github.io/KTaiko/en/">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../home.css">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+</head>
+<body>
+<nav class="nav" aria-label="Site">
+  <div class="wrap">
+    <a class="wordmark" href="./"><img src="../logo/logo-dark.svg" alt="KTaiko" width="103" height="28"></a>
+    <div class="links">
+      <a href="#build">Build</a>
+      <a href="#download">Downloads</a>
+      <a href="#docs">Documents</a>
+      <a href="https://github.com/kakitane/KTaiko">GitHub</a>
+      <a href="../" hreflang="ja" lang="ja">日本語</a>
+    </div>
+    <a class="pill" href="../settings/">Settings page</a>
+  </div>
+</nav>
+
+<main>
+<section class="hero">
+  <h1>KTaiko</h1>
+  <p class="tagline">Your home-made taiko drum, on PC and Switch.</p>
+  <p class="lead wrap">A USB converter board for home-made taiko drum controllers (four piezo sensors). It works as a keyboard on a PC and as a gamepad on the Nintendo Switch.</p>
+  <p class="ctas">
+    <a class="pill" href="#build">See how to build one</a>
+    <a class="more" href="../settings/?demo">Open the settings page in demo mode</a>
+  </p>
+  <figure>
+    <img src="../img/board_hero.webp" width="1800" height="1505" alt="The KTaiko board: RP2354A in the middle, USB-C on the far edge, the sensor connector on the near edge">
+  </figure>
+</section>
+
+<section class="band center" aria-labelledby="drumTitle">
+  <div class="wrap">
+    <h2 class="headline" id="drumTitle">Hit a zone, type a key.</h2>
+    <p class="sub">On a PC it is a keyboard; on the Switch, a controller. The settings page changes which keys and buttons are used.</p>
+    <figure class="drum">
+      <svg viewBox="0 0 320 352" role="img" aria-labelledby="drumSvgTitle">
+        <title id="drumSvgTitle">The four zones of the drum and the default PC-mode keys: left rim D, left face F, right face J, right rim K</title>
+        <circle class="rim" cx="160" cy="160" r="150"/>
+        <circle class="face" cx="160" cy="160" r="105"/>
+        <line class="split" x1="160" y1="10" x2="160" y2="310"/>
+        <g class="key ka"><rect x="13.5" y="141" width="38" height="38" rx="8"/><text x="32.5" y="160">D</text></g>
+        <g class="key don"><rect x="86" y="141" width="38" height="38" rx="8"/><text x="105" y="160">F</text></g>
+        <g class="key don"><rect x="196" y="141" width="38" height="38" rx="8"/><text x="215" y="160">J</text></g>
+        <g class="key ka"><rect x="268.5" y="141" width="38" height="38" rx="8"/><text x="287.5" y="160">K</text></g>
+        <g class="zone">
+          <text x="32.5" y="342">Left rim</text>
+          <text x="105" y="342">Left face</text>
+          <text x="215" y="342">Right face</text>
+          <text x="287.5" y="342">Right rim</text>
+        </g>
+      </svg>
+      <figcaption>Default keys in PC mode</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band grey" id="features" aria-labelledby="featuresTitle">
+  <div class="wrap">
+    <h2 class="headline" id="featuresTitle">Features</h2>
+    <div class="tiles">
+      <div class="tile">
+        <div class="art" aria-hidden="true"><div class="leds"><span class="led pc"><i></i>PC</span><span class="led sw"><i></i>Switch</span></div></div>
+        <h3>PC and Switch</h3>
+        <p>The MODE button switches between them, and the board remembers the choice. On a PC it is a keyboard (yellow LED); on the Switch, a controller (red LED).</p>
+      </div>
+      <div class="tile">
+        <div class="art" aria-hidden="true"><div class="bars"><i></i><i></i><i></i><i></i></div></div>
+        <h3>Settings in the browser</h3>
+        <p>Sensitivity, thresholds and keys are set on a settings page in Chrome or Edge (WebUSB). An automatic calibration works them out from hits on the drum.</p>
+      </div>
+      <div class="tile">
+        <div class="art" aria-hidden="true"><span class="big-word">.uf2</span></div>
+        <h3>Driver-free updates</h3>
+        <p>To update the firmware, copy one file onto the USB drive the board shows in update mode.</p>
+      </div>
+      <div class="tile">
+        <div class="art" aria-hidden="true"><div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <h3>Works with HIDtaiko drums</h3>
+        <p>The sensor connector has the same 2×4 pins in the same order as HIDtaiko.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="boardTitle">
+  <div class="wrap">
+    <h2 class="headline" id="boardTitle">Ordered fully assembled.</h2>
+    <p class="sub">The board can be ordered fully assembled from JLCPCB. The case is 3D printed.</p>
+    <div class="specs">
+      <img src="../img/board_top.webp" width="1000" height="1172" loading="lazy" alt="The KTaiko board seen from above">
+      <dl>
+        <div><dt>Size</dt><dd>41.5 × 48 <small>mm</small></dd></div>
+        <div><dt>Sensors</dt><dd>4</dd></div>
+        <div><dt>Microcontroller</dt><dd>RP2354A</dd></div>
+        <div class="long"><dt>Protection</dt><dd>Schottky barrier diodes</dd></div>
+        <div class="long"><dt>Noise filter</dt><dd>Low-pass filter</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="band grey" id="parts" aria-labelledby="partsTitle">
+  <div class="wrap">
+    <h2 class="headline" id="partsTitle">What you need</h2>
+    <div class="cards">
+      <div class="card"><h3>Board</h3><p>Order the board and its assembly from JLCPCB in one order.</p></div>
+      <div class="card"><h3>Case</h3><p>3D printed in PLA or PETG, no supports. Four M3×14 pan-head screws. To fix it to the drum, also print the mount and use four 3 mm wood screws.</p></div>
+      <div class="card"><h3>Sensors</h3><p>Four AT3040 piezo elements, four cables with a 2.54 mm female terminal on one end, a 2×4 female housing, heat-shrink tubing.</p></div>
+      <div class="card"><h3>Drum</h3><p><a href="https://github.com/kasasiki3/HIDtaiko/blob/master/drumhead/readme_drumhead.md">HIDtaiko</a> is recommended; a Taiko Force drum works too.</p></div>
+      <div class="card"><h3>Tuning</h3><p>A PC with Chrome or Edge.</p></div>
+      <div class="card"><h3>Tools</h3><p>Soldering iron, side cutters, a lighter or heat gun (for the heat-shrink), a screwdriver.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="build" aria-labelledby="buildTitle">
+  <div class="wrap">
+    <h2 class="headline" id="buildTitle">How to build one</h2>
+    <p class="sub">Six stages from parts to a playable drum. With a finished board, skip stages 1 to 3 (its firmware is already written).</p>
+    <div class="build">
+      <ol class="steps">
+        <li><b>Order the board</b><span class="meta">1 to 2 weeks for delivery</span></li>
+        <li><b>Write the firmware</b><span class="meta">5 minutes, a PC and a USB-C cable</span></li>
+        <li><b>Print and assemble the case</b><span class="meta">1 to 2 hours of printing, 3D printer, screwdriver</span></li>
+        <li><b>Make the sensors</b><span class="meta">30 minutes, soldering iron, lighter</span></li>
+        <li><b>Prepare the drum</b><span class="meta">To build one, see the HIDtaiko guide</span></li>
+        <li><b>Connect and calibrate</b><span class="meta">15 minutes, automatic calibration on the settings page in Chrome or Edge</span></li>
+      </ol>
+      <figure>
+        <img src="../img/case.webp" width="1200" height="988" loading="lazy" alt="The KTaiko case: the board sits in the base and the lid is held by four screws">
+        <figcaption>The case (base and lid)</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band grey" id="hidtaiko" aria-labelledby="hidtaikoTitle">
+  <div class="wrap">
+    <div class="note-tile">
+      <h2 class="headline" id="hidtaikoTitle">If you built a HIDtaiko</h2>
+      <ul>
+        <li>The sensor connector has the same 2×4 pins in the same order as HIDtaiko, so the drum and its sensors work as they are.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="download" aria-labelledby="downloadTitle">
+  <div class="wrap">
+    <h2 class="headline" id="downloadTitle">Downloads</h2>
+    <div class="files">
+      <a class="file" href="https://github.com/kakitane/KTaiko/tree/master/hardware/production"><b>Board manufacturing files</b><span>Gerbers, BOM, placement. Stage 1</span><code>hardware/production/</code></a>
+      <a class="file" href="https://github.com/kakitane/KTaiko/tree/master/firmware/release"><b>Firmware</b><span>UF2. Stage 2</span><code>firmware/release/</code></a>
+      <a class="file" href="https://github.com/kakitane/KTaiko/tree/master/case/stl"><b>Case</b><span>STL. Stage 3</span><code>case/stl/</code></a>
+      <a class="file" href="https://github.com/kakitane/KTaiko/tree/master/drum/stl"><b>Sensor lock</b><span>STL. Stage 5</span><code>drum/stl/</code></a>
+    </div>
+    <p class="repo">The schematic, board and case sources and all the code are in the <a href="https://github.com/kakitane/KTaiko">GitHub repository</a>.</p>
+
+    <div class="docs" id="docs">
+      <div><h3>Building it</h3><ul><li><a href="https://github.com/kakitane/KTaiko/blob/master/case/README.md">Case</a></li><li><a href="https://github.com/kakitane/KTaiko/blob/master/drum/README.md">Sensor lock</a></li></ul></div>
+      <div><h3>Development</h3><ul><li><a href="https://github.com/kakitane/KTaiko/blob/master/firmware/BUILD.md">Building the firmware</a></li><li><a href="https://github.com/kakitane/KTaiko/blob/master/hardware/README.md">Generating the board</a></li></ul></div>
+    </div>
+    <p class="repo">The case, sensor lock, firmware build and board pages are in English. The <a href="https://github.com/kakitane/KTaiko/blob/master/README.en.md">English README</a> summarises the project.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>KTaiko is licensed under Apache-2.0. The parts that also keep the licence of what they are based on are listed in the <a href="https://github.com/kakitane/KTaiko/blob/master/README.en.md#licences">README</a>.</p>
+    <p>This project owes much of its inspiration to <a href="https://github.com/kasasiki3/HIDtaiko">HIDtaiko</a>. Many thanks to its developer, <a href="https://github.com/kasasiki3">kasasiki3</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

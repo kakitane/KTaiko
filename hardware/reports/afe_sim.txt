@@ -1,0 +1,26 @@
+KTaiko analog front-end simulation (ngspice shared library via KiCad)
+Assumptions: see header of hardware/sim/afe_sim.py
+
+EMF pk     emf_max   AIN max   AIN min  rail max  VBIAS rng
+  +0.05V    +0.04V    1.693V    1.615V    3.300V 1.650-1.650  PASS
+  +1.00V    +0.89V    2.511V    0.958V    3.300V 1.650-1.650  PASS
+ +10.00V    +8.94V    3.434V   -0.134V    3.300V 1.649-1.652  PASS
+ +60.00V   +53.66V    3.490V   -0.190V    3.300V 1.643-1.663  PASS
++100.00V   +89.43V    3.516V   -0.206V    3.316V 1.639-1.671  PASS
+ -60.00V   -53.66V    3.490V   -0.190V    3.300V 1.637-1.656  PASS
+-100.00V   -89.43V    3.522V   -0.205V    3.322V 1.629-1.661  PASS
+
+Limits: AIN within [-0.5 V, min(rail+0.5, 3.8) V]; +3V3 rail <= 3.63 V (RP2350 datasheet abs-max / IOVDD max)
+
+Small-signal gain EMF -> ADC pin (dB):
+       5 Hz :   -5.54 dB
+      10 Hz :   -2.30 dB
+     100 Hz :   -0.23 dB
+    1000 Hz :   -0.23 dB
+    2000 Hz :   -0.28 dB
+    5000 Hz :   -0.64 dB
+   10000 Hz :   -1.74 dB
+   16000 Hz :   -3.39 dB
+   50000 Hz :  -10.84 dB
+
+RESULT: PASS

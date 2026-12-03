@@ -1,0 +1,35 @@
+# pinned tools fetched by setup scripts (not committed; versions + hashes are recorded instead)
+.toolchain/
+# intermediate build output
+hardware/build/
+hardware/ktaiko.kicad_prl
+hardware/*-backups/
+hardware/fp-info-cache
+firmware/build/
+__pycache__/
+*.pyc
+firmware/build-host/
+tools/web-images/build/
+hardware/ci/
+# JLCPCB/LCSC 3D models (JLCImport plugin; terms of use unknown, so not distributed) and the STEP
+# export that contains them
+hardware/JLCImport.*
+hardware/production/ktaiko.step
+# KiCad lock files while a file is open in KiCad
+*.lck
+# local logs (CI keeps the build and test logs as the "firmware" artifact)
+firmware/build_log.txt
+firmware/setup_log.txt
+firmware/tests/test_log.txt
+firmware-build.log
+host-tests.log
+
+# documents kept locally, not published
+/docs/
+
+# local tool settings (may contain credentials)
+.claude/
+.mcp.json
+hardware/.history/
+hardware/en/
+.wrangler/

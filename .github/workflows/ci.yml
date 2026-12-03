@@ -1,0 +1,152 @@
+# SPDX-FileCopyrightText: 2026 kakitane
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: ci
+# Builds and tests the firmware with the pinned toolchain (firmware/toolchain.lock) and re-runs ERC / DRC on
+# the committed KiCad files. A tag v* also publishes a release with the UF2 and the manufacturing files.
+on:
+  push:
+    branches: [master, main]
+    tags: ['v*']
+  pull_request:
+
+# read-only token unless a job asks for more (only the release job writes)
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        # explicit bash = "bash -eo pipefail": without it a failing build/test piped into tee would pass
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pinned toolchain (hashes from firmware/toolchain.lock)
+        run: |
+          set -e
+          LOCK="$GITHUB_WORKSPACE/firmware/toolchain.lock"   # absolute: the step cd's into the temp dir below
+          test -f "$LOCK"
+          lock() { grep "^$1|" "$LOCK" | cut -d'|' -f"$2"; }
+          mkdir -p "$RUNNER_TEMP/tc" && cd "$RUNNER_TEMP/tc"
+          curl -sSL -o arm.tar.xz "$(lock arm-gnu-toolchain-linux 3)"
+          echo "$(lock arm-gnu-toolchain-linux 4)  arm.tar.xz" | sha256sum -c -
+          mkdir arm && tar xf arm.tar.xz -C arm --strip-components=1
+          curl -sSL -o picotool.tar.gz "$(lock picotool-linux 3)"
+          echo "$(lock picotool-linux 4)  picotool.tar.gz" | sha256sum -c -
+          tar xzf picotool.tar.gz
+          git clone --quiet --branch 2.1.1 --depth 1 https://github.com/raspberrypi/pico-sdk.git sdk
+          test "$(git -C sdk rev-parse HEAD)" = "$(lock pico-sdk 4)"
+          git -C sdk submodule update --init --depth 1 lib/tinyusb
+          curl -sSL -o ninja.zip "$(lock ninja-linux 3)"
+          echo "$(lock ninja-linux 4)  ninja.zip" | sha256sum -c -
+          mkdir ninja && unzip -q ninja.zip -d ninja
+          echo "$PWD/ninja" >> "$GITHUB_PATH"
+          pip install --quiet cmake==3.31.6
+          echo "PICO_SDK_PATH=$PWD/sdk" >> "$GITHUB_ENV"
+          echo "PICO_TOOLCHAIN_PATH=$PWD/arm" >> "$GITHUB_ENV"
+          echo "PICOTOOL_DIR=$PWD/picotool" >> "$GITHUB_ENV"
+      - name: Build firmware
+        run: sh firmware/build.sh 2>&1 | tee firmware-build.log
+      - name: Host unit tests + web protocol check
+        # REQUIRE_NODE: the web tests must run here (locally they are skipped without Node.js)
+        run: REQUIRE_NODE=1 sh firmware/tests/run_tests.sh 2>&1 | tee host-tests.log
+      - name: Generated demo table is committed
+        run: git diff --exit-code web/settings/demo_params.js
+      - name: Web page scripts parse
+        # app.js, chart.js, wave.js and demo.js (settings page) and home.js (home page) are not loaded by the tests above
+        run: for f in web/*.js web/settings/*.js; do node --check "$f"; done
+      - name: Home page images match their sources
+        # web/img/ holds a copy of the board render (the sites publish only web/; the pages use it as the link
+        # preview image); a regenerated render must be copied again
+        run: |
+          fail=0
+          for p in hardware/reports/ktaiko_render_iso.png; do
+            if ! cmp -s "$p" "web/img/$(basename "$p")"; then
+              echo "web/img/$(basename "$p") differs from $p; fix: cp $p web/img/"; fail=1
+            fi
+          done
+          exit $fail
+      - name: Release UF2 = this build
+        # firmware/release/ktaiko-<version>.uf2 must be exactly what these sources build (the build is
+        # reproducible: no build date, no paths). A source change needs a version bump and a rebuilt release file.
+        run: |
+          v() { sed -n "s/^set(KTAIKO_VERSION_$1 \([0-9]*\))/\1/p" firmware/CMakeLists.txt; }
+          REL="ktaiko-$(v MAJOR).$(v MINOR).$(v PATCH).uf2"
+          echo "release file: firmware/release/$REL"
+          (cd firmware/release && sha256sum -c "$REL.sha256")
+          cmp "firmware/release/$REL" firmware/build/ktaiko.uf2
+      - uses: actions/upload-artifact@v7
+        if: always()   # the build and logs are kept also when a check failed (to compare with release/)
+        with:
+          name: firmware
+          path: |
+            firmware/build/ktaiko.uf2
+            firmware/build/ktaiko.elf
+            firmware-build.log
+            host-tests.log
+
+  licences:
+    # every file has its licence (SPDX header or REUSE.toml); see https://reuse.software
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: REUSE lint
+        run: pipx run --spec "reuse[charset-normalizer]==6.3.0" reuse lint
+
+  hardware:
+    runs-on: ubuntu-24.04
+    container:
+      image: kicad/kicad:10.0.6
+      options: --user root
+    steps:
+      - uses: actions/checkout@v7
+      - name: ERC and DRC (all severities, schematic parity)
+        working-directory: hardware
+        run: |
+          set -e
+          mkdir -p ci
+          kicad-cli sch erc --severity-all --exit-code-violations -o ci/erc.rpt ktaiko.kicad_sch
+          kicad-cli pcb drc --severity-all --schematic-parity --exit-code-violations -o ci/drc.rpt ktaiko.kicad_pcb
+          cat ci/erc.rpt ci/drc.rpt
+      - name: Case dimensions match the layout
+        # case/board_dims.scad is generated from the board; a layout change must regenerate it (and the STLs)
+        working-directory: hardware
+        run: |
+          set -e
+          cp ../case/board_dims.scad ci/board_dims.committed.scad
+          python3 tools/export_case_dims.py > /dev/null
+          diff ci/board_dims.committed.scad ../case/board_dims.scad
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: hardware-reports
+          path: hardware/ci/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [firmware, hardware, licences]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish release
+        # the tag must be v<firmware version>; the UF2 is the committed release file, which the firmware job
+        # has just compared with its own build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v() { sed -n "s/^set(KTAIKO_VERSION_$1 \([0-9]*\))/\1/p" firmware/CMakeLists.txt; }
+          VER="$(v MAJOR).$(v MINOR).$(v PATCH)"
+          if [ "${GITHUB_REF_NAME#v}" != "$VER" ]; then
+            echo "tag $GITHUB_REF_NAME does not match the firmware version $VER (firmware/CMakeLists.txt)"; exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --draft --title "KTaiko $GITHUB_REF_NAME" \
+            "firmware/release/ktaiko-$VER.uf2" "firmware/release/ktaiko-$VER.uf2.sha256" firmware/THIRD-PARTY.md LICENSE \
+            hardware/production/ktaiko_gerber.zip \
+            hardware/production/ktaiko_bom_jlc.csv hardware/production/ktaiko_cpl_jlc.csv \
+            hardware/production/ktaiko_bom_jlc_header.csv hardware/production/ktaiko_cpl_jlc_header.csv \
+            hardware/production/ktaiko_bom_full.csv case/stl/*.stl drum/stl/*.stl

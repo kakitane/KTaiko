@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!--
+SPDX-FileCopyrightText: 2026 kakitane
+
+SPDX-License-Identifier: Apache-2.0
+-->
+<!-- KTaiko mark: a drum head seen from above (rim and face); the line that splits it into left and right is the
+     stem of a K, whose two arms reach the rim -->
+<title>KTaiko</title>
+<defs>
+  <clipPath id="ktaiko-disc"><circle cx="32" cy="32" r="32"/></clipPath>
+  <!-- the arms are clipped to the right half of the face: the stem covers x 28..36, and an arm edge near x 28
+       would leave a faint smudge left of the stem at 16 and 32 px in Chrome -->
+  <clipPath id="ktaiko-face-right"><path d="M32 8A24 24 0 0 1 32 56Z"/></clipPath>
+</defs>
+<g>
+  <circle cx="32" cy="32" r="32" fill="#b4561c"/>
+  <circle cx="32" cy="32" r="24" fill="#ebe1cb"/>
+  <rect x="28" y="0" width="8" height="64" fill="#5c2a10" clip-path="url(#ktaiko-disc)"/>
+  <g clip-path="url(#ktaiko-face-right)" fill="none" stroke="#5c2a10" stroke-width="8">
+    <path d="M31.4 39.4L53 13"/>
+    <path d="M39.5 28.5L55 55"/>
+  </g>
+</g>
+</svg>

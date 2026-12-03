@@ -1,0 +1,57 @@
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="web/logo/logo-dark.svg"><img src="web/logo/logo.svg" alt="KTaiko" height="64"></picture></h1>
+
+[![ci](https://github.com/kakitane/KTaiko/actions/workflows/ci.yml/badge.svg)](https://github.com/kakitane/KTaiko/actions/workflows/ci.yml)
+
+家庭用の太鼓コントローラを、PC ではキーボード、Nintendo Switch ではゲームパッドとして使えるようにする高性能 USB 変換基板です。
+
+[ホームページ](https://kakitane.github.io/KTaiko/) ・ [English](README.en.md)
+
+<p>
+  <img src="hardware/reports/ktaiko_render_iso.png" width="48%" alt="KTaiko 基板">
+  <img src="case/preview_assembly.png" width="48%" alt="KTaiko ケース">
+</p>
+
+## 特長
+- **PC と Switch の両方に対応**：MODE ボタンで切り替え、選んだモードは電源を切っても残ります。
+  - PC：キーボードとして動作。黄色の LED が点きます。
+  - Switch：コントローラとして動作。赤の LED が点きます。
+- **ブラウザで設定**：Chrome / Edge の設定ページで、感度・しきい値・キーなどを変えられます。叩くだけで調整が終わる自動調整もあります。
+- **ドライバー不要で更新**：ファームウェアは、USB ドライブにファイルをコピーするだけで更新できます。
+- **HIDtaiko の太鼓をそのまま使える**：センサーのコネクタは [HIDtaiko](https://github.com/kasasiki3/HIDtaiko) と同じ 2×4 ピン・同じ並びです。
+
+## 使い方
+1. 太鼓のセンサーを、KTaiko の下側のコネクタに挿します。
+2. USB-C で PC か Switch につなぎます。PC ではそのままキーボードとして使えます。Switch で使うときは MODE ボタンを短く押して Switch モードに切り替えます。
+3. 叩いて反応を確かめます。調整は [設定ページ](https://kakitane.github.io/KTaiko/settings/)（Chrome / Edge）の「自動調整を始める」で行います。
+
+## 作り方
+基板は JLCPCB で、センサーのコネクタも含めて部品の実装まで注文できます。ケースは 3D プリンタで印刷します。太鼓本体は、HIDtaiko や太鼓フォースが使えます。
+
+## ドキュメント
+| 対象 | 文書 |
+|---|---|
+| 作成 | [ケース](case/README.md)、[センサーの固定具](drum/README.md) |
+| 開発 | [ファームウェアのビルド](firmware/BUILD.md)、[基板の生成](hardware/README.md) |
+
+## リポジトリ構成
+| フォルダ | 内容 |
+|---|---|
+| `hardware/` | 基板の KiCad プロジェクトと、JLCPCB に注文するためのファイル（`production/`） |
+| `firmware/` | ファームウェア。配布用のファイルは `release/` |
+| `web/` | ホームページと、設定ページ（`settings/`、HTML/JS、WebUSB）。設定ページは `?demo` を付けて開くと基板なしで画面を試せます（`?dev` で開発者向けの機能を表示） |
+| `case/` | 基板のケース（3D プリント） |
+| `drum/` | AT3040 センサーの固定具 |
+
+## ライセンス
+[Apache-2.0](LICENSES/Apache-2.0.txt)（ファームウェア、基板、ケース、ホームページ、文書）。次の部分は、元にしたもののライセンスも引き継ぎます。
+
+| 対象 | ライセンス |
+|---|---|
+| 内蔵電源まわりの部品配置と銅の形（Raspberry Pi の RP2350A Minimal 基板を元にしたもの: `hardware/tools/gen_layout.py` の `REG_ZONES` など、それを含む基板と製造ファイル、`hardware/lib/` の L1 と CIN/COUT のフットプリント） | Apache-2.0 と [MIT](LICENSES/MIT.txt)（Copyright (c) 2026 Raspberry Pi Ltd） |
+| 部品のシンボルとフットプリント（`hardware/lib/`、KiCad の標準ライブラリからコピーして一部を変更したもの。L1 と CIN/COUT を除く） | [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt)（[KiCad ライブラリの例外](LICENSES/KiCad-libraries-exception.txt)つき） |
+| `firmware/pico_sdk_import.cmake` と、配布するファームウェア（`firmware/release/*.uf2`）に含まれる Pico SDK・TinyUSB | [BSD-3-Clause](LICENSES/BSD-3-Clause.txt)、[MIT](LICENSES/MIT.txt)（著作権の表示は [`firmware/THIRD-PARTY.md`](firmware/THIRD-PARTY.md)） |
+
+ファイルごとのライセンスは、各ファイルの先頭の SPDX 行と [`REUSE.toml`](REUSE.toml) に書いています（[REUSE](https://reuse.software/) 形式）。
+
+## 謝辞
+本プロジェクトは [HIDtaiko](https://github.com/kasasiki3/HIDtaiko) から大きな着想を得ています。開発者である [kasasiki3](https://github.com/kasasiki3) 氏に心より感謝申し上げます。

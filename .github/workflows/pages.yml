@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 kakitane
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: pages
+# Publishes web/ to GitHub Pages: home page https://kakitane.github.io/KTaiko/ (web/index.html, en/), settings page
+# https://kakitane.github.io/KTaiko/settings/ (web/settings/)
+# Skipped while the repository is private. After it is made public, enable Pages once
+# (Settings -> Pages -> Source: GitHub Actions) and run this workflow (Actions -> pages -> Run workflow).
+# From then on every push that changes web/ updates the page.
+on:
+  push:
+    branches: [master]
+    paths: ['web/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v5

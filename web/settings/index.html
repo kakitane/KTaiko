@@ -1,0 +1,271 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 kakitane
+
+SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- only this site's own scripts; styles set from the scripts (meters, chart colours) need inline styles -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>KTaiko 設定</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <h1><img src="../favicon.svg" alt="" width="24" height="24">KTaiko 設定</h1>
+    <a class="home-link" href="../">ホームページ</a>
+  </div>
+  <div id="conn">
+    <span id="devinfo">未接続</span>
+    <button id="btnDemo" hidden>デモ表示（本体なし）</button>   <!-- developer: shown with ?dev -->
+    <button id="btnBootGuide" hidden>更新の手順</button>
+    <button id="btnConnect" class="primary">接続</button>
+  </div>
+</header>
+
+<div id="nolink" class="warn" hidden>
+  このブラウザでは本体に接続できません。パソコンの Chrome または Edge で開いてください。
+</div>
+<div id="demoBanner" class="demo" hidden>
+  デモ表示中です。変更は画面上だけで、モニターのデータは架空です。
+</div>
+<p id="connHint" class="note conn-hint">
+  接続されていません。接続器が<b> PC モード（LED 黄色）</b>に設定されていることを確認し、右上の「接続」ボタンを押してください。
+</p>
+<div id="swnote" class="warn" hidden>
+  <b>Switch モード</b>の本体には接続できません。MODE を短く押して PC モード（黄色 LED）にしてから接続してください。
+</div>
+
+<div id="bootPanel" class="panel" hidden>
+  <h2>ファームウェアの更新</h2>
+  <p id="bootState">本体はファームウェア更新モードに入りました（LED は消えています）。設定ページとの接続は切れています。</p>
+  <p id="bootBack" hidden><b>本体が再起動しました。</b>自動で接続できないときは、上の「接続」を押してください。</p>
+  <ol>
+    <li>パソコンに「<b>RP2350</b>」というドライブが現れます（USB メモリと同じように表示されます）。</li>
+    <li>新しいファームウェア <a id="fwLink" href="https://github.com/kakitane/KTaiko/tree/master/firmware/release" target="_blank" rel="noopener"><code id="fwName">ktaiko-x.y.z.uf2</code></a> をダウンロードして、そのドライブにドラッグ＆ドロップします。</li>
+    <li>書き込みが終わると、本体が自動で再起動します（赤 LED なら MODE を短く押して黄色に）。</li>
+    <li>このページが自動で接続し直します。設定はそのまま残ります（「設定は既定値」と出たら、保存したファイルから読み込みます）。</li>
+  </ol>
+  <p class="note">ドライブが現れないとき: データ通信できる USB ケーブルか確かめて挿し直すか、本体の BOOT を押しながら RESET を押してください。<br>
+    更新しないで戻すとき: USB を挿し直すか、RESET を押します。</p>
+  <button id="bootClose">閉じる</button>
+</div>
+
+<main id="main" class="layout" hidden>
+<nav class="toc" aria-label="設定の項目">
+  <a href="#sMode">モード</a>
+  <a href="#sCalib">自動調整</a>
+  <a href="#sCh">センサー</a>
+  <a href="#sChart">レベルのグラフ</a>
+  <a href="#sWave">打撃の波形</a>
+  <a href="#sDet">判定</a>
+  <a href="#sKeys">PC のキー</a>
+  <a href="#sSw">Switch のボタン</a>
+</nav>
+
+<div class="col-main">
+  <section id="sMode">
+    <h2 id="modeTitle">モード</h2>
+    <div class="segmented" role="radiogroup" aria-labelledby="modeTitle">
+      <label><input type="radio" name="mode" value="0">PC</label>
+      <label><input type="radio" name="mode" value="1">Switch</label>
+    </div>
+    <p class="note">「保存して再起動」で反映されます。Switch モードにすると、このページには接続できなくなります。</p>
+  </section>
+
+  <section id="sCalib">
+    <h2>自動調整</h2>
+    <p class="note">叩いて、部位・感度・しきい値・クロストークをまとめて設定できます。</p>
+    <div class="row">
+      <button id="btnCalib" class="primary">自動調整を始める</button>
+    </div>
+  </section>
+
+  <section id="sCh">
+    <h2>センサー（チャンネル）</h2>
+    <p class="note">CH0〜CH3 はコネクタの列、部位はそのセンサーを割り当てる場所です。しきい値より小さい反応は無視し、感度はセンサーごとの反応の差をそろえる倍率です。</p>
+    <table id="chTable">
+      <thead><tr><th>CH</th><th>部位</th><th>しきい値</th><th>感度 %</th><th>レベル</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="sChart">
+    <h2>レベルのグラフ</h2>
+    <p class="note">各 CH の振幅の変化です。点線＝しきい値、●＝受付、○＝クロストーク、上端の赤＝飽和。</p>
+    <div class="row chart-controls">
+      <span id="chartLegend" class="chart-legend"></span>
+      <label>表示 <select id="chartWindow">
+        <option value="2000" selected>2 秒</option><option value="5000" >5 秒</option><option value="10000">10 秒</option>
+        <option value="30000">30 秒</option><option value="60000">60 秒</option>
+      </select></label>
+      <label><input type="checkbox" id="chartLog"> 対数の目盛り</label>
+      <button id="chartPause">一時停止</button>
+      <button id="chartCsv" hidden>CSV に保存</button>   <!-- developer: shown with ?dev -->
+    </div>
+    <div class="chart-wrap">
+      <canvas id="chart" tabindex="0" role="img" aria-label="各チャンネルのレベルの時間変化"></canvas>
+      <div id="chartTip" class="chart-tip" hidden></div>
+    </div>
+  </section>
+
+  <section id="sWave">
+    <h2>打撃の波形</h2>
+    <p class="note">1 打撃の波形です。点線＝しきい値（打撃の後に上がって戻る）、灰色＝多重防止期間、縦の点線＝記録のきっかけ。● ○ はレベルのグラフと同じです。</p>
+    <p id="waveOld" class="note bad" hidden>この本体のファームウェアは波形の記録に対応していません。ファームウェアを更新してください。</p>
+    <div class="row chart-controls">
+      <label>きっかけ <select id="waveCh">
+        <option value="15">すべて</option><option value="1">CH0</option><option value="2">CH1</option><option value="4">CH2</option><option value="8">CH3</option>
+      </select></label>
+      <label>反応 <select id="waveFlags">
+        <option value="3">すべて</option><option value="1">受け付けた打撃</option><option value="2">除外した反応</option><option value="0">待たずに記録（静かなときのノイズ）</option>
+      </select></label>
+      <label>打撃の前 <select id="wavePre">
+        <option value="5">5 ms</option><option value="16" selected>16 ms</option><option value="50">50 ms</option>
+      </select></label>
+      <label><input type="checkbox" id="waveRepeat"> 続けて記録</label>
+      <button id="waveArm">記録を待つ</button>
+      <span id="waveStatus" class="wave-status" aria-live="polite"></span>
+    </div>
+    <div class="row chart-controls">
+      <span id="waveLegend" class="chart-legend"></span>
+      <label>表示 <select id="waveRange">
+        <option value="all">全体</option><option value="-2,10">−2〜+10 ms</option><option value="-5,40">−5〜+40 ms</option>
+      </select></label>
+      <label><input type="checkbox" id="waveFit"> CH ごとに縦軸を合わせる</label>
+      <button id="waveCsv" hidden>CSV に保存</button>   <!-- developer: shown with ?dev -->
+    </div>
+    <div class="chart-wrap">
+      <canvas id="wave" tabindex="0" role="img" aria-label="記録した打撃の波形（CH ごとに 1 段）。値は下の表で確認できます"></canvas>
+      <div id="waveTip" class="chart-tip" hidden></div>
+    </div>
+    <table id="waveTable" hidden>
+      <thead><tr><th>CH</th><th>最大の振れ</th><th>しきい値を超えた時刻</th><th>超えていた時間</th><th>振動の周波数</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="waveNote" class="note" hidden></p>
+  </section>
+
+  <section id="sDet">
+    <h2>判定</h2>
+    <div id="detParams"></div>
+  </section>
+
+  <section id="sKeys">
+    <h2>PC モードのキー</h2>
+    <div id="keyParams"></div>
+  </section>
+
+  <section id="sSw">
+    <h2>Switch モードのボタン</h2>
+    <p class="note">部位ごとに使うボタンを左から選びます。2 番目以降は連打用です。</p>
+    <table id="swTable"><thead><tr><th>部位</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody></tbody></table>
+    <div id="swParams" class="grid"></div>
+  </section>
+
+  <section id="ptestSection" hidden>   <!-- developer: shown with ?dev -->
+    <details id="ptest">
+      <summary><b>出荷検査</b>（販売する基板を 1 枚ずつ確認する）</summary>
+      <table class="ptest">
+        <tr><td>基板 ID / FW</td><td id="ptId">-</td><td id="ptIdR"></td></tr>
+        <tr><td>VBUS（TP1）V</td><td><input type="number" step="0.01" id="ptVbus"></td><td id="ptVbusR">4.75〜5.25</td></tr>
+        <tr><td>3V3（TP2）V</td><td><input type="number" step="0.01" id="pt3v3"></td><td id="pt3v3R">3.23〜3.37</td></tr>
+        <tr><td>VBIAS（TP4）V</td><td><input type="number" step="0.01" id="ptBias"></td><td id="ptBiasR">1.55〜1.68</td></tr>
+        <tr><td>入力の DC（各 CH、自動）V</td><td id="ptDc">-</td><td id="ptDcR"></td></tr>
+        <tr><td>センサー（各 CH を 1 回叩く）</td><td id="ptCh">CH0 ・ CH1 ・ CH2 ・ CH3</td><td id="ptChR"></td></tr>
+        <tr><td>目視</td><td colspan="2">
+          <label><input type="checkbox" class="ptv" data-k="led_pc"> 黄 LED 点灯、叩くと一瞬消える</label><br>
+          <label><input type="checkbox" class="ptv" data-k="mode_btn"> MODE で赤 LED に切り替わり、もう一度押すと黄に戻る（最後に確認）</label><br>
+          <label><input type="checkbox" class="ptv" data-k="boot_reset"> BOOT を押しながら RESET で RP2350 が現れる（最後に確認）</label>
+        </td></tr>
+      </table>
+      <div class="row"><b id="ptResult">未判定</b> <button id="btnPtStart">検査を始める（モニター開始）</button> <button id="btnPtSave">結果を保存（JSON）</button></div>
+    </details>
+  </section>
+</div>
+
+<aside class="col-side">
+  <section class="actions">
+    <div class="save-row">
+      <button id="btnSave" class="primary">保存</button>
+      <button id="btnSaveReboot">保存して再起動</button>
+      <span id="unsavedNote" class="unsaved-note" hidden>未保存の変更があります</span>
+    </div>
+    <div class="more-row">
+      <button id="btnDefaults">既定値に戻す</button>
+      <button id="btnBoot">ファームウェア更新モードへ</button>
+      <button id="btnExport">設定をファイルに保存</button>
+      <button id="btnImport">ファイルから読み込む</button>
+    </div>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </section>
+  <section>
+    <h2>プリセット</h2>
+    <p class="note">モード以外の全設定に名前を付けて残します。切り替えると本体にも保存されます。プリセットはこのブラウザにだけ残ります。</p>
+    <ul id="presetList" class="preset-list"></ul>
+    <p id="presetEmpty" class="note">まだプリセットはありません。</p>
+    <div class="row preset-new">
+      <input type="text" id="presetName" maxlength="20" placeholder="名前（例: 精度重視）" aria-label="プリセットの名前">
+      <button id="btnPresetSave">今の設定を保存</button>
+    </div>
+    <p id="presetNoStore" class="note bad" hidden>このブラウザではプリセットを保存できません（プライベートウィンドウや、サイトデータの保存がオフのときなど）。</p>
+  </section>
+
+  <section>
+    <h2>モニター</h2>
+    <label class="choice"><input type="checkbox" id="monOn"> 叩いた結果を表示する</label>
+    <div id="meters"></div>
+    <div class="row mon-row"><span id="hitCounts"></span> <span id="dropped"></span> <button id="btnClearLog">ログを消す</button></div>
+    <ol id="hitLog"></ol>
+  </section>
+</aside>
+</main>
+
+<dialog id="calibDlg" aria-labelledby="calibTitle">
+  <h2 id="calibTitle">自動調整</h2>
+  <ol id="calibSteps" class="steps">
+    <li>ノイズ</li><li>弱く叩く</li><li>普通に叩く</li><li>結果</li>
+  </ol>
+  <div id="calibIntro">
+    <p>次の 3 ステップで合わせます。</p>
+    <ol>
+      <li><b>ノイズ</b>: 5 秒間、太鼓に触れずに待ちます。</li>
+      <li><b>弱く叩く</b>: 左ふち → 左面 → 右面 → 右ふちの順に、ゲームで反応してほしい一番弱い強さで 5 回ずつ叩きます。</li>
+      <li><b>普通に叩く</b>: 同じ順に、普段の強さで 8 回ずつ叩きます。</li>
+    </ol>
+    <p class="note">数が進まないときは、少しだけ強く叩いてください。</p>
+  </div>
+  <p id="calibStep" class="calib-step" aria-live="polite"></p>
+  <p id="calibCount" class="calib-count"></p>
+  <div id="calibResult"></div>
+  <div class="row calib-buttons">
+    <button id="btnCalibGo" class="primary">始める</button>
+    <button id="btnCalibNext" hidden>この部位を終えて次へ</button>
+    <button id="btnCalibApply" class="primary" hidden>提案を適用する</button>
+    <button id="btnCalibRetry" hidden>やり直す</button>
+    <button id="btnCalibStop" hidden>中止</button>
+    <button id="btnCalibClose">閉じる</button>
+  </div>
+</dialog>
+
+<div id="status" role="status" aria-live="polite" title="クリックで閉じる" hidden></div>
+<footer>KTaiko — firmware/web: Apache-2.0</footer>
+<script src="proto.js"></script>
+<script src="usb.js"></script>
+<script src="demo_params.js"></script>
+<script src="demo.js"></script>
+<script src="calib.js"></script>
+<script src="presets.js"></script>
+<script src="chart.js"></script>
+<script src="wave.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
