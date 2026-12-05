@@ -7,7 +7,7 @@
 'use strict';
 const { spawn } = require('child_process');
 const path = require('path');
-const { Client, FLAGS, CAP_STATE, PROTO_VERSION } = require(path.join(__dirname, '..', '..', 'web', 'settings', 'proto.js'));
+const { Client, FLAGS, CAP_STATE, PROTO_VERSION, fwOlder } = require(path.join(__dirname, '..', '..', 'web', 'settings', 'proto.js'));
 
 // expected firmware version: argv[3] (run_tests.sh passes the one from firmware/CMakeLists.txt)
 const FW = process.argv[3];
@@ -34,6 +34,13 @@ const transport = {
 
 let fails = 0, checks = 0;
 function check(cond, msg) { checks++; if (!cond) { fails++; console.log('  FAIL ' + msg); } }
+
+// fwOlder: the page tells the user when the board's firmware is older than the newest one (demo_params.js fw)
+for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], ['1.2.0', '1.2.10', true],
+  ['1.2.0', '1.2.0', false], ['1.10.0', '1.9.0', false], ['2.0.0', '1.9.9', false],
+  ['', '1.2.0', false], [undefined, '1.2.0', false], ['1.1.0', undefined, false], ['1.1', '1.2.0', false]]) {
+  check(typeof fwOlder === 'function' && fwOlder(a, b) === want, `fwOlder(${a}, ${b}) = ${want}`);
+}
 
 (async () => {
   const c = new Client(transport);

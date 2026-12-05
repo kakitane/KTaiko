@@ -176,8 +176,17 @@
     return cap;
   }
 
+  // Firmware version a ('1.1.0', as INFO gives it) is older than b; false when either is not x.y.z.
+  function fwOlder(a, b) {
+    const parse = (v) => (/^\d+\.\d+\.\d+$/.test(v || '') ? v.split('.').map(Number) : null);
+    const x = parse(a), y = parse(b);
+    if (!x || !y) return false;
+    for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
+    return false;
+  }
+
   const PROTO_VERSION = 3;   // firmware/src/proto.h
-  const api = { Client, CMD, EVT, FLAGS, CAP_STATE, GET_MAX, PROTO_VERSION, parseCapture };
+  const api = { Client, CMD, EVT, FLAGS, CAP_STATE, GET_MAX, PROTO_VERSION, parseCapture, fwOlder };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KTaikoProto = api;
 })(typeof window !== 'undefined' ? window : globalThis);

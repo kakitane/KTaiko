@@ -4,7 +4,7 @@
 
 // KTaiko settings page (WebUSB; WebHID with ?hid). Parameter ranges come from the device (PARAM_INFO), labels from below.
 'use strict';
-const { Client, FLAGS, CAP_STATE, PROTO_VERSION } = window.KTaikoProto;
+const { Client, FLAGS, CAP_STATE, PROTO_VERSION, fwOlder } = window.KTaikoProto;
 // PC mode USB IDs: 1209:D0CA from firmware 1.0.0, 1209:0001 (pid.codes test ID) up to 0.5.2
 const VID = 0x1209, PIDS = [0xD0CA, 0x0001];
 
@@ -186,6 +186,15 @@ function stopSession() {
   waveStop('');
 }
 
+// The board runs older firmware than the newest in this repository (demo_params.js is generated from it, CI keeps
+// it in sync): say so while it is connected (hidden with the settings, see style.css). fw '' hides it.
+function showFwNew(fw) {
+  const latest = (window.KTAIKO_DEMO || {}).fw;
+  $('fwNew').hidden = !fwOlder(fw, latest);
+  $('fwNewVer').textContent = latest;
+  $('fwNewCur').textContent = fw;
+}
+
 // Throws on failure (the caller reports it); returns false when the board runs in Switch mode.
 let devProto = 0;   // protocol version of the connected board
 async function start(transport, demo) {
@@ -211,6 +220,7 @@ async function start(transport, demo) {
     : `接続中 — FW ${info.fw}・ID ${info.uid}` + (info.loadResult === 0 ? '・設定は既定値' : '') +
     (info.resetByWatchdog ? '・前回はウォッチドッグで再起動（動作が止まった）' : '');
   build();
+  showFwNew(demo ? '' : info.fw);
   waveSupported(devProto >= 3);
   $('main').hidden = false;
   $('bootPanel').hidden = true;
