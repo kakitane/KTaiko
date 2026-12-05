@@ -11,7 +11,9 @@
   const EVT = { LEVELS: 0xC0, HIT: 0xC1, CAPTURE_DATA: 0xC2 };
   const STATUS = ['OK', 'unknown command', 'bad argument / out of range', 'flash write failed'];
   const GET_MAX = 14;
-  const FLAGS = { ACCEPTED: 0x01, REJ_XTALK: 0x02 };   // 0x04 was the body-shock rejection (removed in 0.4.1)
+  // 0x04 was the body-shock rejection (removed in 0.4.1); REJ_LOCK (1.2.0): the other kind (face / rim) won the window,
+  // shown like a crosstalk rejection
+  const FLAGS = { ACCEPTED: 0x01, REJ_XTALK: 0x02, REJ_LOCK: 0x08 };
   const CAP_STATE = { IDLE: 0, FILLING: 1, WAITING: 2, POST: 3, DONE: 4 };
 
   const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;

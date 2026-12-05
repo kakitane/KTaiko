@@ -201,6 +201,34 @@ if (r.ok) {
   check(!half.ok && half.errors.some((e) => /弱め/.test(e)), 'half of the hits clipped: error, hit softer: ' + half.errors.join(' / '));
   check(!r.notes.some((n) => /飽和/.test(n)) && !r.errors.length, 'no clipping: no note');
 }
+// face <-> rim time lock on the board (firmware 1.2.0): the lock keeps a face hit's rim out (and the other way round),
+// so the same-side ratios stay low (at most 30) however strong the leak, without notes; across the sides as before
+{
+  const leak = (from, to) => (LEFT[from] === LEFT[to] ? 0.45 : (LEFT[from] ? 0.25 : 0.10));
+  const zs = [0, 1, 2, 3].map((z) => detectHits(frames(z, 8, 600, 600, leak), 40));
+  const g = compute(noise, weak, zs, cur).proposal.gain;
+  const face = [WIRE[1], WIRE[2]], rim = [WIRE[0], WIRE[3]];
+  const edgeHit = (side, share) => {
+    const e = [6, 6, 6, 6];
+    e[face[side]] = Math.round(500 * 100 / g[face[side]]);
+    e[rim[side]] = Math.round(500 * share * 100 / g[rim[side]]);
+    e.sat = 0;
+    return e;
+  };
+  const edge = [[edgeHit(0, 0.8)], [edgeHit(1, 0.8)]];
+  const off = compute(noise, weak, zs, cur, edge);
+  const on = compute(noise, weak, zs, cur, edge, true, true);
+  const same = XT.slice(0, 4);
+  check(off.ok && same.every((n) => off.proposal[n] > 30) && off.notes.some((n) => /上限/.test(n)),
+    'lock off: same-side ratios from the leak, capped with a note: ' + (off.ok && same.map((n) => off.proposal[n]).join(' / ')));
+  check(on.ok && same.every((n) => on.proposal[n] >= 20 && on.proposal[n] <= 30),
+    'lock on: same-side ratios 20..30: ' + (on.ok && same.map((n) => on.proposal[n]).join(' / ')));
+  check(on.ok && on.proposal.xtalk_l2r_pct === off.proposal.xtalk_l2r_pct && on.proposal.xtalk_r2l_pct === off.proposal.xtalk_r2l_pct,
+    'lock on: left/right ratios as without it');
+  check(on.ok && !on.notes.length, 'lock on: no notes: ' + (on.ok && on.notes.join(' / ')));
+  const quiet = compute(noise, weak, zones, cur, [[], []], true, true);   // 30 % leak: 43 without the lock
+  check(quiet.ok && same.every((n) => quiet.proposal[n] === 30), 'lock on, 30 % leak -> 30: ' + (quiet.ok && same.map((n) => quiet.proposal[n]).join(' / ')));
+}
 // error cases
 const bad = compute(noise, weak, [zones[0], zones[0], zones[2], zones[3]], cur);
 check(!bad.ok && /同じセンサー/.test(bad.errors[0]), 'two zones on one sensor -> error');

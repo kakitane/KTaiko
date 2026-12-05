@@ -46,9 +46,11 @@
 
   // noise[c]: max level with the drum untouched; weak[z] / normal[z]: hit samples while the user hit zone z as
   // softly as a hit that should still count / with normal strength; cur: {gain[c]} current settings; edge[side]:
-  // samples of the left (0) / right (1) face hit near its rim; perSide: the board has per-side face<->rim ratios.
+  // samples of the left (0) / right (1) face hit near its rim; perSide: the board has per-side face<->rim ratios;
+  // lock: the board's face<->rim time lock is on (firmware 1.2.0), which keeps the rim out of a face hit and the
+  // other way round, so the same-side ratios stay at most 30 (higher ones only cost fast face<->rim changes).
   // Returns proposal + notes (Japanese).
-  function compute(noise, weak, normal, cur, edge = [[], []], perSide = true) {
+  function compute(noise, weak, normal, cur, edge = [[], []], perSide = true, lock = false) {
     const notes = [], errors = [];
     const raw = (v, c) => (v * 100) / cur.gain[c];
     const strongest = (s) => { const r = s.map(raw); return r.indexOf(Math.max(...r)); };
@@ -147,9 +149,9 @@
     });
     const ratio = {};
     for (const [k, m] of Object.entries(leak)) {
-      const across = k.startsWith('xtalk'), cap = across ? 60 : 90, pct = Math.round(m * 100);
+      const across = k.startsWith('xtalk'), cap = across ? 60 : lock ? 30 : 90, pct = Math.round(m * 100);
       ratio[k] = Math.round(clamp(m * 125 + 5, across ? 15 : 20, cap));
-      if (m * 125 + 5 <= cap) continue;
+      if (m * 125 + 5 <= cap || (lock && !across)) continue;
       if (across) {
         notes.push(`${k === 'xtalk_l2r_pct' ? '左→右' : '右→左'}の漏れが大きい（最大 ${pct}%）ため、比率を上限の 60% にしました。左右同時の大音符が片方だけになる場合は、センサーの間に振動を遮るものを入れてください`);
         continue;

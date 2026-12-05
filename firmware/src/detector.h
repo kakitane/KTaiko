@@ -21,6 +21,10 @@
 //      its zone into theirs (at least cross_mask_pct) % of the peak, so crosstalk that arrives after the
 //      decision cannot become a hit. During the refractory time the peak keeps being followed: a hit can
 //      still be rising when it is decided, and its crosstalk peaks up to ~10 ms later.
+//   5. face <-> rim time lock (face_rim_lock_ms): after an accepted face hit no rim sensor (either side) can start a
+//      hit for that long from the hit's first threshold crossing, and no face sensor after a rim hit. If one window
+//      accepts both kinds, the kind that crossed its threshold first stays. A face hit near the rim can make the
+//      rim answer as strongly as the face (or more), which no ratio can tell from a rim hit; time can.
 #pragma once
 #include <stdint.h>
 #include "params.h"
@@ -39,6 +43,7 @@ enum {   // det_event_t.flags
     DET_ACCEPTED = 0x01,
     DET_REJ_XTALK = 0x02,
     // 0x04 was the body-shock rejection (removed in 0.4.1)
+    DET_REJ_LOCK = 0x08,     // the other kind (face / rim) was accepted first in the same window
 };
 
 typedef struct {
@@ -84,6 +89,10 @@ typedef struct {
     uint8_t clip_seen[KT_NCH];
     uint8_t lifted[KT_NCH];              // threshold already lifted to the ringing level after the last hit
     uint16_t hit_peak[KT_NCH];           // peak env of the last accepted hit, followed during its refractory time
+    uint32_t lock_frames;                // face <-> rim time lock (derived from settings)
+    uint32_t kind_frame[2];              // first threshold crossing of the last accepted [0] face / [1] rim hit
+    uint8_t kind_locks[2];               // that hit still locks out the other kind
+    uint32_t cand_frame[KT_NCH];         // frame at which the channel became a candidate in the open window
 } detector_t;
 
 void det_init(detector_t *d, const kt_settings_t *s, uint16_t initial_level);

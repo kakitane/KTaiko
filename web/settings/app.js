@@ -23,18 +23,19 @@ const LABELS = {
   rim_to_face_r_pct: ['右ふち→右面のクロストーク', '%', '右ふちを叩いたとき、右面の反応がこの % 未満なら捨てる。右ふちを叩いて右面も入るなら上げる'],
   xtalk_l2r_pct: ['左→右のクロストーク', '%', '左側を叩いたとき、右側の反応がこの % 未満なら捨てる。左を叩いて右も入るなら上げ、左右同時の大音符で右が抜けるなら下げる'],
   xtalk_r2l_pct: ['右→左のクロストーク', '%', '右側を叩いたとき、左側の反応がこの % 未満なら捨てる。右を叩いて左も入るなら上げ、左右同時の大音符で左が抜けるなら下げる'],
+  face_rim_lock_ms: ['面⇔ふち排他期間', 'ms', '面を受け付けたあと、この時間はふちを受け付けない（ふちのあとの面も同じ）。面とふちが一緒に入るなら上げる。上げすぎると、面とふちを素早く続けて叩いたときに後の打撃が入らない。0 で使わない（そのときは自動調整をやり直す）'],
   cross_mask_pct: ['クロストークマスク', '%', '打撃のあと、ほかのセンサーのしきい値を一時的に打撃の強さのこの % まで上げる（遅れて届く振動を打撃にしない）'],
   scan_us: ['判定期間', 'µs', '最初の反応から、どのセンサーが一番強いかを比べ終えるまでの時間。長いほど誤判定しにくくなるが、遅延が増える'],
   early_decide: ['早期確定', '', '一番強いセンサーがはっきりしたら、判定期間の終わりを待たずに確定して遅延を減らす'],
   led_hit: ['LED 点滅', '', '受け付けた打撃ごとにモード LED を点滅させる'],
   key_hold_ms: ['キー押下時間', 'ms', 'PC モードで 1 打あたりキーを押している時間。メモ帳では入力されるがゲームでは反応しないといった場合には大きく'],
-  sw_hold_ms: ['ボタン押下時間', 'ms', 'Switch モードで 1 打あたりボタンを押している時間（34 ms 以上を推奨）'],
+  sw_hold_ms: ['ボタン押下時間', 'ms', 'Switch モードで 1 打あたりボタンを押している時間。ゲームで入らない打撃があるなら長く'],
   sw_spread: ['連打用ボタン数', '個', '連打のとき、部位ごとのボタンを何個まで使い分けるか'],
 };
 const labelOf = (name) => (LABELS[name] || [name])[0];
 const DET_GROUPS = [
   ['多重防止', ['refractory_ms', 'dyn_start_pct', 'dyn_tau_ms']],
-  ['クロストーク', ['face_to_rim_l_pct', 'rim_to_face_l_pct', 'face_to_rim_r_pct', 'rim_to_face_r_pct', 'face_to_rim_pct',
+  ['クロストーク', ['face_rim_lock_ms', 'face_to_rim_l_pct', 'rim_to_face_l_pct', 'face_to_rim_r_pct', 'rim_to_face_r_pct', 'face_to_rim_pct',
     'rim_to_face_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct', 'cross_mask_pct']],   // per side from 1.1.0, one pair before
   ['判定速度', ['scan_us', 'early_decide']],
   ['その他', ['led_hit']],
@@ -685,6 +686,8 @@ const CALIB_HITS = { weak: 5, normal: 8, edge: 5 };
 const CALIB_STEP = { noise: 0, weak: 1, normal: 2, edge: 3, result: 4 };
 const EDGE_ZONES = [1, 2];   // left face, right face
 const perSideBoard = () => !!param('face_to_rim_l_pct');   // firmware 1.1.0 and later
+// face <-> rim time lock on (firmware 1.2.0): calibration keeps the same-side ratios low and skips the near-rim step
+const lockOn = () => { const p = param('face_rim_lock_ms'); return !!p && values[p.id] > 0; };
 let calib = null;        // the running measurement; replaced or cleared to stop it
 let calibRows = null;    // proposal shown in the result: [label, now, proposed, param name, value]
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -694,6 +697,7 @@ const demoFocus = (z, weak) => { if (transportRef && transportRef.setFocus) tran
 function calibView(view, msg) {
   const k = view in CALIB_STEP ? CALIB_STEP[view] : -1;
   [...$('calibSteps').children].forEach((li, i) => { li.classList.toggle('now', i === k); li.classList.toggle('done', i < k); });
+  $('calibStepEdge').hidden = $('calibIntroEdge').hidden = lockOn();
   const running = view === 'noise' || view === 'weak' || view === 'normal' || view === 'edge';
   $('calibIntro').hidden = view !== 'intro';
   $('btnCalibGo').hidden = view !== 'intro';
@@ -777,9 +781,9 @@ async function calibRun() {
       run[phase][z] = detectHits(run.frames, thr[phase], 15, weight).slice(0, CALIB_HITS[phase]);
     }
   }
-  // each face near its rim: the rim sensor's share sets that side's face->rim ratio
-  calibView('edge');
-  for (let side = 0; side < 2 && calib === run; side++) {
+  // each face near its rim: the rim sensor's share sets that side's face->rim ratio (not needed with the lock)
+  if (!lockOn()) calibView('edge');
+  for (let side = 0; side < 2 && calib === run && !lockOn(); side++) {
     const z = EDGE_ZONES[side];
     Object.assign(run, { phase: 'edge', zone: z, thr: thr.normal, frames: [], quiet: 0, until: undefined });
     demoFocus(z, false);
@@ -789,7 +793,7 @@ async function calibRun() {
   }
   demoFocus(null);
   const cur = { gain };
-  const r = compute(noise, run.weak, run.normal, cur, run.edge, perSideBoard());
+  const r = compute(noise, run.weak, run.normal, cur, run.edge, perSideBoard(), lockOn());
   calib = null;
   showCalib(r);
 }

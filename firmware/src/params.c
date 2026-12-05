@@ -14,7 +14,7 @@
 const param_info_t PARAM_INFO[P_COUNT] = {
     [P_MODE]          = {"mode", 0, 1, 0},
     [P_SCAN_US]       = {"scan_us", 200, 4000, 1000},
-    [P_REFRACTORY_MS] = {"refractory_ms", 3, 200, 15},
+    [P_REFRACTORY_MS] = {"refractory_ms", 3, 200, 10},
     [P_DYN_START_PCT] = {"dyn_start_pct", 0, 100, 70},
     [P_DYN_TAU_MS]    = {"dyn_tau_ms", 1, 500, 40},
     [P_RSV5]          = {"reserved5", 0, 0, 0},
@@ -22,9 +22,9 @@ const param_info_t PARAM_INFO[P_COUNT] = {
     [P_CROSS_MASK_PCT]= {"cross_mask_pct", 0, 100, 25},
     [P_RSV8]          = {"reserved8", 0, 0, 0},
     [P_RSV9]          = {"reserved9", 0, 0, 0},
-    [P_KEY_HOLD_MS]   = {"key_hold_ms", 1, 200, 20},
-    [P_SW_HOLD_MS]    = {"sw_hold_ms", 10, 200, 34},
-    [P_SW_SPREAD]     = {"sw_spread", 1, 4, 3},
+    [P_KEY_HOLD_MS]   = {"key_hold_ms", 1, 200, 15},
+    [P_SW_HOLD_MS]    = {"sw_hold_ms", 10, 200, 25},
+    [P_SW_SPREAD]     = {"sw_spread", 1, 4, 2},
     [P_LED_HIT]       = {"led_hit", 0, 1, 1},
     [P_RSV14]         = {"reserved14", 0, 0, 0},
     [P_RSV15]         = {"reserved15", 0, 0, 0},
@@ -45,10 +45,11 @@ const param_info_t PARAM_INFO[P_COUNT] = {
     [P_XT_R2L]        = {"xtalk_r2l_pct", 0, 100, 45},
     [P_RSV51]         = {"reserved51", 0, 0, 0},
     [P_RSV52]         = {"reserved52", 0, 0, 0},
-    [P_FACE_TO_RIM_L] = {"face_to_rim_l_pct", 0, 100, 60},
-    [P_RIM_TO_FACE_L] = {"rim_to_face_l_pct", 0, 100, 60},
-    [P_FACE_TO_RIM_R] = {"face_to_rim_r_pct", 0, 100, 60},
-    [P_RIM_TO_FACE_R] = {"rim_to_face_r_pct", 0, 100, 60},
+    [P_FACE_TO_RIM_L] = {"face_to_rim_l_pct", 0, 100, 30},
+    [P_RIM_TO_FACE_L] = {"rim_to_face_l_pct", 0, 100, 30},
+    [P_FACE_TO_RIM_R] = {"face_to_rim_r_pct", 0, 100, 30},
+    [P_RIM_TO_FACE_R] = {"rim_to_face_r_pct", 0, 100, 30},
+    [P_FACE_RIM_LOCK_MS] = {"face_rim_lock_ms", 0, 50, 15},
 };
 
 static int swbtn_valid(int32_t v) {

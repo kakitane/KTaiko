@@ -35,6 +35,7 @@ void det_apply_settings(detector_t *d, const kt_settings_t *s) {
     d->rim_to_face_pct[1] = (uint16_t)v[P_RIM_TO_FACE_R];
     d->cross_mask_pct = (uint16_t)v[P_CROSS_MASK_PCT];
     d->early = (uint8_t)v[P_EARLY];
+    d->lock_frames = ms_to_frames((uint32_t)v[P_FACE_RIM_LOCK_MS]);
     for (int c = 0; c < KT_NCH; c++) {
         d->threshold[c] = (uint16_t)v[P_CH_THRESHOLD + c];
         d->gain_pct[c] = (uint16_t)v[P_CH_GAIN + c];
@@ -72,6 +73,30 @@ static int refractory_over_at(const detector_t *d, int c, uint32_t f) {
 
 static int refractory_over(const detector_t *d, int c) { return refractory_over_at(d, c, d->frame); }
 
+static int kind_of(const detector_t *d, int c) { return role_is_face(d->role[c]) ? 0 : 1; }   // 0 face, 1 rim
+
+// face <-> rim time lock: channel c cannot start a hit while the last accepted hit of the other kind locks it out
+static int locked(const detector_t *d, int c) {
+    int other = !kind_of(d, c);
+    return d->kind_locks[other] && d->frame - d->kind_frame[other] < d->lock_frames;
+}
+
+// Both kinds accepted in one window (a face hit near the rim, its rim answering as strongly): the kind whose
+// first candidate crossed its threshold first stays (in the same frame: the stronger); the other is rejected.
+static void lock_window(const detector_t *d, det_event_t out[KT_NCH], int n) {
+    int first[2] = {-1, -1};
+    for (int i = 0; i < n; i++) {
+        if (!(out[i].flags & DET_ACCEPTED)) continue;
+        int k = kind_of(d, out[i].ch), f = first[k];
+        if (f < 0 || (int32_t)(d->cand_frame[out[i].ch] - d->cand_frame[out[f].ch]) < 0) first[k] = i;
+    }
+    if (first[0] < 0 || first[1] < 0) return;
+    int32_t dt = (int32_t)(d->cand_frame[out[first[0]].ch] - d->cand_frame[out[first[1]].ch]);
+    int keep = dt != 0 ? dt > 0 : out[first[1]].peak > out[first[0]].peak;   // 0 face, 1 rim
+    for (int i = 0; i < n; i++)
+        if ((out[i].flags & DET_ACCEPTED) && kind_of(d, out[i].ch) != keep) out[i].flags = DET_REJ_LOCK;
+}
+
 static uint32_t pct_q8(uint32_t value, uint32_t pct) { return (value << 8) / 100u * pct; }
 
 // rejection ratio for c against j: the one for crosstalk from j's zone into c's (same side: that side's own)
@@ -105,8 +130,15 @@ static int early_winner(const detector_t *d) {
     for (int c = 0; c < KT_NCH; c++)
         if (lead < 0 || d->peak[c] > d->peak[lead]) lead = c;
     if (!d->candidate[lead] || d->fall[lead] < 2) return -1;
+    // with the face <-> rim lock, the other kind loses the window when the lead's kind crossed its threshold first
+    int kind = kind_of(d, lead), first = lead, lead_first = 1;
+    for (int c = 0; c < KT_NCH; c++)
+        if (d->candidate[c] && kind_of(d, c) == kind && (int32_t)(d->cand_frame[c] - d->cand_frame[first]) < 0) first = c;
+    for (int c = 0; c < KT_NCH; c++)
+        if (d->candidate[c] && kind_of(d, c) != kind && (int32_t)(d->cand_frame[c] - d->cand_frame[first]) <= 0)
+            lead_first = 0;
     for (int c = 0; c < KT_NCH; c++) {
-        if (c == lead) continue;
+        if (c == lead || (d->lock_frames && lead_first && kind_of(d, c) != kind)) continue;
         if ((uint32_t)d->peak[c] * 100u >= (uint32_t)d->peak[lead] * ratio(d, c, lead)) return -1;
     }
     return lead;
@@ -135,8 +167,12 @@ static int decide(detector_t *d, det_event_t out[KT_NCH]) {
         out[n].role = d->role[c];
         out[n].flags = flags;
         n++;
+    }
+    if (d->lock_frames) lock_window(d, out, n);
+    for (int i = 0; i < n; i++) {
+        int c = out[i].ch;
         uint32_t dyn;
-        if (flags & DET_ACCEPTED) {
+        if (out[i].flags & DET_ACCEPTED) {
             d->has_hit[c] = 1;
             d->lifted[c] = 0;
             d->last_hit_frame[c] = d->win_start;
@@ -150,8 +186,13 @@ static int decide(detector_t *d, det_event_t out[KT_NCH]) {
         }
         if (d->dyn_q8[c] < dyn) d->dyn_q8[c] = dyn;
     }
-    for (int i = 0; i < n; i++)
-        if (out[i].flags & DET_ACCEPTED) hold_for_hit(d, out[i].ch, out[i].peak);
+    for (int i = 0; i < n; i++) {
+        if (!(out[i].flags & DET_ACCEPTED)) continue;
+        hold_for_hit(d, out[i].ch, out[i].peak);
+        int k = kind_of(d, out[i].ch);
+        d->kind_frame[k] = d->win_start;
+        d->kind_locks[k] = d->lock_frames != 0;
+    }
     // every channel: at least cross_mask_pct % of the strongest peak (ringing of the whole drum)
     uint32_t mask = pct_q8(pmax, d->cross_mask_pct);
     for (int c = 0; c < KT_NCH; c++)
@@ -220,7 +261,7 @@ int det_process(detector_t *d, const uint16_t x[KT_NCH], det_event_t out[KT_NCH]
     }
 
     for (int c = 0; c < KT_NCH; c++) {
-        int over = (env[c] << 8) >= eff_threshold_q8(d, c) && refractory_over(d, c);
+        int over = (env[c] << 8) >= eff_threshold_q8(d, c) && refractory_over(d, c) && !locked(d, c);
         if (!d->win_open && over) {
             d->win_open = 1;
             d->win_start = d->frame;
@@ -229,7 +270,7 @@ int det_process(detector_t *d, const uint16_t x[KT_NCH], det_event_t out[KT_NCH]
             memset(d->fall, 0, sizeof(d->fall));
             memset(d->candidate, 0, sizeof(d->candidate));
         }
-        if (d->win_open && over) d->candidate[c] = 1;
+        if (d->win_open && over && !d->candidate[c]) { d->candidate[c] = 1; d->cand_frame[c] = d->frame; }
     }
     if (d->win_open) {
         for (int c = 0; c < KT_NCH; c++) {
@@ -256,6 +297,9 @@ int det_process(detector_t *d, const uint16_t x[KT_NCH], det_event_t out[KT_NCH]
             d->lifted[c] = 1;
         }
     }
+    // the face <-> rim lock ends (and does not come back when the frame counter wraps)
+    for (int k = 0; k < 2; k++)
+        if (d->kind_locks[k] && d->frame + 1 - d->kind_frame[k] >= d->lock_frames) d->kind_locks[k] = 0;
     d->frame++;
     return n;
 }

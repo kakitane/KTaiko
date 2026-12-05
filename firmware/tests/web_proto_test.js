@@ -38,14 +38,14 @@ function check(cond, msg) { checks++; if (!cond) { fails++; console.log('  FAIL 
 (async () => {
   const c = new Client(transport);
   const info = await c.info();
-  check(info.fw === FW && info.paramCount === 57 && info.channels === 4 && info.boardRev === 1 && info.protoVersion === PROTO_VERSION && PROTO_VERSION === 3 && info.uid === '0102030405060708',
+  check(info.fw === FW && info.paramCount === 58 && info.channels === 4 && info.boardRev === 1 && info.protoVersion === PROTO_VERSION && PROTO_VERSION === 3 && info.uid === '0102030405060708',
         'INFO decoded ' + JSON.stringify(info));
   const infos = [];
   for (let id = 0; id < info.paramCount; id++) infos.push(await c.paramInfo(id));
   check(infos[2].name === 'refractory_ms' && infos[2].min === 3 && infos[2].max === 200, 'PARAM_INFO refractory_ms');
   check(infos[28].name === 'key_l_rim' && infos[28].def === 0x07, 'PARAM_INFO key_l_rim default D');
   const vals = await c.getAll(info.paramCount);
-  check(vals.length === 57 && vals.every((v, i) => v === infos[i].def), 'GET all = defaults');
+  check(vals.length === 58 && vals.every((v, i) => v === infos[i].def), 'GET all = defaults');
   check(await c.set(21, 250) === 250, 'SET ch_threshold1 = 250');
   let refused = false;
   try { await c.set(21, 99999); } catch (e) { refused = /out of range/.test(e.message); }

@@ -61,7 +61,8 @@ enum {
     P_RIM_TO_FACE_L = 54, // left rim -> left face
     P_FACE_TO_RIM_R = 55, // right face -> right rim
     P_RIM_TO_FACE_R = 56, // right rim -> right face
-    P_COUNT = 57
+    P_FACE_RIM_LOCK_MS = 57, // after a face hit no rim for this long, and no face after a rim (1.2.0)
+    P_COUNT = 58
 };
 
 typedef struct {

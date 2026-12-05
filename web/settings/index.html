@@ -232,15 +232,15 @@ SPDX-License-Identifier: Apache-2.0
 <dialog id="calibDlg" aria-labelledby="calibTitle">
   <h2 id="calibTitle">自動調整</h2>
   <ol id="calibSteps" class="steps">
-    <li>ノイズ</li><li>弱く叩く</li><li>普通に叩く</li><li>ふち寄り</li><li>結果</li>
+    <li>ノイズ</li><li>弱く叩く</li><li>普通に叩く</li><li id="calibStepEdge">ふち寄り</li><li>結果</li>
   </ol>
   <div id="calibIntro">
-    <p>次の 4 ステップで合わせます。</p>
+    <p>次の手順で合わせます。</p>
     <ol>
       <li><b>ノイズ</b>: 5 秒間、太鼓に触れずに待ちます。</li>
       <li><b>弱く叩く</b>: 左ふち → 左面 → 右面 → 右ふちの順に、ゲームで反応してほしい一番弱い強さで 5 回ずつ叩きます。</li>
       <li><b>普通に叩く</b>: 同じ順に、普段の強さで 8 回ずつ叩きます。</li>
-      <li><b>ふち寄り</b>: 左面 → 右面の順に、ふちに近いところを普段の強さで 5 回ずつ叩きます。</li>
+      <li id="calibIntroEdge"><b>ふち寄り</b>: 左面 → 右面の順に、ふちに近いところを普段の強さで 5 回ずつ叩きます。</li>
     </ol>
     <p class="note">数が進まないときは、少しだけ強く叩いてください。</p>
   </div>

@@ -151,9 +151,9 @@ async function simTest(simPath) {
   const t = await Usb.open(d);
   const c = new Client(t);
   const info = await c.info();
-  check(info.paramCount === 57 && info.channels === 4 && info.uid === '0102030405060708', 'INFO over WebUSB');
+  check(info.paramCount === 58 && info.channels === 4 && info.uid === '0102030405060708', 'INFO over WebUSB');
   const vals = await c.getAll(info.paramCount);
-  check(vals.length === 57, 'GET all over WebUSB');
+  check(vals.length === 58, 'GET all over WebUSB');
   check(await c.set(21, 250) === 250, 'SET over WebUSB');
   let lv = null, hit = null;
   c.onLevels = (l) => { lv = l; };

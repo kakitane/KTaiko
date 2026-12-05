@@ -247,7 +247,8 @@ static void test_crosstalk(void) {
     run(&sc, &s, 0.3, &ev);
     CHECK(count(&ev, 1, DET_ACCEPTED) == 1 && count(&ev, -1, DET_ACCEPTED) == 1,
           "L-face hit with 50%%/30%% crosstalk: %d accepted total", count(&ev, -1, DET_ACCEPTED));
-    CHECK(count(&ev, 0, DET_REJ_XTALK) >= 1, "rim crosstalk reported as rejected (%d)", count(&ev, 0, DET_REJ_XTALK));
+    CHECK(count(&ev, 0, DET_REJ_XTALK | DET_REJ_LOCK) >= 1, "rim crosstalk reported as rejected (%d)",
+          count(&ev, 0, DET_REJ_XTALK | DET_REJ_LOCK));
     // rim hit: face picks up 55 %
     scene_t sc2 = {.noise = 4, .seed = 17};
     add_hit(&sc2, 0.05, 3, 1000, 0.55, 0.20);
@@ -326,6 +327,7 @@ static void test_weak_after_strong(void) {
 static void test_directional_crosstalk(void) {
     // each of the four crosstalk ratios covers one direction only (0.4.1): set them far apart and leak 50 %
     kt_settings_t s = defaults();
+    s.v[P_FACE_RIM_LOCK_MS] = 0;   // the ratios alone
     s.v[P_FACE_TO_RIM_L] = s.v[P_FACE_TO_RIM_R] = 30;
     s.v[P_RIM_TO_FACE_L] = s.v[P_RIM_TO_FACE_R] = 80;
     s.v[P_XT_L2R] = 20; s.v[P_XT_R2L] = 70;
@@ -359,6 +361,7 @@ static void test_per_side_face_rim(void) {
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         kt_settings_t s = defaults();
+        s.v[P_FACE_RIM_LOCK_MS] = 0;   // the ratios alone
         s.v[P_FACE_TO_RIM_L] = cases[i].f2r_l; s.v[P_FACE_TO_RIM_R] = cases[i].f2r_r;
         s.v[P_RIM_TO_FACE_L] = cases[i].r2f_l; s.v[P_RIM_TO_FACE_R] = cases[i].r2f_r;
         scene_t sc = {.noise = 4, .seed = 61 + (unsigned)i};
@@ -396,6 +399,179 @@ static void test_late_crosstalk(void) {
               "%s: %d accepted on the hit, %d in total (want 1 / 1)", cases[i].what,
               count(&ev, cases[i].ch, DET_ACCEPTED), count(&ev, -1, DET_ACCEPTED));
     }
+}
+
+static void test_face_rim_lock(void) {
+    // face <-> rim time lock (1.2.0): after an accepted face hit no rim (either side) can start a hit for
+    // face_rim_lock_ms, and no face after a rim; hits of the same kind are not affected. The second hits die out
+    // (tau 2 ms) before the lock ends, so a locked one does not come out at all
+    static const struct { int first, second; double dt; int lock, kept; const char *what; } cases[] = {
+        {1, 0, 0.008, 15, 0, "left face, left rim 8 ms later: locked"},
+        {1, 0, 0.008, 0, 1, "left face, left rim 8 ms later, lock off: kept"},
+        {1, 0, 0.020, 15, 1, "left face, left rim 20 ms later: kept"},
+        {1, 3, 0.008, 15, 0, "left face, right rim 8 ms later: locked (both sides)"},
+        {3, 2, 0.008, 15, 0, "right rim, right face 8 ms later: locked"},
+        {3, 2, 0.020, 15, 1, "right rim, right face 20 ms later: kept"},
+        {1, 2, 0.008, 15, 1, "left face, right face 8 ms later: same kind, kept"},
+        {0, 3, 0.008, 15, 1, "left rim, right rim 8 ms later: same kind, kept"},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        kt_settings_t s = defaults();
+        s.v[P_FACE_RIM_LOCK_MS] = cases[i].lock;
+        scene_t sc = {.noise = 4, .seed = 71 + (unsigned)i};
+        add_hit(&sc, 0.050, cases[i].first, 1000, 0, 0);
+        add_hit(&sc, 0.050 + cases[i].dt, cases[i].second, 1000, 0, 0);
+        sc.h[1].tau = 0.002;
+        evlist_t ev;
+        run(&sc, &s, 0.3, &ev);
+        CHECK(count(&ev, cases[i].first, DET_ACCEPTED) == 1 && count(&ev, cases[i].second, DET_ACCEPTED) == cases[i].kept &&
+                  count(&ev, -1, DET_ACCEPTED) == 1 + cases[i].kept,
+              "%s: first %d, second %d, total %d accepted", cases[i].what, count(&ev, cases[i].first, DET_ACCEPTED),
+              count(&ev, cases[i].second, DET_ACCEPTED), count(&ev, -1, DET_ACCEPTED));
+    }
+    // one window: a face hit near the rim, its rim answers 0.3 ms later and stronger. The kind that crossed its
+    // threshold first (the face) is kept, the other is rejected; without the lock both came out
+    for (int lock = 15; lock >= 0; lock -= 15) {
+        kt_settings_t s = defaults();
+        s.v[P_FACE_RIM_LOCK_MS] = lock;
+        scene_t sc = {.noise = 4, .seed = 83};
+        hit_t *h = &sc.h[sc.n++];
+        *h = (hit_t){.t = 0.05, .ch = 2, .amp = 600, .freq = 900, .tau = 0.01, .xt_delay = 0.0003};
+        h->xt[2] = 1.0;
+        h->xt[3] = 1.6;
+        evlist_t ev;
+        run(&sc, &s, 0.3, &ev);
+        if (lock)
+            CHECK(count(&ev, 2, DET_ACCEPTED) == 1 && count(&ev, 3, DET_ACCEPTED) == 0 && count(&ev, 3, DET_REJ_LOCK) == 1,
+                  "face first, stronger rim in the same window: face %d, rim %d accepted, rim %d rejected by the lock",
+                  count(&ev, 2, DET_ACCEPTED), count(&ev, 3, DET_ACCEPTED), count(&ev, 3, DET_REJ_LOCK));
+        else
+            CHECK(count(&ev, 2, DET_ACCEPTED) == 1 && count(&ev, 3, DET_ACCEPTED) == 1,
+                  "same window, lock off: face %d, rim %d accepted (want 1 / 1)", count(&ev, 2, DET_ACCEPTED),
+                  count(&ev, 3, DET_ACCEPTED));
+    }
+    // a strong hit inside the lock that still rings when the lock ends may come out then, late (accepted, see the
+    // design notes): never before the lock ends, and only once
+    for (int lock = 15; lock >= 10; lock -= 5) {
+        kt_settings_t s = defaults();
+        s.v[P_FACE_RIM_LOCK_MS] = lock;
+        scene_t sc = {.noise = 4, .seed = 79};
+        add_hit(&sc, 0.050, 1, 1000, 0, 0);
+        add_hit(&sc, 0.058, 0, 1000, 0, 0);   // tau 10 ms: still far above the threshold when the lock ends
+        evlist_t ev;
+        run(&sc, &s, 0.3, &ev);
+        int rims = 0, early = 0;
+        for (int i = 0; i < ev.n; i++)
+            if (ev.e[i].ch == 0 && (ev.e[i].flags & DET_ACCEPTED)) {
+                rims++;
+                early += ev.e[i].t_us < 50000u + (uint32_t)lock * 1000u;
+            }
+        CHECK(count(&ev, 1, DET_ACCEPTED) == 1 && rims <= 1 && early == 0,
+              "strong rim 8 ms after the face, lock %d: face %d, rim %d accepted, %d before the lock ends", lock,
+              count(&ev, 1, DET_ACCEPTED), rims, early);
+    }
+    // the lock spans the frame counter's wrap-around (76 h): a rim 8 ms after the face stays locked, 30 ms after is kept
+    kt_settings_t s = defaults();
+    scene_t sc = {.noise = 4, .seed = 89};
+    add_hit(&sc, 0.050, 1, 1000, 0, 0);
+    add_hit(&sc, 0.058, 0, 1000, 0, 0);
+    sc.h[1].tau = 0.002;   // dies out before the lock ends
+    add_hit(&sc, 0.080, 0, 1000, 0, 0);
+    uint32_t hit_frame = (uint32_t)(0.050 * 1e6 / DET_FRAME_US);
+    static const uint32_t offs[] = {0, 10, 100, 200};
+    for (size_t k = 0; k < sizeof(offs) / sizeof(offs[0]); k++) {
+        g_start_frame = 0u - hit_frame - offs[k];
+        evlist_t ev;
+        run(&sc, &s, 0.3, &ev);
+        CHECK(count(&ev, 1, DET_ACCEPTED) == 1 && count(&ev, 0, DET_ACCEPTED) == 1 && count(&ev, -1, DET_ACCEPTED) == 2,
+              "lock across the frame wrap (%u frames after the face): face %d, rim %d accepted (want 1 / 1)",
+              (unsigned)offs[k], count(&ev, 1, DET_ACCEPTED), count(&ev, 0, DET_ACCEPTED));
+    }
+    g_start_frame = 0;
+}
+
+// Records of data/rim_xtalk_hits.txt (see its header) through the detector with the defaults and the record's
+// calibrated values; lock = face_rim_lock_ms. Returns the number of other hits accepted in all records; with
+// check set, every record must give exactly its listed hits.
+static int recorded_rim_xtalk(int lock, int check) {
+    FILE *f = fopen("data/rim_xtalk_hits.txt", "r");
+    CHECK(f != NULL, "data/rim_xtalk_hits.txt not found (the tests run in firmware/tests)");
+    if (!f) return -1;
+    char line[512];
+    int recs = 0, extras = 0;
+    while (fgets(line, sizeof line, f)) {
+        if (line[0] != 'R') continue;
+        char name[32];
+        int n, b[KT_NCH], role[KT_NCH], gain[KT_NCH], thr[KT_NCH], eff[KT_NCH], l2r, r2l, nh, off = 0;
+        if (sscanf(line, "R %31s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d%n", name, &n,
+                   &b[0], &b[1], &b[2], &b[3], &role[0], &role[1], &role[2], &role[3], &gain[0], &gain[1], &gain[2],
+                   &gain[3], &thr[0], &thr[1], &thr[2], &thr[3], &eff[0], &eff[1], &eff[2], &eff[3], &l2r, &r2l, &nh,
+                   &off) != 25 || nh < 1 || nh > KT_NCH) {
+            CHECK(0, "data/rim_xtalk_hits.txt: bad record line: %s", line);
+            break;
+        }
+        int hch[KT_NCH], hfr[KT_NCH], got[KT_NCH] = {0}, extra = 0, xch = -1, xfr = 0;
+        const char *p = line + off;
+        for (int i = 0; i < nh; i++) {
+            int k = 0;
+            if (sscanf(p, "%d %d%n", &hch[i], &hfr[i], &k) != 2) { hch[i] = -1; hfr[i] = 0; }
+            p += k;
+        }
+        kt_settings_t s = defaults();
+        for (int c = 0; c < KT_NCH; c++) {
+            s.v[P_CH_ROLE + c] = role[c];
+            s.v[P_CH_GAIN + c] = gain[c];
+            s.v[P_CH_THRESHOLD + c] = thr[c];
+        }
+        s.v[P_XT_L2R] = l2r;
+        s.v[P_XT_R2L] = r2l;
+        s.v[P_FACE_RIM_LOCK_MS] = lock;
+        uint16_t base[KT_NCH];
+        for (int c = 0; c < KT_NCH; c++) base[c] = (uint16_t)b[c];
+        detector_t d;
+        det_init(&d, &s, base[0]);
+        det_seed_baseline(&d, base);
+        d.warm = 255;   // the board had been running: warmed up, thresholds as they were at the record's start
+        for (int c = 0; c < KT_NCH; c++)
+            if (eff[c] > thr[c]) d.dyn_q8[c] = (uint32_t)eff[c] << 8;
+        det_event_t ev[KT_NCH];
+        for (int j = 0; j < n; j++) {
+            uint16_t x[KT_NCH];
+            for (int c = 0; c < KT_NCH; c++) {
+                int v = 0;
+                if (fscanf(f, "%d", &v) != 1) v = 0;
+                x[c] = (uint16_t)(base[c] + v);
+            }
+            int m = det_process(&d, x, ev);
+            for (int e = 0; e < m; e++) {
+                if (!(ev[e].flags & DET_ACCEPTED)) continue;
+                int fr = (int)(ev[e].t_us / DET_FRAME_US), hit = -1;
+                for (int i = 0; i < nh; i++)
+                    if (ev[e].ch == hch[i] && abs(fr - hfr[i]) <= 24) hit = i;   // +-1.5 ms
+                if (hit >= 0) got[hit]++;
+                else if (extra++ == 0) { xch = ev[e].ch; xfr = fr; }
+            }
+        }
+        recs++;
+        extras += extra;
+        if (!check) continue;
+        for (int i = 0; i < nh; i++)
+            CHECK(got[i] == 1, "recorded %s: CH%d at %.1f ms accepted %d times (want 1)", name, hch[i],
+                  hfr[i] * DET_FRAME_US / 1000.0, got[i]);
+        CHECK(extra == 0, "recorded %s: %d other hits accepted (first: CH%d at %.1f ms)", name, extra, xch,
+              xfr * DET_FRAME_US / 1000.0);
+    }
+    fclose(f);
+    CHECK(recs > 0, "data/rim_xtalk_hits.txt: no recordings");
+    return extras;
+}
+
+static void test_recorded_rim_xtalk(void) {
+    kt_settings_t s;
+    settings_defaults(&s);
+    recorded_rim_xtalk((int)s.v[P_FACE_RIM_LOCK_MS], 1);
+    int without = recorded_rim_xtalk(0, 0);
+    CHECK(without >= 5, "recorded face/rim crosstalk without the lock: %d ghost hits (the records must show them)", without);
 }
 
 static void test_recorded_hits(void) {
@@ -461,8 +637,11 @@ static void test_recorded_hits(void) {
 }
 
 static void test_roles_follow_settings(void) {
-    // wiring with the two faces swapped: CH1 = right face, CH2 = left face
+    // wiring with the two faces swapped: CH1 = right face, CH2 = left face. The ratios alone (no face <-> rim
+    // lock, same-side ratios 60 %): which ratio applies follows the roles
     kt_settings_t s = defaults();
+    s.v[P_FACE_RIM_LOCK_MS] = 0;
+    s.v[P_FACE_TO_RIM_L] = s.v[P_FACE_TO_RIM_R] = 60;
     s.v[P_CH_ROLE + 1] = ROLE_R_FACE;
     s.v[P_CH_ROLE + 2] = ROLE_L_FACE;
     scene_t sc = {.noise = 4, .seed = 31};
@@ -481,6 +660,7 @@ static void test_roles_follow_settings(void) {
     CHECK(count(&ev, 0, DET_REJ_XTALK) >= 1, "50 %% into the same-side rim rejected (%d)", count(&ev, 0, DET_REJ_XTALK));
     // default roles: CH2 is the right face, CH0 the other side -> 50 % > xtalk_r2l_pct 45 % -> a real hit
     kt_settings_t d = defaults();
+    d.v[P_FACE_RIM_LOCK_MS] = 0;
     run(&sc, &d, 0.3, &ev);
     CHECK(count(&ev, 0, DET_ACCEPTED) == 1, "same signal with default roles: CH0 accepted (%d) - roles matter",
           count(&ev, 0, DET_ACCEPTED));
@@ -519,6 +699,16 @@ static void test_settings(void) {
     CHECK(s.v[P_KEY + 0] == 0x07 && s.v[P_KEY + 1] == 0x09 && s.v[P_KEY + 2] == 0x0D && s.v[P_KEY + 3] == 0x0E,
           "default keys D F J K");
     CHECK(s.v[P_MODE] == 0, "default mode PC");
+    // defaults converted from a HIDtaiko setting that played stable on the user's drum (1.2.0)
+    CHECK(P_COUNT == 58 && strcmp(PARAM_INFO[P_FACE_RIM_LOCK_MS].name, "face_rim_lock_ms") == 0 &&
+              PARAM_INFO[P_FACE_RIM_LOCK_MS].min == 0 && PARAM_INFO[P_FACE_RIM_LOCK_MS].max == 50 && s.v[P_FACE_RIM_LOCK_MS] == 15,
+          "face_rim_lock_ms: id 57, 0..50, default 15");
+    CHECK(s.v[P_REFRACTORY_MS] == 10 && s.v[P_KEY_HOLD_MS] == 15 && s.v[P_SW_HOLD_MS] == 25 && s.v[P_SW_SPREAD] == 2,
+          "defaults: refractory %d (10), key hold %d (15), Switch hold %d (25), spread %d (2)", (int)s.v[P_REFRACTORY_MS],
+          (int)s.v[P_KEY_HOLD_MS], (int)s.v[P_SW_HOLD_MS], (int)s.v[P_SW_SPREAD]);
+    CHECK(s.v[P_FACE_TO_RIM_L] == 30 && s.v[P_RIM_TO_FACE_L] == 30 && s.v[P_FACE_TO_RIM_R] == 30 && s.v[P_RIM_TO_FACE_R] == 30,
+          "defaults: face<->rim ratios 30 (%d %d %d %d)", (int)s.v[P_FACE_TO_RIM_L], (int)s.v[P_RIM_TO_FACE_L],
+          (int)s.v[P_FACE_TO_RIM_R], (int)s.v[P_RIM_TO_FACE_R]);
     CHECK(settings_set(&s, P_CH_THRESHOLD + 2, 333) == 1, "set in range");
     CHECK(settings_set(&s, P_CH_THRESHOLD + 2, 4001) == 0 && s.v[P_CH_THRESHOLD + 2] == 333, "set out of range refused");
     CHECK(settings_set(&s, P_SWBTN + 1, 15) == 0, "invalid Switch button code refused");
@@ -550,7 +740,8 @@ static void test_settings(void) {
     CHECK(len > newlen && settings_unpack(buf, newlen, &r, &seq, &mig) && mig && r.v[P_SCAN_US] == 1500 &&
               r.v[P_SWBTN] == PARAM_INFO[P_SWBTN].def,
           "older record: known values kept, newer parameters default");
-    CHECK(r.v[P_FACE_TO_RIM_L] == 60 && r.v[P_RIM_TO_FACE_R] == 60, "30-parameter record: per-side ratios default");
+    CHECK(r.v[P_FACE_TO_RIM_L] == PARAM_INFO[P_FACE_TO_RIM_L].def && r.v[P_RIM_TO_FACE_R] == PARAM_INFO[P_RIM_TO_FACE_R].def,
+          "30-parameter record: per-side ratios default");
     // record of 0.4.1 .. 1.0.x (53 parameters): its one face->rim / rim->face pair goes to both sides
     settings_defaults(&old);
     len = settings_pack(&old, 9, buf, sizeof(buf));
@@ -575,6 +766,20 @@ static void test_settings(void) {
     CHECK(settings_unpack(buf, len, &r, &seq, &mig) && !mig && r.v[P_FACE_TO_RIM_L] == 11 &&
               r.v[P_RIM_TO_FACE_L] == 22 && r.v[P_FACE_TO_RIM_R] == 33 && r.v[P_RIM_TO_FACE_R] == 44,
           "current record: per-side ratios kept");
+    // record of 1.1.0 (57 parameters): the face <-> rim lock gets its default, the rest is kept
+    settings_defaults(&old);
+    old.v[P_SCAN_US] = 1200;
+    old.v[P_FACE_TO_RIM_R] = 77;
+    len = settings_pack(&old, 11, buf, sizeof(buf));
+    buf[6] = 57; buf[7] = 0;
+    size_t len57 = 12 + 4 * 57 + 4;
+    crc = kt_crc32(buf, len57 - 4);
+    buf[len57 - 4] = (uint8_t)crc; buf[len57 - 3] = (uint8_t)(crc >> 8);
+    buf[len57 - 2] = (uint8_t)(crc >> 16); buf[len57 - 1] = (uint8_t)(crc >> 24);
+    CHECK(settings_unpack(buf, len57, &r, &seq, &mig) && mig && r.v[P_FACE_RIM_LOCK_MS] == 15 && r.v[P_SCAN_US] == 1200 &&
+              r.v[P_FACE_TO_RIM_R] == 77,
+          "57-parameter record: lock %d (want 15), scan %d, right face->rim %d", (int)r.v[P_FACE_RIM_LOCK_MS],
+          (int)r.v[P_SCAN_US], (int)r.v[P_FACE_TO_RIM_R]);
     // stored out-of-range value is sanitised
     old.v[P_REFRACTORY_MS] = 9999;
     len = settings_pack(&old, 8, buf, sizeof(buf));
@@ -770,7 +975,7 @@ static void test_keyout(void) {
         keyout_tick(&k, &s, t + ms * 1000, rep);
         if (rep[2] == 0 && up_at < 0) up_at = ms;
     }
-    CHECK(up_at == 20, "released after key_hold_ms = 20 (at %d ms)", up_at);
+    CHECK(up_at == (int)s.v[P_KEY_HOLD_MS], "released after key_hold_ms = %d (at %d ms)", (int)s.v[P_KEY_HOLD_MS], up_at);
     // two hits 3 ms apart: two separate press edges
     keyout_init(&k);
     int edges = 0, prev = 0;
@@ -828,6 +1033,8 @@ static void test_keyout(void) {
 
 static void test_swout(void) {
     kt_settings_t s = defaults();
+    s.v[P_SW_SPREAD] = 3;     // three buttons per zone and a 2-frame hold (the defaults are 2 and 25 ms, below)
+    s.v[P_SW_HOLD_MS] = 34;
     swout_t w;
     swout_init(&w);
     uint8_t rep[8];
@@ -861,10 +1068,12 @@ static void test_swout(void) {
     CHECK(rep[2] == 6, "hat stays LEFT while L-face would need RIGHT (hat %d)", rep[2]);
 
     // A game reading at 60 fps must see every release as well as every press: a button is used again only
-    // after it has been up for sw_hold_ms (34 ms = 2 frames); at normal tempo the zone's first button is used.
+    // after it has been up for sw_hold_ms (34 ms = 2 frames, or the default 25 ms > 1 frame); at normal tempo the
+    // zone's first button is used.
     static const struct { int interval_ms; } rolls[] = {{40}, {45}, {50}, {60}, {125}};
-    for (size_t k = 0; k < sizeof(rolls) / sizeof(rolls[0]); k++) {
-        int iv = rolls[k].interval_ms, hits = 0, min_up = 1 << 30, primary = 0;
+    for (size_t k = 0; k < 2 * sizeof(rolls) / sizeof(rolls[0]); k++) {
+        if (k == sizeof(rolls) / sizeof(rolls[0])) s = defaults();
+        int iv = rolls[k % (sizeof(rolls) / sizeof(rolls[0]))].interval_ms, hits = 0, min_up = 1 << 30, primary = 0;
         int released_at[20];
         for (int b = 0; b < 20; b++) released_at[b] = -1;
         swout_init(&w);
@@ -1243,6 +1452,8 @@ int main(void) {
         {"detector: crosstalk ratio per direction", test_directional_crosstalk},
         {"detector: per-side face/rim ratios", test_per_side_face_rim},
         {"detector: late crosstalk", test_late_crosstalk},
+        {"detector: face <-> rim lock", test_face_rim_lock},
+        {"detector: recorded face/rim crosstalk", test_recorded_rim_xtalk},
         {"detector: recorded drum hits", test_recorded_hits},
         {"detector: channel gain", test_gain},
         {"detector: power-up", test_powerup},
