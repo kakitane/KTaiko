@@ -17,6 +17,10 @@ const LABELS = {
   dyn_tau_ms: ['しきい値減衰時間', 'ms', '上げたしきい値が元に戻る速さ。残響が長い太鼓なら長く'],
   face_to_rim_pct: ['面→ふちのクロストーク', '%', '面を叩いたとき、同じ側のふちの反応がその打撃のこの % 未満なら、振動の伝わりとして捨てる。面を叩いてふちも入るなら上げる'],
   rim_to_face_pct: ['ふち→面のクロストーク', '%', 'ふちを叩いたとき、同じ側の面の反応がこの % 未満なら捨てる。ふちを叩いて面も入るなら上げる'],
+  face_to_rim_l_pct: ['左面→左ふちのクロストーク', '%', '左面を叩いたとき、左ふちの反応がこの % 未満なら捨てる。左面を叩いて左ふちも入るなら上げる'],
+  rim_to_face_l_pct: ['左ふち→左面のクロストーク', '%', '左ふちを叩いたとき、左面の反応がこの % 未満なら捨てる。左ふちを叩いて左面も入るなら上げる'],
+  face_to_rim_r_pct: ['右面→右ふちのクロストーク', '%', '右面を叩いたとき、右ふちの反応がこの % 未満なら捨てる。右面を叩いて右ふちも入るなら上げる'],
+  rim_to_face_r_pct: ['右ふち→右面のクロストーク', '%', '右ふちを叩いたとき、右面の反応がこの % 未満なら捨てる。右ふちを叩いて右面も入るなら上げる'],
   xtalk_l2r_pct: ['左→右のクロストーク', '%', '左側を叩いたとき、右側の反応がこの % 未満なら捨てる。左を叩いて右も入るなら上げ、左右同時の大音符で右が抜けるなら下げる'],
   xtalk_r2l_pct: ['右→左のクロストーク', '%', '右側を叩いたとき、左側の反応がこの % 未満なら捨てる。右を叩いて左も入るなら上げ、左右同時の大音符で左が抜けるなら下げる'],
   cross_mask_pct: ['クロストークマスク', '%', '打撃のあと、ほかのセンサーのしきい値を一時的に打撃の強さのこの % まで上げる（遅れて届く振動を打撃にしない）'],
@@ -30,7 +34,8 @@ const LABELS = {
 const labelOf = (name) => (LABELS[name] || [name])[0];
 const DET_GROUPS = [
   ['多重防止', ['refractory_ms', 'dyn_start_pct', 'dyn_tau_ms']],
-  ['クロストーク', ['face_to_rim_pct', 'rim_to_face_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct', 'cross_mask_pct']],
+  ['クロストーク', ['face_to_rim_l_pct', 'rim_to_face_l_pct', 'face_to_rim_r_pct', 'rim_to_face_r_pct', 'face_to_rim_pct',
+    'rim_to_face_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct', 'cross_mask_pct']],   // per side from 1.1.0, one pair before
   ['判定速度', ['scan_us', 'early_decide']],
   ['その他', ['led_hit']],
 ];
@@ -673,23 +678,26 @@ const NO_MONITOR_DATA = 'モニターのデータが届きませんでした。�
 
 // ---- auto-calibration wizard in a dialog (web/settings/calib.js does the maths)
 // Steps: noise (drum untouched) -> each zone hit softly (the softest hit that should count: thresholds) ->
-// each zone hit normally (zones, gains, crosstalk ratios) -> result, applied only when the user says so.
-const { detectHits, compute, frameMax } = window.KTaikoCalib;
-const CALIB_HITS = { weak: 5, normal: 8 };
-const CALIB_STEP = { noise: 0, weak: 1, normal: 2, result: 3 };
+// each zone hit normally (zones, gains, crosstalk ratios) -> each face hit near its rim (that side's face->rim
+// ratio) -> result, applied only when the user says so.
+const { detectHits, compute, frameMax, XT_KEYS } = window.KTaikoCalib;
+const CALIB_HITS = { weak: 5, normal: 8, edge: 5 };
+const CALIB_STEP = { noise: 0, weak: 1, normal: 2, edge: 3, result: 4 };
+const EDGE_ZONES = [1, 2];   // left face, right face
+const perSideBoard = () => !!param('face_to_rim_l_pct');   // firmware 1.1.0 and later
 let calib = null;        // the running measurement; replaced or cleared to stop it
 let calibRows = null;    // proposal shown in the result: [label, now, proposed, param name, value]
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const demoFocus = (z, weak) => { if (transportRef && transportRef.setFocus) transportRef.setFocus(z, weak); };
 
-// view: intro | noise | weak | normal | result | stopped (message + retry) | fail (message only)
+// view: intro | noise | weak | normal | edge | result | stopped (message + retry) | fail (message only)
 function calibView(view, msg) {
   const k = view in CALIB_STEP ? CALIB_STEP[view] : -1;
   [...$('calibSteps').children].forEach((li, i) => { li.classList.toggle('now', i === k); li.classList.toggle('done', i < k); });
-  const running = view === 'noise' || view === 'weak' || view === 'normal';
+  const running = view === 'noise' || view === 'weak' || view === 'normal' || view === 'edge';
   $('calibIntro').hidden = view !== 'intro';
   $('btnCalibGo').hidden = view !== 'intro';
-  $('btnCalibNext').hidden = !(view === 'weak' || view === 'normal');
+  $('btnCalibNext').hidden = !(view === 'weak' || view === 'normal' || view === 'edge');
   $('btnCalibStop').hidden = !running;
   $('btnCalibApply').hidden = view !== 'result';
   $('btnCalibRetry').hidden = !(view === 'result' || view === 'stopped');
@@ -719,10 +727,12 @@ function calibFrame(l) {
 function calibProgress() {
   if (!calib || !(calib.phase in CALIB_HITS)) return;
   const need = CALIB_HITS[calib.phase], hits = detectHits(calib.frames, calib.thr, 15, calib.weight), n = Math.min(hits.length, need);
-  $('calibStep').textContent = `${ROLES[calib.zone]}を、` +
-    (calib.phase === 'weak' ? 'ゲームで反応してほしい一番弱い強さで' : '普段の強さで') + ` ${need} 回叩いてください`;
+  const edge = calib.phase === 'edge';
+  $('calibStep').textContent = edge ? `${ROLES[calib.zone]}のふちに近いところを、普段の強さで ${need} 回叩いてください`
+    : `${ROLES[calib.zone]}を、` + (calib.phase === 'weak' ? 'ゲームで反応してほしい一番弱い強さで' : '普段の強さで') + ` ${need} 回叩いてください`;
   const dots = document.createElement('span'); dots.className = 'dots'; dots.textContent = '●'.repeat(n) + '○'.repeat(need - n);
-  const txt = `${n} / ${need}　部位 ${calib.zone + 1} / 4` + (hits.length ? `　直前の打撃の強さ ${Math.max(...hits[hits.length - 1])}` : '');
+  const where = edge ? `面 ${EDGE_ZONES.indexOf(calib.zone) + 1} / 2` : `部位 ${calib.zone + 1} / 4`;
+  const txt = `${n} / ${need}　${where}` + (hits.length ? `　直前の打撃の強さ ${Math.max(...hits[hits.length - 1])}` : '');
   $('calibCount').replaceChildren(dots, txt);
   // the last hit's sample takes its report and the next two: finish when those have arrived too
   if (hits.length >= need && calib.until === undefined) calib.until = calib.frames.length + 2;
@@ -733,15 +743,14 @@ function calibAbort(msg) {
   demoFocus(null);
   calibView('stopped', msg);
 }
-const XT_PARAMS = ['face_to_rim_pct', 'rim_to_face_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct'];
-const CALIB_PARAMS = [0, 1, 2, 3].flatMap((c) => ['ch_role' + c, 'ch_gain' + c, 'ch_threshold' + c]).concat(XT_PARAMS);
+const calibParams = () => [0, 1, 2, 3].flatMap((c) => ['ch_role' + c, 'ch_gain' + c, 'ch_threshold' + c]).concat(XT_KEYS(perSideBoard()));
 async function calibRun() {
   if (!client || calib) return;
-  if (!CALIB_PARAMS.every(param)) { calibView('fail', 'このファームウェアでは自動調整を使えません。ファームウェアを更新してください'); return; }
+  if (!calibParams().every(param)) { calibView('fail', 'このファームウェアでは自動調整を使えません。ファームウェアを更新してください'); return; }
   // weights: levels are compared as if every channel had gain 100, so different gains already set on the
   // board do not make soft hits on a low-gain channel go uncounted
   const gain = [0, 1, 2, 3].map((c) => values[byName['ch_gain' + c]]), weight = gain.map((g) => 100 / g);
-  const run = calib = { phase: 'noise', frames: [], weak: [], normal: [], quiet: 3, weight };
+  const run = calib = { phase: 'noise', frames: [], weak: [], normal: [], edge: [[], []], quiet: 3, weight };
   calibView('noise', '太鼓に触れないでください');
   await client.monitor(true);   // also when the box is ticked: the board may have restarted meanwhile
   $('monOn').checked = true;
@@ -768,9 +777,19 @@ async function calibRun() {
       run[phase][z] = detectHits(run.frames, thr[phase], 15, weight).slice(0, CALIB_HITS[phase]);
     }
   }
+  // each face near its rim: the rim sensor's share sets that side's face->rim ratio
+  calibView('edge');
+  for (let side = 0; side < 2 && calib === run; side++) {
+    const z = EDGE_ZONES[side];
+    Object.assign(run, { phase: 'edge', zone: z, thr: thr.normal, frames: [], quiet: 0, until: undefined });
+    demoFocus(z, false);
+    await new Promise((resolve) => { run.done = resolve; run.skip = resolve; calibProgress(); setTimeout(resolve, 60000); });
+    if (calib !== run) return;
+    run.edge[side] = detectHits(run.frames, thr.normal, 15, weight).slice(0, CALIB_HITS.edge);
+  }
   demoFocus(null);
   const cur = { gain };
-  const r = compute(noise, run.weak, run.normal, cur);
+  const r = compute(noise, run.weak, run.normal, cur, run.edge, perSideBoard());
   calib = null;
   showCalib(r);
 }
@@ -792,7 +811,8 @@ function showCalib(r) {
     rows.push([`CH${c} しきい値`, values[byName['ch_threshold' + c]], pr.threshold[c], 'ch_threshold' + c, pr.threshold[c]]);
     rows.push([`CH${c} 感度 %`, values[byName['ch_gain' + c]], pr.gain[c], 'ch_gain' + c, pr.gain[c]]);
   }
-  XT_PARAMS.forEach((n) => rows.push([labelOf(n) + ' %', values[byName[n]], pr[n], n, pr[n]]));
+  const xt = XT_KEYS(perSideBoard());
+  xt.forEach((n) => rows.push([labelOf(n) + ' %', values[byName[n]], pr[n], n, pr[n]]));
   calibRows = rows;
   const table = document.createElement('table');
   const head = table.createTHead().insertRow();
@@ -807,7 +827,7 @@ function showCalib(r) {
   calibView('result', '提案を確かめて、よければ「提案を適用する」を押してください');
   out.replaceChildren(
     para('note', [`測定（CH0 / CH1 / CH2 / CH3）: ノイズ最大 ${m.noise.join(' / ')}、一番弱い弱打 ${m.weakMin.map(fmt).join(' / ')}（新しい感度で）、` +
-      'クロストークの最大 ' + XT_PARAMS.map((n) => `${labelOf(n).replace('のクロストーク', '')} ${Math.round(m.leak[n] * 100)}%`).join('・')]),
+      'クロストークの最大 ' + xt.map((n) => `${labelOf(n).replace('のクロストーク', '')} ${Math.round(m.leak[n] * 100)}%`).join('・')]),
     table,
     ...(r.notes.length ? [para('note', r.notes)] : []));
 }
@@ -839,12 +859,14 @@ function exportSettings() {
   status('設定をファイルに保存しました');
 }
 
-// Send {name: value} to the board (settings file, preset). The mode is never changed; names this firmware does not
-// have and values out of its range are skipped and listed.
+// Send {name: value} to the board (settings file, preset). The mode is never changed; settings named by another
+// firmware version are translated (presets.js adaptNames); names this firmware does not have and values out of its
+// range are skipped and listed.
 async function applyParams(params) {
   const skipped = [];
   let n = 0;
-  for (const [name, v] of Object.entries(params)) {
+  const adapted = window.KTaikoPresets.adaptNames(params, (name) => Object.hasOwn(byName, name));
+  for (const [name, v] of Object.entries(adapted.params)) {
     const id = Object.hasOwn(byName, name) ? byName[name] : undefined;   // not "constructor" and the like
     if (id === undefined || name === 'mode') { if (name !== 'mode') skipped.push(name); continue; }
     const p = infos[id];

@@ -44,6 +44,11 @@ int settings_unpack(const uint8_t *buf, size_t len, kt_settings_t *s, uint32_t *
     settings_defaults(s);
     int n = count < P_COUNT ? count : P_COUNT;     // newer firmware: extra params keep defaults
     for (int i = 0; i < n; i++) s->v[i] = (int32_t)get32(buf + 12 + 4 * i);
+    if (count > P_RSV52 && count <= P_FACE_TO_RIM_L) {   // 0.4.1 .. 1.0.x: one face<->rim pair for both sides
+        int32_t f2r = (int32_t)get32(buf + 12 + 4 * P_RSV51), r2f = (int32_t)get32(buf + 12 + 4 * P_RSV52);
+        s->v[P_FACE_TO_RIM_L] = s->v[P_FACE_TO_RIM_R] = f2r;
+        s->v[P_RIM_TO_FACE_L] = s->v[P_RIM_TO_FACE_R] = r2f;
+    }
     settings_sanitize(s);
     *seq = get32(buf + 8);
     if (migrated) *migrated = count != P_COUNT;

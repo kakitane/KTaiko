@@ -79,6 +79,24 @@ check(P.matches({ params: { scan_us: 1000 } }, infos, values), 'matches: a board
 check(!P.matches({ params: { other: 1 } }, infos, values), 'matches: nothing in common -> no match');
 check(!P.matches({ params: { constructor: 1 } }, [{ id: 0, name: 'mode' }], [0]), 'matches: nothing to compare -> no match');
 
+// adaptNames: the face<->rim ratios were one pair up to firmware 1.0.x and are per side from 1.1.0
+{
+  const PER = ['face_to_rim_l_pct', 'rim_to_face_l_pct', 'face_to_rim_r_pct', 'rim_to_face_r_pct'];
+  const newHas = (n) => n === 'scan_us' || PER.includes(n);
+  const oldHas = (n) => n === 'scan_us' || n === 'face_to_rim_pct' || n === 'rim_to_face_pct';
+  const a = P.adaptNames({ face_to_rim_pct: 80, rim_to_face_pct: 55, scan_us: 900 }, newHas);
+  check(JSON.stringify(a.params) === JSON.stringify({ scan_us: 900, face_to_rim_l_pct: 80, face_to_rim_r_pct: 80, rim_to_face_l_pct: 55, rim_to_face_r_pct: 55 }) &&
+    a.mapped.join() === 'face_to_rim_pct,rim_to_face_pct', 'adaptNames: old pair -> both sides ' + JSON.stringify(a));
+  const b = P.adaptNames({ face_to_rim_l_pct: 60, face_to_rim_r_pct: 80, scan_us: 900 }, oldHas);
+  check(JSON.stringify(b.params) === JSON.stringify({ scan_us: 900, face_to_rim_pct: 80 }) && b.mapped.join() === 'face_to_rim_l_pct,face_to_rim_r_pct',
+    'adaptNames: per side -> the larger one on an older board ' + JSON.stringify(b));
+  const c = P.adaptNames({ face_to_rim_l_pct: 60, face_to_rim_r_pct: 80, rim_to_face_l_pct: 50, rim_to_face_r_pct: 40 }, newHas);
+  check(JSON.stringify(c.params) === JSON.stringify({ face_to_rim_l_pct: 60, face_to_rim_r_pct: 80, rim_to_face_l_pct: 50, rim_to_face_r_pct: 40 }) && !c.mapped.length,
+    'adaptNames: names the board has pass through');
+  const d = P.adaptNames({ face_to_rim_pct: 70, face_to_rim_r_pct: 85 }, newHas);
+  check(d.params.face_to_rim_r_pct === 85 && d.params.face_to_rim_l_pct === 70, 'adaptNames: an explicit per-side value wins over the old pair ' + JSON.stringify(d.params));
+}
+
 console.log(`presets: ${checks} checks, ${fails} failed`);
 console.log('RESULT: ' + (fails ? 'FAIL' : 'PASS'));
 process.exit(fails ? 1 : 0);

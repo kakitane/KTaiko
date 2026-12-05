@@ -326,7 +326,9 @@ static void test_weak_after_strong(void) {
 static void test_directional_crosstalk(void) {
     // each of the four crosstalk ratios covers one direction only (0.4.1): set them far apart and leak 50 %
     kt_settings_t s = defaults();
-    s.v[P_FACE_TO_RIM] = 30; s.v[P_RIM_TO_FACE] = 80; s.v[P_XT_L2R] = 20; s.v[P_XT_R2L] = 70;
+    s.v[P_FACE_TO_RIM_L] = s.v[P_FACE_TO_RIM_R] = 30;
+    s.v[P_RIM_TO_FACE_L] = s.v[P_RIM_TO_FACE_R] = 80;
+    s.v[P_XT_L2R] = 20; s.v[P_XT_R2L] = 70;
     static const struct { int ch; double xt[KT_NCH]; int into, kept; const char *what; } cases[] = {
         {1, {0.50, 1.00, 0.00, 0.00}, 0, 1, "left face -> left rim 50 % (face->rim 30 %): rim kept"},
         {0, {1.00, 0.50, 0.00, 0.00}, 1, 0, "left rim -> left face 50 % (rim->face 80 %): face rejected"},
@@ -338,6 +340,32 @@ static void test_directional_crosstalk(void) {
         hit_t *h = &sc.h[sc.n++];
         *h = (hit_t){.t = 0.05, .ch = cases[i].ch, .amp = 1000, .freq = 900, .tau = 0.01};
         memcpy(h->xt, cases[i].xt, sizeof(h->xt));
+        evlist_t ev;
+        run(&sc, &s, 0.3, &ev);
+        CHECK(count(&ev, cases[i].ch, DET_ACCEPTED) == 1, "%s: the hit itself accepted (%d)", cases[i].what,
+              count(&ev, cases[i].ch, DET_ACCEPTED));
+        CHECK(count(&ev, cases[i].into, DET_ACCEPTED) == cases[i].kept, "%s: %d accepted on CH%d", cases[i].what,
+              count(&ev, cases[i].into, DET_ACCEPTED), cases[i].into);
+    }
+}
+
+static void test_per_side_face_rim(void) {
+    // the face <-> rim ratios are set per side (1.1.0): the same 50 % leak is kept on one side, rejected on the other
+    static const struct { int ch, into, kept; int f2r_l, f2r_r, r2f_l, r2f_r; const char *what; } cases[] = {
+        {1, 0, 1, 30, 80, 60, 60, "left face -> left rim 50 % (left face->rim 30 %): rim kept"},
+        {2, 3, 0, 30, 80, 60, 60, "right face -> right rim 50 % (right face->rim 80 %): rim rejected"},
+        {0, 1, 0, 60, 60, 80, 30, "left rim -> left face 50 % (left rim->face 80 %): face rejected"},
+        {3, 2, 1, 60, 60, 80, 30, "right rim -> right face 50 % (right rim->face 30 %): face kept"},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        kt_settings_t s = defaults();
+        s.v[P_FACE_TO_RIM_L] = cases[i].f2r_l; s.v[P_FACE_TO_RIM_R] = cases[i].f2r_r;
+        s.v[P_RIM_TO_FACE_L] = cases[i].r2f_l; s.v[P_RIM_TO_FACE_R] = cases[i].r2f_r;
+        scene_t sc = {.noise = 4, .seed = 61 + (unsigned)i};
+        hit_t *h = &sc.h[sc.n++];
+        *h = (hit_t){.t = 0.05, .ch = cases[i].ch, .amp = 1000, .freq = 900, .tau = 0.01};
+        h->xt[cases[i].ch] = 1.0;
+        h->xt[cases[i].into] = 0.5;
         evlist_t ev;
         run(&sc, &s, 0.3, &ev);
         CHECK(count(&ev, cases[i].ch, DET_ACCEPTED) == 1, "%s: the hit itself accepted (%d)", cases[i].what,
@@ -443,7 +471,7 @@ static void test_roles_follow_settings(void) {
     *h = (hit_t){.t = 0.05, .ch = 2, .amp = 1000, .freq = 900, .tau = 0.01, .xt = {0.50, 0.0, 1.0, 0.25}};
     evlist_t ev;
     run(&sc, &s, 0.3, &ev);
-    // CH2 is now the left face, so CH0 (left rim) is the same drum half -> face_to_rim_pct 60 % -> rejected
+    // CH2 is now the left face, so CH0 (left rim) is the same drum half -> left face_to_rim 60 % -> rejected
     CHECK(count(&ev, 2, DET_ACCEPTED) == 1 && count(&ev, -1, DET_ACCEPTED) == 1,
           "remapped roles: %d accepted total (want only CH2)", count(&ev, -1, DET_ACCEPTED));
     int role2 = -1;
@@ -522,6 +550,31 @@ static void test_settings(void) {
     CHECK(len > newlen && settings_unpack(buf, newlen, &r, &seq, &mig) && mig && r.v[P_SCAN_US] == 1500 &&
               r.v[P_SWBTN] == PARAM_INFO[P_SWBTN].def,
           "older record: known values kept, newer parameters default");
+    CHECK(r.v[P_FACE_TO_RIM_L] == 60 && r.v[P_RIM_TO_FACE_R] == 60, "30-parameter record: per-side ratios default");
+    // record of 0.4.1 .. 1.0.x (53 parameters): its one face->rim / rim->face pair goes to both sides
+    settings_defaults(&old);
+    len = settings_pack(&old, 9, buf, sizeof(buf));
+    for (int k = 0; k < 4; k++) {
+        buf[12 + 4 * P_RSV51 + k] = (uint8_t)(80u >> (8 * k));
+        buf[12 + 4 * P_RSV52 + k] = (uint8_t)(55u >> (8 * k));
+    }
+    buf[6] = 53; buf[7] = 0;
+    size_t len53 = 12 + 4 * 53 + 4;
+    crc = kt_crc32(buf, len53 - 4);
+    buf[len53 - 4] = (uint8_t)crc; buf[len53 - 3] = (uint8_t)(crc >> 8);
+    buf[len53 - 2] = (uint8_t)(crc >> 16); buf[len53 - 1] = (uint8_t)(crc >> 24);
+    CHECK(settings_unpack(buf, len53, &r, &seq, &mig) && mig && r.v[P_FACE_TO_RIM_L] == 80 &&
+              r.v[P_FACE_TO_RIM_R] == 80 && r.v[P_RIM_TO_FACE_L] == 55 && r.v[P_RIM_TO_FACE_R] == 55 &&
+              r.v[P_RSV51] == 0 && r.v[P_RSV52] == 0,
+          "53-parameter record: face->rim 80 / rim->face 55 carried to both sides (%d %d %d %d)",
+          (int)r.v[P_FACE_TO_RIM_L], (int)r.v[P_FACE_TO_RIM_R], (int)r.v[P_RIM_TO_FACE_L], (int)r.v[P_RIM_TO_FACE_R]);
+    // a current record keeps its own per-side values
+    settings_defaults(&old);
+    old.v[P_FACE_TO_RIM_L] = 11; old.v[P_RIM_TO_FACE_L] = 22; old.v[P_FACE_TO_RIM_R] = 33; old.v[P_RIM_TO_FACE_R] = 44;
+    len = settings_pack(&old, 10, buf, sizeof(buf));
+    CHECK(settings_unpack(buf, len, &r, &seq, &mig) && !mig && r.v[P_FACE_TO_RIM_L] == 11 &&
+              r.v[P_RIM_TO_FACE_L] == 22 && r.v[P_FACE_TO_RIM_R] == 33 && r.v[P_RIM_TO_FACE_R] == 44,
+          "current record: per-side ratios kept");
     // stored out-of-range value is sanitised
     old.v[P_REFRACTORY_MS] = 9999;
     len = settings_pack(&old, 8, buf, sizeof(buf));
@@ -877,7 +930,7 @@ static void test_proto(void) {
     in[0] = CMD_GET; in[2] = P_CH_THRESHOLD; in[3] = 4;
     proto_handle(&ctx, in, 64, out, &after);
     CHECK(out[2] == ST_OK && out[3] == P_CH_THRESHOLD && out[4] == 4 && (out[9] | out[10] << 8) == 300, "GET");
-    in[0] = CMD_GET; in[2] = 40; in[3] = 14;
+    in[0] = CMD_GET; in[2] = P_COUNT - 13; in[3] = 14;   // one past the last parameter
     proto_handle(&ctx, in, 64, out, &after);
     CHECK(out[2] == ST_BAD_ARG, "GET past the end refused");
     in[0] = CMD_PARAM_INFO; in[2] = P_REFRACTORY_MS;
@@ -1188,6 +1241,7 @@ int main(void) {
         {"detector: weak after strong", test_weak_after_strong},
         {"detector: roles from settings", test_roles_follow_settings},
         {"detector: crosstalk ratio per direction", test_directional_crosstalk},
+        {"detector: per-side face/rim ratios", test_per_side_face_rim},
         {"detector: late crosstalk", test_late_crosstalk},
         {"detector: recorded drum hits", test_recorded_hits},
         {"detector: channel gain", test_gain},

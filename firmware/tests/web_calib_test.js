@@ -5,14 +5,14 @@
 // Tests web/settings/calib.js (auto-calibration) with synthetic LEVELS frames. Run: node tests/web_calib_test.js
 'use strict';
 const path = require('path');
-const { detectHits, compute } = require(path.join(__dirname, '..', '..', 'web', 'settings', 'calib.js'));
+const { detectHits, compute, XT_KEYS } = require(path.join(__dirname, '..', '..', 'web', 'settings', 'calib.js'));
 let fails = 0, checks = 0;
 const check = (c, m) => { checks++; if (!c) { fails++; console.log('  FAIL ' + m); } };
 
 // A drum wired "mirrored": zone z is on channel WIRE[z]. Sensors differ in sensitivity, crosstalk 30 % same side,
 // 15 % other side. Levels are reported with the current gains (100 %).
 const WIRE = [3, 2, 1, 0];
-const XT = ['face_to_rim_pct', 'rim_to_face_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct'];   // proposed crosstalk ratios
+const XT = ['face_to_rim_l_pct', 'rim_to_face_l_pct', 'face_to_rim_r_pct', 'rim_to_face_r_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct'];   // proposed ratios
 const SENS = [1.0, 0.6, 1.3, 0.8];             // per channel
 const LEFT = [true, true, false, false];        // per zone
 let seed = 7;
@@ -57,8 +57,8 @@ if (r.ok) {
       `CH${c} threshold ${p.threshold[c]} = half the softest soft hit ${Math.round(softest)}, above 3x noise`);
     check(r.measured.weakMin[c] === Math.round(softest), `CH${c} softest soft hit reported: ${r.measured.weakMin[c]}`);
   });
-  check(p.face_to_rim_pct > 30 && p.face_to_rim_pct <= 60 && p.rim_to_face_pct > 30 && p.rim_to_face_pct <= 60,
-    'same-side ratios above the measured 30 %: ' + p.face_to_rim_pct + ' / ' + p.rim_to_face_pct);
+  check(XT.slice(0, 4).every((n) => p[n] > 30 && p[n] <= 60),
+    'same-side ratios above the measured 30 %: ' + XT.slice(0, 4).map((n) => p[n]).join(' / '));
   check(p.xtalk_l2r_pct > 15 && p.xtalk_l2r_pct <= 40 && p.xtalk_r2l_pct > 15 && p.xtalk_r2l_pct <= 40,
     'other-side ratios above the measured 15 %: ' + p.xtalk_l2r_pct + ' / ' + p.xtalk_r2l_pct);
   check(!r.notes.length, 'no notes for a clean run: ' + r.notes.join(' / '));
@@ -70,7 +70,8 @@ if (r.ok) {
   const zs = [0, 1, 2, 3].map((z) => detectHits(frames(z, 8, 600, 600, leak), 40));
   const q = compute(noise, weak, zs, cur);
   const p = q.ok ? q.proposal : {};
-  check(q.ok && p.rim_to_face_pct >= 60 && p.face_to_rim_pct <= 35 && p.xtalk_l2r_pct >= 33 && p.xtalk_r2l_pct <= 22,
+  check(q.ok && p.rim_to_face_l_pct >= 60 && p.rim_to_face_r_pct >= 60 && p.face_to_rim_l_pct <= 35 && p.face_to_rim_r_pct <= 35 &&
+    p.xtalk_l2r_pct >= 33 && p.xtalk_r2l_pct <= 22,
     'one-way leaks give one-way ratios: ' + XT.map((n) => n + ' ' + p[n]).join(', '));
 }
 // soft hits close to the noise: the threshold stays above 2x noise, with a note
@@ -130,13 +131,75 @@ if (r.ok) {
   const eq = [0, 1, 2, 3].map((c) => SENS[c] * q.proposal.gain[c]);
   check(Math.max(...eq) / Math.min(...eq) < 1.35, 'gains 400/25/100/160: new gains equalise the sensors ' + q.proposal.gain);
 }
-// saturation during the normal hits: a note
+// the two sides leak differently (left 20 %, right 45 % between face and rim): each side gets its own ratio;
+// for a board without per-side ratios the larger one is proposed
 {
-  const fr = frames(0, 8);
-  fr.forEach((f) => { if (Math.max(...f) > 300) f.sat = 1 << WIRE[0]; });
-  const q = compute(noise, weak, [detectHits(fr, 40), zones[1], zones[2], zones[3]], cur);
-  check(q.ok && q.notes.some((n) => /飽和/.test(n)), 'saturated normal hits: note');
-  check(!r.notes.some((n) => /飽和/.test(n)), 'no saturation note without saturation');
+  const leak = (from, to) => (LEFT[from] === LEFT[to] ? (LEFT[from] ? 0.20 : 0.45) : 0.15);
+  const zs = [0, 1, 2, 3].map((z) => detectHits(frames(z, 8, 600, 600, leak), 40));
+  const q = compute(noise, weak, zs, cur);
+  const p = q.ok ? q.proposal : {};
+  check(q.ok && p.face_to_rim_l_pct >= 25 && p.face_to_rim_l_pct <= 40 && p.face_to_rim_r_pct >= 50 && p.face_to_rim_r_pct <= 75,
+    'per-side leaks give per-side ratios: ' + XT.map((n) => n + ' ' + p[n]).join(', '));
+  const o = compute(noise, weak, zs, cur, [[], []], false);
+  const op = o.ok ? o.proposal : {};
+  check(o.ok && op.face_to_rim_pct === p.face_to_rim_r_pct && op.rim_to_face_pct === Math.max(p.rim_to_face_l_pct, p.rim_to_face_r_pct) &&
+    op.face_to_rim_l_pct === undefined && XT_KEYS(false).every((n) => Number.isFinite(op[n]) && Number.isFinite(o.measured.leak[n])),
+    'no per-side ratios on the board: the larger side proposed ' + JSON.stringify(op));
+  check(XT_KEYS(true).join() === XT.join() && XT_KEYS(true).every((n) => Number.isFinite(q.measured.leak[n])), 'XT_KEYS / measured.leak keys');
+}
+// face hits near the rim (edge step): the rim's share of the face's level sets that side's face->rim ratio
+{
+  const g = r.proposal.gain;                               // gains do not depend on the edge hits
+  const face = [WIRE[1], WIRE[2]], rim = [WIRE[0], WIRE[3]];
+  const edgeHit = (side, share, extra = {}) => {
+    const s = [6, 6, 6, 6];
+    s[face[side]] = Math.round(500 * 100 / g[face[side]]);
+    s[rim[side]] = Math.round(500 * share * 100 / g[rim[side]]);
+    Object.entries(extra).forEach(([c, v]) => { s[c] = v; });
+    s.sat = 0;
+    return s;
+  };
+  const left = [0.5, 0.6, 0.7, 0.55, 0.65].map((k) => edgeHit(0, k)), right = [0.3, 0.4, 0.35, 0.2, 0.25].map((k) => edgeHit(1, k));
+  const q = compute(noise, weak, zones, cur, [left, right]);
+  const p = q.ok ? q.proposal : {};
+  check(q.ok && p.face_to_rim_l_pct === 90 && Math.abs(p.face_to_rim_r_pct - 55) <= 1,
+    'edge hits: left 70 % -> 90 (cap), right 40 % -> 55: ' + p.face_to_rim_l_pct + ' / ' + p.face_to_rim_r_pct);
+  check(q.notes.filter((n) => /上限/.test(n)).length === 1 && q.notes.some((n) => /左面のふち寄り/.test(n)), 'edge cap: one note, for the left: ' + q.notes.join(' / '));
+  check(p.rim_to_face_l_pct === r.proposal.rim_to_face_l_pct && p.xtalk_l2r_pct === r.proposal.xtalk_l2r_pct, 'edge hits change only face->rim');
+  // a hit on the other side is not used
+  const other = edgeHit(0, 3.0, { [WIRE[2]]: 4000 });      // right face loudest: the right side was hit
+  const q2 = compute(noise, weak, zones, cur, [[other], []]);
+  check(q2.ok && q2.proposal.face_to_rim_l_pct === r.proposal.face_to_rim_l_pct,
+    'edge hit on the other side ignored: ' + (q2.proposal && q2.proposal.face_to_rim_l_pct));
+  // a hit with the face clipped is used: the detector compares the rim with the clipped peak, too
+  const clipped = edgeHit(0, 0.6);
+  clipped.sat = 1 << face[0];
+  const q3 = compute(noise, weak, zones, cur, [[clipped], []]);
+  check(q3.ok && q3.proposal.face_to_rim_l_pct === 80, 'edge hit with the face clipped used: 60 % -> 80: ' + (q3.proposal && q3.proposal.face_to_rim_l_pct));
+}
+// clipped normal hits: the gain comes from the median with the clipped hits ranked strongest; the crosstalk ratios
+// use them as they are (the detector compares with the clipped peak, too); half or more clipped -> do it again softer
+{
+  const c0 = WIRE[0];
+  const order = zones[0].map((s, i) => i).sort((a, b) => zones[0][a][c0] - zones[0][b][c0]);
+  const mark = (idx, boost) => zones[0].map((s, i) => {
+    if (!idx.includes(i)) return s;
+    const t = s.map((v, c) => (c === c0 ? v : v * boost));
+    t.sat = 1 << c0;
+    return t;
+  });
+  const top3 = compute(noise, weak, [mark(order.slice(5), 1.5), zones[1], zones[2], zones[3]], cur);
+  check(top3.ok && top3.proposal.gain.join() === r.proposal.gain.join(), 'strongest 3 of 8 clipped: same gains ' + (top3.proposal && top3.proposal.gain));
+  const lk = (q) => q.measured && [q.measured.leak.rim_to_face_l_pct, q.measured.leak.xtalk_l2r_pct].map((v) => v.toFixed(3));
+  check(top3.ok && top3.measured.leak.rim_to_face_l_pct > r.measured.leak.rim_to_face_l_pct * 1.3 &&
+    top3.measured.leak.xtalk_l2r_pct > r.measured.leak.xtalk_l2r_pct * 1.3,
+    'clipped hits (with 1.5x crosstalk) counted in the ratios: ' + lk(top3) + ' vs ' + lk(r));
+  const low3 = compute(noise, weak, [mark(order.slice(0, 3), 1), zones[1], zones[2], zones[3]], cur);
+  const unclipped = order.slice(3).map((i) => zones[0][i][c0]).sort((a, b) => a - b);
+  check(low3.ok && low3.measured.own[0] === unclipped[3], 'weakest 3 clipped: median = 4th of the 5 unclipped ' + (low3.measured && low3.measured.own[0]) + ' / ' + unclipped[3]);
+  const half = compute(noise, weak, [mark(order.slice(4), 1), zones[1], zones[2], zones[3]], cur);
+  check(!half.ok && half.errors.some((e) => /弱め/.test(e)), 'half of the hits clipped: error, hit softer: ' + half.errors.join(' / '));
+  check(!r.notes.some((n) => /飽和/.test(n)) && !r.errors.length, 'no clipping: no note');
 }
 // error cases
 const bad = compute(noise, weak, [zones[0], zones[0], zones[2], zones[3]], cur);

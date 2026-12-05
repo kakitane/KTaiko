@@ -63,7 +63,34 @@
     return n > 0;
   }
 
-  const api = { KEY, MAX_NAME, normalizeName, load, save, find, upsert, remove, paramsFrom, matches };
+  // Settings named by another firmware version, for a board that has(name) or not: the face<->rim ratios were one
+  // pair up to 1.0.x (face_to_rim_pct, rim_to_face_pct) and are per side from 1.1.0. The old pair goes to both
+  // sides (a per-side value given as well wins), per-side values to the old pair as the larger of the two.
+  // Returns {params, mapped}: mapped = the names that were translated.
+  const PAIRS = [['face_to_rim_pct', 'face_to_rim_l_pct', 'face_to_rim_r_pct'], ['rim_to_face_pct', 'rim_to_face_l_pct', 'rim_to_face_r_pct']];
+  function adaptNames(params, has) {
+    const out = {}, mapped = [], later = [];
+    for (const [name, v] of Object.entries(params)) {
+      const pair = PAIRS.find((p) => p.includes(name));
+      if (!pair || has(name)) out[name] = v;
+      else later.push([pair, name, v]);
+    }
+    for (const [[old, l, r], name, v] of later) {
+      if (name === old && has(l) && has(r)) {
+        if (!Object.hasOwn(params, l)) out[l] = v;
+        if (!Object.hasOwn(params, r)) out[r] = v;
+      } else if (name !== old && has(old)) {
+        out[old] = Object.hasOwn(out, old) ? Math.max(out[old], v) : v;
+      } else {
+        out[name] = v;   // nothing to map to: left for the caller to report as unknown
+        continue;
+      }
+      mapped.push(name);
+    }
+    return { params: out, mapped };
+  }
+
+  const api = { KEY, MAX_NAME, normalizeName, load, save, find, upsert, remove, paramsFrom, matches, adaptNames };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KTaikoPresets = api;
 })(typeof window !== 'undefined' ? window : globalThis);

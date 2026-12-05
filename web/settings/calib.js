@@ -9,7 +9,13 @@
   const ZONE_LEFT = [true, true, false, false];   // zone 0 L-rim, 1 L-face, 2 R-face, 3 R-rim
   const ZONE_FACE = [false, true, true, false];
   const ZONE_JA = ['左ふち', '左面', '右面', '右ふち'];
+  const SIDE_JA = ['左', '右'];
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const clippedOn = (s, c) => (((s.sat || 0) >> c) & 1) === 1;
+  // crosstalk ratios in display order: per side (firmware 1.1.0 and later) or one face<->rim pair for both sides
+  const XT_KEYS = (perSide) => (perSide
+    ? ['face_to_rim_l_pct', 'rim_to_face_l_pct', 'face_to_rim_r_pct', 'rim_to_face_r_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct']
+    : ['face_to_rim_pct', 'rim_to_face_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct']);
   const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 
   // Largest level of a frame, each channel multiplied by weight[c] (null = 1). The page passes 100 / gain, so
@@ -39,9 +45,10 @@
   }
 
   // noise[c]: max level with the drum untouched; weak[z] / normal[z]: hit samples while the user hit zone z as
-  // softly as a hit that should still count / with normal strength; cur: {gain[c]} current settings.
+  // softly as a hit that should still count / with normal strength; cur: {gain[c]} current settings; edge[side]:
+  // samples of the left (0) / right (1) face hit near its rim; perSide: the board has per-side face<->rim ratios.
   // Returns proposal + notes (Japanese).
-  function compute(noise, weak, normal, cur) {
+  function compute(noise, weak, normal, cur, edge = [[], []], perSide = true) {
     const notes = [], errors = [];
     const raw = (v, c) => (v * 100) / cur.gain[c];
     const strongest = (s) => { const r = s.map(raw); return r.indexOf(Math.max(...r)); };
@@ -68,16 +75,18 @@
     });
     if (errors.length) return { ok: false, errors, notes };
     normal = good;
-    // the input clipped: the hit's own level is cut off at the end of the ADC range, so the crosstalk ratios
-    // come out too high (the other sensors were not cut off)
-    normal.forEach((samples, z) => {
-      const c = chOfZone[z], n = samples.filter((s) => (s.sat || 0) >> c & 1).length;
-      if (n) notes.push(`${ZONE_JA[z]}: 普通の打撃のうち ${n} 回で入力が飽和しました。クロストークの比率が大きめに出るので、提案の比率が高すぎる場合は少し弱く叩いてやり直してください`);
-    });
     const role = [0, 0, 0, 0];
     chOfZone.forEach((c, z) => { role[c] = z; });
-    // 2. gains: equalise the median own response of the four sensors
-    const own = chOfZone.map((c, z) => median(normal[z].map((s) => raw(s[c], c))));
+    // 2. gains: equalise the median own response of the four sensors. A clipped hit ranks as the strongest (its real
+    // level is beyond the ADC range); with half or more of them clipped the median is not known.
+    const own = chOfZone.map((c, z) => {
+      const v = normal[z].map((s) => (clippedOn(s, c) ? Infinity : raw(s[c], c))).sort((a, b) => a - b);
+      if (2 * v.filter((x) => x === Infinity).length >= v.length) {
+        errors.push(`${ZONE_JA[z]}: 普通の打撃の半分以上で入力が飽和しました。この部位を少し弱めに叩いてやり直してください`);
+      }
+      return v[Math.floor((v.length - 1) / 2)];
+    });
+    if (errors.length) return { ok: false, errors, notes };
     const target = median(own);
     const gain = [0, 0, 0, 0];
     chOfZone.forEach((c, z) => { gain[c] = Math.round(clamp((100 * target) / own[z], 25, 400)); });
@@ -112,31 +121,57 @@
       }
       threshold[c] = clamp(t, 5, 4000);
     });
-    // 4. crosstalk ratios measured with the new gains, one per direction: from the zone hit into the others
-    const leak = { face_to_rim_pct: 0, rim_to_face_pct: 0, xtalk_l2r_pct: 0, xtalk_r2l_pct: 0 };
+    // 4. crosstalk ratios measured with the new gains, one per direction: from the zone hit into the others. Clipped
+    // hits count as they are: the detector compares the other sensors with the clipped peak, too, and the strongest
+    // hits (clipped) leak the most.
+    const sameKey = (z) => (ZONE_FACE[z] ? 'face_to_rim' : 'rim_to_face') + (ZONE_LEFT[z] ? '_l_pct' : '_r_pct');
+    const leak = Object.fromEntries(XT_KEYS(true).map((k) => [k, 0]));
     chOfZone.forEach((c, z) => normal[z].forEach((s) => {
       const hit = lv(s[c], c);
       for (let j = 0; j < 4; j++) {
         if (j === c) continue;
-        const k = ZONE_LEFT[role[j]] === ZONE_LEFT[z] ? (ZONE_FACE[z] ? 'face_to_rim_pct' : 'rim_to_face_pct')
-          : (ZONE_LEFT[z] ? 'xtalk_l2r_pct' : 'xtalk_r2l_pct');
+        const k = ZONE_LEFT[role[j]] === ZONE_LEFT[z] ? sameKey(z) : (ZONE_LEFT[z] ? 'xtalk_l2r_pct' : 'xtalk_r2l_pct');
         leak[k] = Math.max(leak[k], lv(s[j], j) / hit);
       }
     }));
+    // face hits near the rim: the rim sensor can answer nearly as strongly as the face, or more. A hit whose loudest
+    // sensor is on the other side (that side was hit) is not used.
+    const edgeLeak = [0, 0];
+    [0, 1].forEach((side) => {
+      const fc = chOfZone[side ? 2 : 1], rc = chOfZone[side ? 3 : 0], k = side ? 'face_to_rim_r_pct' : 'face_to_rim_l_pct';
+      (edge[side] || []).forEach((s) => {
+        if (ZONE_LEFT[role[strongest(s)]] !== (side === 0) || !(raw(s[fc], fc) > 0)) return;
+        edgeLeak[side] = Math.max(edgeLeak[side], lv(s[rc], rc) / lv(s[fc], fc));
+      });
+      leak[k] = Math.max(leak[k], edgeLeak[side]);
+    });
     const ratio = {};
     for (const [k, m] of Object.entries(leak)) {
-      const across = k.startsWith('xtalk');
-      ratio[k] = Math.round(clamp(m * 125 + 5, across ? 15 : 20, across ? 60 : 90));
-      if (across && m * 125 + 5 > 60) notes.push(`${k === 'xtalk_l2r_pct' ? '左→右' : '右→左'}の漏れが大きい（最大 ${Math.round(m * 100)}%）ため、比率を上限の 60% にしました。左右同時の大音符が片方だけになる場合は、センサーの間に振動を遮るものを入れてください`);
+      const across = k.startsWith('xtalk'), cap = across ? 60 : 90, pct = Math.round(m * 100);
+      ratio[k] = Math.round(clamp(m * 125 + 5, across ? 15 : 20, cap));
+      if (m * 125 + 5 <= cap) continue;
+      if (across) {
+        notes.push(`${k === 'xtalk_l2r_pct' ? '左→右' : '右→左'}の漏れが大きい（最大 ${pct}%）ため、比率を上限の 60% にしました。左右同時の大音符が片方だけになる場合は、センサーの間に振動を遮るものを入れてください`);
+        continue;
+      }
+      const side = k.includes('_l_') ? 0 : 1, S = SIDE_JA[side], face = k.startsWith('face');
+      if (face && edgeLeak[side] >= m) notes.push(`${S}面のふち寄りで${S}ふちが強く反応します（最大 ${pct}%）。上限の 90% にしました`);
+      else notes.push(`${face ? `${S}面→${S}ふち` : `${S}ふち→${S}面`}の漏れが大きい（最大 ${pct}%）ため、上限の 90% にしました`);
     }
+    // a board without per-side ratios: the larger side for both
+    const out = (o) => (perSide ? o : {
+      face_to_rim_pct: Math.max(o.face_to_rim_l_pct, o.face_to_rim_r_pct),
+      rim_to_face_pct: Math.max(o.rim_to_face_l_pct, o.rim_to_face_r_pct),
+      xtalk_l2r_pct: o.xtalk_l2r_pct, xtalk_r2l_pct: o.xtalk_r2l_pct,
+    });
     return {
       ok: true, notes, errors,
-      measured: { chOfZone, own, noise, weakMin, leak },
-      proposal: { role, gain, threshold, ...ratio },
+      measured: { chOfZone, own, noise, weakMin, leak: out(leak), edge: edgeLeak },
+      proposal: { role, gain, threshold, ...out(ratio) },
     };
   }
 
-  const api = { detectHits, compute, median, frameMax };
+  const api = { detectHits, compute, median, frameMax, XT_KEYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KTaikoCalib = api;
 })(typeof window !== 'undefined' ? window : globalThis);

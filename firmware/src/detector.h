@@ -14,7 +14,7 @@
 //      during which the peak env of every channel is tracked
 //   3. at the end of the window every candidate is checked against the others: smaller than the ratio for
 //      the direction from the other channel's zone to its own (face -> rim and rim -> face on the same side,
-//      left -> right and right -> left across) % of that channel's peak -> crosstalk, rejected
+//      set per side, left -> right and right -> left across) % of that channel's peak -> crosstalk, rejected
 //   4. an accepted hit raises that channel's threshold to dyn_start_pct % of its peak, decaying with
 //      dyn_tau_ms (the hit's own ringing cannot re-trigger, a new hit of similar strength can), plus a
 //      refractory_ms dead time; the other channels' thresholds are raised to the ratio for the direction from
@@ -56,7 +56,8 @@ typedef struct {
     uint32_t dyn_decay_q16;              // per-frame multiplier of the dynamic threshold (Q16)
     uint32_t ring_decay_q16;             // per-frame decay of the ringing level
     uint16_t dyn_start_pct, cross_mask_pct;
-    uint16_t xt_l2r_pct, xt_r2l_pct, face_to_rim_pct, rim_to_face_pct;   // crosstalk ratio per direction
+    uint16_t xt_l2r_pct, xt_r2l_pct;     // crosstalk ratio per direction across the sides ...
+    uint16_t face_to_rim_pct[2], rim_to_face_pct[2];   // ... and within a side ([0] left, [1] right)
     uint8_t early;
     uint16_t threshold[KT_NCH], gain_pct[KT_NCH];
     uint8_t role[KT_NCH];

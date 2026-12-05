@@ -33,7 +33,8 @@ enum {
     P_DYN_START_PCT,     // after a hit, that channel's threshold starts at this % of the hit's peak
     P_DYN_TAU_MS,        // ... and decays back to the static threshold with this time constant
     P_RSV5, P_RSV6,      // were xtalk_pct / same_side_pct (one crosstalk ratio per pair of zones, both ways);
-                         // split into the four one-way ratios P_XT_L2R..P_RIM_TO_FACE in 0.4.1
+                         // split into four one-way ratios in 0.4.1 (P_XT_L2R, P_XT_R2L and two same-side
+                         // ones, per side since 1.1.0)
     P_CROSS_MASK_PCT,    // other channels' thresholds are raised to this % of a hit's peak
     P_RSV8, P_RSV9,      // were body_n / body_pct (body-shock rejection, removed in 0.4.1: with clipped or
                          // big-note peaks it dropped real hits); IDs are never reused
@@ -52,9 +53,15 @@ enum {
     // in the same window on the zone it can leak from
     P_XT_L2R = 49,       // left side -> right side
     P_XT_R2L = 50,       // right side -> left side
-    P_FACE_TO_RIM = 51,  // face -> the rim of the same side (they share one drum half)
-    P_RIM_TO_FACE = 52,  // rim -> the face of the same side
-    P_COUNT = 53
+    P_RSV51 = 51,        // were face_to_rim_pct / rim_to_face_pct (one value for both sides); split per side in
+    P_RSV52 = 52,        // 1.1.0, a stored record of 0.4.1 .. 1.0.x is carried over (settings_unpack)
+    // face <-> rim of the same side (they share one drum half), per side: face hits near the rim can shake the
+    // rim sensor on one side much more than on the other
+    P_FACE_TO_RIM_L = 53, // left face -> left rim
+    P_RIM_TO_FACE_L = 54, // left rim -> left face
+    P_FACE_TO_RIM_R = 55, // right face -> right rim
+    P_RIM_TO_FACE_R = 56, // right rim -> right face
+    P_COUNT = 57
 };
 
 typedef struct {

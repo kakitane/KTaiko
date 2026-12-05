@@ -29,8 +29,10 @@ void det_apply_settings(detector_t *d, const kt_settings_t *s) {
     d->dyn_start_pct = (uint16_t)v[P_DYN_START_PCT];
     d->xt_l2r_pct = (uint16_t)v[P_XT_L2R];
     d->xt_r2l_pct = (uint16_t)v[P_XT_R2L];
-    d->face_to_rim_pct = (uint16_t)v[P_FACE_TO_RIM];
-    d->rim_to_face_pct = (uint16_t)v[P_RIM_TO_FACE];
+    d->face_to_rim_pct[0] = (uint16_t)v[P_FACE_TO_RIM_L];
+    d->rim_to_face_pct[0] = (uint16_t)v[P_RIM_TO_FACE_L];
+    d->face_to_rim_pct[1] = (uint16_t)v[P_FACE_TO_RIM_R];
+    d->rim_to_face_pct[1] = (uint16_t)v[P_RIM_TO_FACE_R];
     d->cross_mask_pct = (uint16_t)v[P_CROSS_MASK_PCT];
     d->early = (uint8_t)v[P_EARLY];
     for (int c = 0; c < KT_NCH; c++) {
@@ -72,10 +74,13 @@ static int refractory_over(const detector_t *d, int c) { return refractory_over_
 
 static uint32_t pct_q8(uint32_t value, uint32_t pct) { return (value << 8) / 100u * pct; }
 
-// rejection ratio for c against j: the one for crosstalk from j's zone into c's
+// rejection ratio for c against j: the one for crosstalk from j's zone into c's (same side: that side's own)
 static uint32_t ratio(const detector_t *d, int c, int j) {
     int from_left = role_is_left(d->role[j]);
-    if (from_left == role_is_left(d->role[c])) return role_is_face(d->role[j]) ? d->face_to_rim_pct : d->rim_to_face_pct;
+    if (from_left == role_is_left(d->role[c])) {
+        int side = from_left ? 0 : 1;
+        return role_is_face(d->role[j]) ? d->face_to_rim_pct[side] : d->rim_to_face_pct[side];
+    }
     return from_left ? d->xt_l2r_pct : d->xt_r2l_pct;
 }
 

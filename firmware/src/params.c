@@ -43,8 +43,12 @@ const param_info_t PARAM_INFO[P_COUNT] = {
     [P_EARLY]         = {"early_decide", 0, 1, 1},
     [P_XT_L2R]        = {"xtalk_l2r_pct", 0, 100, 45},
     [P_XT_R2L]        = {"xtalk_r2l_pct", 0, 100, 45},
-    [P_FACE_TO_RIM]   = {"face_to_rim_pct", 0, 100, 60},
-    [P_RIM_TO_FACE]   = {"rim_to_face_pct", 0, 100, 60},
+    [P_RSV51]         = {"reserved51", 0, 0, 0},
+    [P_RSV52]         = {"reserved52", 0, 0, 0},
+    [P_FACE_TO_RIM_L] = {"face_to_rim_l_pct", 0, 100, 60},
+    [P_RIM_TO_FACE_L] = {"rim_to_face_l_pct", 0, 100, 60},
+    [P_FACE_TO_RIM_R] = {"face_to_rim_r_pct", 0, 100, 60},
+    [P_RIM_TO_FACE_R] = {"rim_to_face_r_pct", 0, 100, 60},
 };
 
 static int swbtn_valid(int32_t v) {
