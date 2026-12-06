@@ -802,7 +802,7 @@ async function calibRun() {
     run.edge[side] = detectHits(run.frames, thr.normal, 15, weight).slice(0, CALIB_HITS.edge);
   }
   demoFocus(null);
-  const cur = { gain };
+  const cur = { gain, defThreshold: [0, 1, 2, 3].map((c) => infos[byName['ch_threshold' + c]].def) };
   const r = compute(noise, run.weak, run.normal, cur, run.edge, perSideBoard(), lockOn());
   calib = null;
   showCalib(r);

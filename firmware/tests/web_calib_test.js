@@ -87,6 +87,16 @@ if (r.ok) {
   const q = compute(noise, [[], [], [], []], zones, cur);
   check(q.ok && q.proposal.threshold.every((t) => t >= 30), 'no soft hits: noise rule (>= 30): ' + (q.proposal && q.proposal.threshold));
   check(q.notes.filter((n) => /ノイズから決めました/.test(n)).length === 4, 'no soft hits: one note per channel');
+  // with the board's default thresholds (175 at gain 100): that default at the new gain, not the noise rule
+  const qd = compute(noise, [[], [], [], []], zones, { gain: [100, 100, 100, 100], defThreshold: [175, 175, 175, 175] });
+  const want = [0, 1, 2, 3].map((z) => {   // 175 at the new gain, not above 30 % of the weakest normal hit
+    const c = WIRE[z], g = qd.ok ? qd.proposal.gain[c] / 100 : 1, d = Math.round(175 * g);
+    const cap = 0.3 * Math.min(...zones[z].map((s) => s[c])) * g;
+    return [c, d <= cap ? d : Math.max(Math.ceil(1.5 * noise[c] * g), Math.round(cap), 10)];
+  });
+  check(qd.ok && want.every(([c, t]) => qd.proposal.threshold[c] === t) && want.some(([c, t]) => t === Math.round(175 * qd.proposal.gain[c] / 100)),
+    'no soft hits, board default 175: 175 x new gain (or the 30 % cap) ' + (qd.ok && qd.proposal.threshold + ' / want ' + want.map((w) => w[1])));
+  check(qd.notes.filter((n) => /既定値から決めました/.test(n)).length === 4, 'no soft hits, board default: one note per channel');
 }
 // a soft hit on another zone is not used for this zone's threshold
 {
@@ -178,7 +188,7 @@ if (r.ok) {
   check(q3.ok && q3.proposal.face_to_rim_l_pct === 80, 'edge hit with the face clipped used: 60 % -> 80: ' + (q3.proposal && q3.proposal.face_to_rim_l_pct));
 }
 // clipped normal hits: the gain comes from the median with the clipped hits ranked strongest; the crosstalk ratios
-// use them as they are (the detector compares with the clipped peak, too); half or more clipped -> do it again softer
+// use them as they are (the detector compares with the clipped peak, too); half or more clipped -> the clipped level
 {
   const c0 = WIRE[0];
   const order = zones[0].map((s, i) => i).sort((a, b) => zones[0][a][c0] - zones[0][b][c0]);
@@ -198,8 +208,78 @@ if (r.ok) {
   const unclipped = order.slice(3).map((i) => zones[0][i][c0]).sort((a, b) => a - b);
   check(low3.ok && low3.measured.own[0] === unclipped[3], 'weakest 3 clipped: median = 4th of the 5 unclipped ' + (low3.measured && low3.measured.own[0]) + ' / ' + unclipped[3]);
   const half = compute(noise, weak, [mark(order.slice(4), 1), zones[1], zones[2], zones[3]], cur);
-  check(!half.ok && half.errors.some((e) => /弱め/.test(e)), 'half of the hits clipped: error, hit softer: ' + half.errors.join(' / '));
+  check(half.ok && half.measured.own[0] === zones[0][order[3]][c0] && !half.notes.some((n) => /飽和/.test(n)),
+    'strongest 4 of 8 clipped: median = the strongest unclipped, no note ' + (half.ok ? half.measured.own[0] : half.errors.join(' / ')));
+  const most = compute(noise, weak, [mark(order.slice(3), 1), zones[1], zones[2], zones[3]], cur);
+  check(most.ok && most.measured.own[0] === zones[0][order[3]][c0] && most.notes.filter((n) => /^左ふち: .*飽和した値/.test(n)).length === 1,
+    'strongest 5 of 8 clipped: median = the weakest clipped hit, one note: ' + (most.ok ? most.measured.own[0] : most.errors.join(' / ')));
   check(!r.notes.some((n) => /飽和/.test(n)) && !r.errors.length, 'no clipping: no note');
+}
+// Clipping as on a rev 0.3 board (levels at gain 100 = ADC counts from the baseline): a level beyond the headroom
+// (1823 below the baseline, 2283 above) reads anywhere between the two, whatever the real strength (it depends on
+// which rail the input hit), and sets the channel's saturation bit.
+const clipped = (fr) => fr.map((f) => {
+  const g = f.slice();
+  g.sat = 0;
+  f.forEach((v, c) => { if (v >= 1823) { g[c] = Math.round(1823 + 460 * rnd()); g.sat |= 1 << c; } });
+  return g;
+});
+{
+  // a hard (clipped) hit rings above the hit threshold for longer than the 150 ms gap (as recorded on the right rim:
+  // 2271*, 1021, 363, 192, then 60..140 for 200 ms): one hit; a new hit on top of that ringing still counts
+  const quiet = () => [6, 7, 5, 6];
+  const tail = [2271, 1021, 363, 192, 64, 103, 115, 95, 93, 99, 107, 94, 83, 69, 61, 66, 64, 54, 70, 66, 61];
+  const fr = [quiet(), quiet(), ...tail.map((v, k) => { const f = quiet(); f[0] = v; f.sat = k ? 0 : 1; return f; }), quiet(), quiet()];
+  const one = detectHits(fr, 58);
+  check(one.length === 1 && one[0][0] === 2271 && one[0].sat === 1, 'clipped hit with 200 ms of ringing above the threshold: 1 hit, not ' + one.length);
+  const again = fr.map((f) => f.slice());
+  again[2 + 17][0] = 900;   // a new hit 170 ms later, on the ringing (64 before it)
+  check(detectHits(again, 58).length === 2, 'a new hit on that ringing: 2 hits, not ' + detectHits(again, 58).length);
+  const late = [quiet(), quiet(), quiet()];
+  late[1][2] = 50; late[2][2] = 90;   // a soft hit starting at the end of a frame (50, below the threshold), 90 the next
+  check(detectHits(late.concat([quiet()]), 58).length === 1, 'a hit split over two frames: 1 hit');
+}
+const allFinite = (q) => q.ok && [...q.proposal.gain, ...q.proposal.threshold, ...XT.map((k) => q.proposal[k])].every(Number.isFinite);
+{
+  // (a) every normal hit on the right rim clipped (real strength 3000..6000): calibrated from the clipped level
+  const rr = detectHits(clipped(frames(3, 8, 3000, 3000)), 40);
+  const q = compute(noise, weak, [zones[0], zones[1], zones[2], rr], cur);
+  const c = WIRE[3];
+  check(rr.length === 8 && rr.every((s) => s.sat === 1 << c), 'right rim: 8 hits, own sensor clipped in all: ' + rr.map((s) => s.sat));
+  check(q.ok && q.proposal.role.join() === '3,2,1,0' && allFinite(q), 'right rim all clipped: ok, roles ' + (q.ok ? q.proposal.role : q.errors.join(' / ')));
+  check(q.ok && q.measured.own[3] >= 1823 && q.measured.own[3] <= 2283 && q.proposal.gain[c] < r.proposal.gain[c],
+    `right rim all clipped: own level = a clipped one (${q.ok && Math.round(q.measured.own[3])}), gain lower than with soft hits (${q.ok && q.proposal.gain[c]} < ${r.proposal.gain[c]})`);
+  check(q.ok && q.notes.filter((n) => /飽和した値/.test(n)).length === 1 && q.notes.some((n) => /^右ふち: /.test(n)), 'right rim all clipped: one note naming it');
+}
+{
+  // (b) every zone hit hard enough to clip its own sensor every time (and, hitting the left rim, often the left face too)
+  const hard = [0, 1, 2, 3].map((z) => detectHits(clipped(frames(z, 8, 3500, 2500)), 40));
+  const q = compute(noise, weak, hard, cur);
+  check(hard[0].some((s) => s.sat === ((1 << WIRE[0]) | (1 << WIRE[1]))), 'hard left rim hits clip the left face too');
+  check(q.ok && q.proposal.role.join() === '3,2,1,0' && allFinite(q) && q.proposal.gain.every((g) => g > 25 && g < 400),
+    'all zones clipped: ok, roles, gains inside the range ' + (q.ok ? q.proposal.gain : q.errors.join(' / ')));
+  check(q.ok && [0, 1, 2, 3].every((z) => {
+    const ch = WIRE[z];
+    return Math.abs(q.proposal.threshold[ch] - Math.round(0.5 * Math.min(...weak[z].map((s) => s[ch])) * q.proposal.gain[ch] / 100)) <= 1;
+  }), 'all zones clipped: thresholds still half the softest soft hit ' + (q.ok && q.proposal.threshold));
+  check(q.ok && q.notes.filter((n) => /飽和した値/.test(n)).length === 1 && q.notes.some((n) => /^左ふち・左面・右面・右ふち: /.test(n)),
+    'all zones clipped: one note naming them: ' + (q.ok && q.notes.join(' / ')));
+}
+{
+  // (c) every face hit also clips the same side's rim (the rim's level can read higher: polarity): the hits are still
+  // the face's, the rim's own hits settle which sensor is which (left: the face is the lower CH, right: the rim)
+  [[1, 0], [2, 3]].forEach(([fz, rz]) => {
+    const leak = (from, to) => (from === fz && to === rz ? 1.0 : evenLeak(from, to));
+    const fh = detectHits(clipped(frames(fz, 8, 3200, 2000, leak)), 40);
+    const both = (1 << WIRE[fz]) | (1 << WIRE[rz]);
+    check(fh.length === 8 && fh.every((s) => s.sat === both) && fh.some((s) => s[WIRE[rz]] > s[WIRE[fz]]),
+      `zone ${fz}: face and rim clipped in every hit, the rim reading higher in some`);
+    const zs = zones.slice();
+    zs[fz] = fh;
+    const q = compute(noise, weak, zs, cur);
+    check(q.ok && q.proposal.role.join() === '3,2,1,0' && allFinite(q), `zone ${fz}, two sensors clipped: roles ` + (q.ok ? q.proposal.role : q.errors.join(' / ')));
+    check(q.ok && !q.notes.some((n) => /ほかのセンサー|打撃ごとに違い/.test(n)), `zone ${fz}, two sensors clipped: every hit used: ` + (q.ok && q.notes.join(' / ')));
+  });
 }
 // face <-> rim time lock on the board (firmware 1.2.0): the lock keeps a face hit's rim out (and the other way round),
 // so the same-side ratios stay low (at most 30) however strong the leak, without notes; across the sides as before

@@ -17,20 +17,28 @@
     ? ['face_to_rim_l_pct', 'rim_to_face_l_pct', 'face_to_rim_r_pct', 'rim_to_face_r_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct']
     : ['face_to_rim_pct', 'rim_to_face_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct']);
   const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
+  // the 24 ways to give the four zones one channel each
+  const PERMS = [];
+  (function perms(p) { if (p.length === 4) PERMS.push(p); else for (let c = 0; c < 4; c++) if (!p.includes(c)) perms([...p, c]); })([]);
 
   // Largest level of a frame, each channel multiplied by weight[c] (null = 1). The page passes 100 / gain, so
   // a hit counts the same on every channel however different their current gains are.
   const frameMax = (f, weight) => Math.max(...f.map((v, c) => (weight ? v * weight[c] : v)));
 
-  // Pick hits out of a LEVELS frame sequence: a frame whose (weighted) max channel level reaches `thr`, at
-  // least `gapFrames` after the previous hit. The sample is the per-channel max over that frame and the next two
-  // (30 ms: the hit, its ringing and the crosstalk into the other sensors). A frame may carry the LEVELS
-  // saturation bits as `frame.sat`; they are OR-ed into `sample.sat`.
+  // Pick hits out of a LEVELS frame sequence: a frame whose (weighted) max channel level reaches `thr` and at least
+  // twice the lower of the two frames before it, at least `gapFrames` after the previous hit. The rise keeps out the
+  // ringing of a hard (clipped) hit, which can stay above `thr` for longer than the gap; a new hit on top of it still
+  // rises well above it (the lower of two frames: a hit that starts at the end of a frame counts in the next one).
+  // The sample is the per-channel max over that frame and the next two (30 ms: the hit, its ringing and the crosstalk
+  // into the other sensors). A frame may carry the LEVELS saturation bits as `frame.sat`; they are OR-ed into
+  // `sample.sat`.
   function detectHits(frames, thr, gapFrames = 15, weight = null) {
     const hits = [];
+    const level = frames.map((f) => frameMax(f, weight));
     let last = -1e9;
     for (let i = 0; i < frames.length; i++) {
-      if (frameMax(frames[i], weight) >= thr && i - last >= gapFrames) {
+      const before = Math.min(i > 0 ? level[i - 1] : 0, i > 1 ? level[i - 2] : 0);
+      if (level[i] >= thr && level[i] >= 2 * before && i - last >= gapFrames) {
         const s = [0, 0, 0, 0];
         s.sat = 0;
         for (let k = i; k < Math.min(frames.length, i + 3); k++) {
@@ -45,7 +53,8 @@
   }
 
   // noise[c]: max level with the drum untouched; weak[z] / normal[z]: hit samples while the user hit zone z as
-  // softly as a hit that should still count / with normal strength; cur: {gain[c]} current settings; edge[side]:
+  // softly as a hit that should still count / with normal strength; cur: {gain[c]} current settings and
+  // {defThreshold[c]} the board's default thresholds (used when there are no soft hits); edge[side]:
   // samples of the left (0) / right (1) face hit near its rim; perSide: the board has per-side face<->rim ratios;
   // lock: the board's face<->rim time lock is on (firmware 1.2.0), which keeps the rim out of a face hit and the
   // other way round, so the same-side ratios stay at most 30 (higher ones only cost fast face<->rim changes).
@@ -53,23 +62,42 @@
   function compute(noise, weak, normal, cur, edge = [[], []], perSide = true, lock = false) {
     const notes = [], errors = [];
     const raw = (v, c) => (v * 100) / cur.gain[c];
-    const strongest = (s) => { const r = s.map(raw); return r.indexOf(Math.max(...r)); };
-    // 1. which channel answers each zone (normal hits)
-    const chOfZone = normal.map((samples, z) => {
-      if (samples.length < 3) { errors.push(`${ZONE_JA[z]}を普通に叩いた打撃が ${samples.length} 回しか検出できませんでした（3 回以上必要）`); return -1; }
-      const votes = [0, 0, 0, 0];
-      samples.forEach((s) => { votes[strongest(s)]++; });
-      const c = votes.indexOf(Math.max(...votes));
-      if (votes[c] < samples.length * 0.75) notes.push(`${ZONE_JA[z]}: 一番反応した CH が打撃ごとに違いました（CH${c} が ${votes[c]}/${samples.length} 回）。叩く位置か配線を確認してください`);
-      return c;
+    // The channels that may have answered a hit most strongly. A clipped channel's real level is beyond the ADC range,
+    // so it outranks every unclipped one; between clipped channels the levels are only the distances from the
+    // baseline to the rail the input hit (polarity, not strength), so they all stay in.
+    const loudest = (s) => {
+      const cl = [0, 1, 2, 3].filter((c) => clippedOn(s, c));
+      if (cl.length) return cl;
+      const r = s.map(raw);
+      return [r.indexOf(Math.max(...r))];
+    };
+    // 1. which channel answers each zone (normal hits). count[z][c]: hits on zone z that channel c may have answered
+    // most strongly. Each zone gets one of its most counted channels, one channel per zone: a tie (hits that clipped
+    // two sensors) is settled by the other zones, then by the larger summed level.
+    const count = [], total = [];
+    normal.forEach((samples, z) => {
+      if (samples.length < 3) errors.push(`${ZONE_JA[z]}を普通に叩いた打撃が ${samples.length} 回しか検出できませんでした（3 回以上必要）`);
+      count[z] = [0, 0, 0, 0]; total[z] = [0, 0, 0, 0];
+      samples.forEach((s) => { loudest(s).forEach((c) => { count[z][c]++; total[z][c] += raw(s[c], c); }); });
     });
     if (errors.length) return { ok: false, errors, notes };
-    if (new Set(chOfZone).size !== 4) {
-      return { ok: false, errors: ['2 つの部位が同じセンサーに反応しました（' + chOfZone.map((c, z) => `${ZONE_JA[z]}→CH${c}`).join('、') + '）。配線を確認してください'], notes };
+    const top = count.map((v) => Math.max(...v));
+    let chOfZone = null, best = -1;
+    PERMS.forEach((p) => {
+      const s = p.reduce((a, c, z) => a + total[z][c], 0);
+      if (p.every((c, z) => count[z][c] === top[z]) && s > best) { chOfZone = p; best = s; }
+    });
+    if (!chOfZone) {
+      const first = count.map((v, z) => v.indexOf(top[z]));
+      return { ok: false, errors: ['2 つの部位が同じセンサーに反応しました（' + first.map((c, z) => `${ZONE_JA[z]}→CH${c}`).join('、') + '）。配線を確認してください'], notes };
     }
+    chOfZone.forEach((c, z) => {
+      const k = normal[z].length;
+      if (count[z][c] < k * 0.75) notes.push(`${ZONE_JA[z]}: 一番反応した CH が打撃ごとに違いました（CH${c} が ${count[z][c]}/${k} 回）。叩く位置か配線を確認してください`);
+    });
     // only the normal hits that the zone's own sensor answered most strongly: a hit on another zone (or its
     // ringing) would otherwise lower the threshold and raise the crosstalk ratios
-    const good = normal.map((samples, z) => samples.filter((s) => strongest(s) === chOfZone[z] && raw(s[chOfZone[z]], chOfZone[z]) > 0));
+    const good = normal.map((samples, z) => samples.filter((s) => loudest(s).includes(chOfZone[z]) && raw(s[chOfZone[z]], chOfZone[z]) > 0));
     good.forEach((g, z) => {
       const other = normal[z].length - g.length;
       if (g.length < 3) errors.push(`${ZONE_JA[z]}を普通に叩いた打撃のうち、CH${chOfZone[z]} が一番強く反応したのは ${g.length} 回だけでした（3 回以上必要）。叩く位置を確認してください`);
@@ -80,15 +108,17 @@
     const role = [0, 0, 0, 0];
     chOfZone.forEach((c, z) => { role[c] = z; });
     // 2. gains: equalise the median own response of the four sensors. A clipped hit ranks as the strongest (its real
-    // level is beyond the ADC range); with half or more of them clipped the median is not known.
+    // level is beyond the ADC range). With half or more of them clipped the median is a clipped hit, read at the ADC
+    // headroom: that channel gets the lowest gain the measurement can tell (its real sensitivity may be higher still),
+    // and its hard hits, which the detector also sees clipped, come out as strong as the other sensors' normal hits.
+    const clippedZones = [];
     const own = chOfZone.map((c, z) => {
-      const v = normal[z].map((s) => (clippedOn(s, c) ? Infinity : raw(s[c], c))).sort((a, b) => a - b);
-      if (2 * v.filter((x) => x === Infinity).length >= v.length) {
-        errors.push(`${ZONE_JA[z]}: 普通の打撃の半分以上で入力が飽和しました。この部位を少し弱めに叩いてやり直してください`);
-      }
-      return v[Math.floor((v.length - 1) / 2)];
+      const v = normal[z].map((s) => [clippedOn(s, c), raw(s[c], c)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const [clipped, level] = v[Math.floor((v.length - 1) / 2)];
+      if (clipped) clippedZones.push(ZONE_JA[z]);
+      return level;
     });
-    if (errors.length) return { ok: false, errors, notes };
+    if (clippedZones.length) notes.push(`${clippedZones.join('・')}: 普通の打撃の半分以上で入力が飽和したので、感度は飽和した値で合わせました`);
     const target = median(own);
     const gain = [0, 0, 0, 0];
     chOfZone.forEach((c, z) => { gain[c] = Math.round(clamp((100 * target) / own[z], 25, 400)); });
@@ -99,14 +129,16 @@
     chOfZone.forEach((c, z) => {
       const n = lv(noise[c], c);
       const weakestNormal = Math.min(...normal[z].map((s) => lv(s[c], c)));
-      const soft = (weak[z] || []).filter((s) => strongest(s) === c);   // hits on another zone are not used
+      const soft = (weak[z] || []).filter((s) => loudest(s).includes(c));   // hits on another zone are not used
       const other = (weak[z] || []).length - soft.length;
       if (other) notes.push(`${ZONE_JA[z]}を弱く叩いた打撃のうち ${other} 回は、ほかのセンサーの方が強く反応したので使いませんでした`);
       let t;
       if (soft.length < 2) {
-        t = Math.max(30, Math.ceil(3 * n));
+        // the board's default threshold (cur.defThreshold, set for gain 100) at the new gain; without it 30
+        const def = cur.defThreshold ? Math.round((cur.defThreshold[c] * gain[c]) / 100) : 30;
+        t = Math.max(def, Math.ceil(3 * n));
         if (t > 0.3 * weakestNormal) t = Math.max(Math.ceil(1.5 * n), Math.round(0.3 * weakestNormal), 10);
-        notes.push(`CH${c}: 弱く叩いた打撃が足りないため、しきい値はノイズから決めました（${t}）`);
+        notes.push(`CH${c}: 弱く叩いた打撃が足りないため、しきい値は${cur.defThreshold ? '既定値' : 'ノイズ'}から決めました（${t}）`);
       } else {
         const w = Math.min(...soft.map((s) => lv(s[c], c)));
         weakMin[c] = Math.round(w);
@@ -137,12 +169,12 @@
       }
     }));
     // face hits near the rim: the rim sensor can answer nearly as strongly as the face, or more. A hit whose loudest
-    // sensor is on the other side (that side was hit) is not used.
+    // sensor may be on the other side (that side was hit) is not used.
     const edgeLeak = [0, 0];
     [0, 1].forEach((side) => {
       const fc = chOfZone[side ? 2 : 1], rc = chOfZone[side ? 3 : 0], k = side ? 'face_to_rim_r_pct' : 'face_to_rim_l_pct';
       (edge[side] || []).forEach((s) => {
-        if (ZONE_LEFT[role[strongest(s)]] !== (side === 0) || !(raw(s[fc], fc) > 0)) return;
+        if (loudest(s).some((j) => ZONE_LEFT[role[j]] !== (side === 0)) || !(raw(s[fc], fc) > 0)) return;
         edgeLeak[side] = Math.max(edgeLeak[side], lv(s[rc], rc) / lv(s[fc], fc));
       });
       leak[k] = Math.max(leak[k], edgeLeak[side]);
