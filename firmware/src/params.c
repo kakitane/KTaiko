@@ -30,7 +30,10 @@ const param_info_t PARAM_INFO[P_COUNT] = {
     [P_RSV15]         = {"reserved15", 0, 0, 0},
     // channel k defaults to zone k (CH0 = L-rim ... CH3 = R-rim, as on HIDtaiko)
     CH4("ch_role", 0, 3, ROLE_L_RIM, ROLE_L_FACE, ROLE_R_FACE, ROLE_R_RIM),
-    CH4("ch_threshold", 5, 4000, 100, 100, 100, 100),
+    // Replayed on two drums' recordings (rev 0.3, gain 100): below 150 a hard hit's ringing (100-140 counts after
+    // ~100 ms) comes back as a second hit and a near-rim face hit's rim leak crosses first; above 200 a face hit
+    // crosses after its rim. The auto-calibration sets each channel from the user's own soft hits.
+    CH4("ch_threshold", 5, 4000, 175, 175, 175, 175),
     CH4("ch_gain", 10, 1000, 100, 100, 100, 100),
     // HID usages: D=0x07 F=0x09 J=0x0D K=0x0E
     {"key_l_rim", 0x04, 0xE7, 0x07}, {"key_l_face", 0x04, 0xE7, 0x09},
@@ -41,7 +44,9 @@ const param_info_t PARAM_INFO[P_COUNT] = {
     SWB("r_face", SWB_RS, SWB_B, SWB_Y, SWB_NONE),
     SWB("r_rim", SWB_ZR, SWB_R, SWB_A, SWB_X),
     [P_EARLY]         = {"early_decide", 0, 1, 1},
-    [P_XT_L2R]        = {"xtalk_l2r_pct", 0, 100, 45},
+    // left -> right: a drum calibrated to 43 (12-06), with some margin; the 12-05 and 12-02 recordings stay clean.
+    // Right -> left stays 45: that drum needs 29, and below 45 the 12-02 drum's right-rim hits leak into the left.
+    [P_XT_L2R]        = {"xtalk_l2r_pct", 0, 100, 50},
     [P_XT_R2L]        = {"xtalk_r2l_pct", 0, 100, 45},
     [P_RSV51]         = {"reserved51", 0, 0, 0},
     [P_RSV52]         = {"reserved52", 0, 0, 0},

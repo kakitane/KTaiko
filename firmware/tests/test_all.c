@@ -668,6 +668,7 @@ static void test_roles_follow_settings(void) {
 
 static void test_gain(void) {
     kt_settings_t s = defaults();
+    s.v[P_CH_THRESHOLD + 0] = 100;
     scene_t sc = {.noise = 4, .seed = 37};
     add_hit(&sc, 0.05, 0, 70, 0, 0);       // below the threshold of 100
     evlist_t ev;
@@ -1148,7 +1149,7 @@ static void test_proto(void) {
     g_ps.v[P_MODE] = 1;
     in[0] = CMD_DEFAULTS;
     proto_handle(&ctx, in, 64, out, &after);
-    CHECK(g_ps.v[P_CH_THRESHOLD + 1] == 100 && g_ps.v[P_MODE] == 1, "DEFAULTS keeps the mode");
+    CHECK(g_ps.v[P_CH_THRESHOLD + 1] == PARAM_INFO[P_CH_THRESHOLD + 1].def && g_ps.v[P_MODE] == 1, "DEFAULTS keeps the mode");
     in[0] = CMD_SAVE;
     proto_handle(&ctx, in, 64, out, &after);
     CHECK(out[2] == ST_OK && g_saved == 1, "SAVE");
@@ -1226,6 +1227,7 @@ static int read_image(const capture_t *c) {
 
 static void cap_run(const scene_t *sc, double duration) {
     kt_settings_t s = defaults();
+    for (int c = 0; c < KT_NCH; c++) s.v[P_CH_THRESHOLD + c] = 100;   // the scenes below are sized for threshold 100
     evlist_t ev;
     g_cap = &g_capbuf;
     g_rec = g_recbuf;

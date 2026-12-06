@@ -64,7 +64,7 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
   await c.save();
   await c.defaults();
   const vals3 = await c.getAll(info.paramCount);
-  check(vals3[21] === 100, 'DEFAULTS restored threshold');
+  check(vals3[21] === infos[21].def, 'DEFAULTS restored threshold');
   let lv = null, hit = null;
   c.onLevels = (l) => { lv = l; };
   c.onHit = (h) => { hit = h; };
@@ -93,13 +93,13 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
   check(cap.frames === 2048 && cap.frameUs === 64 && cap.traceDiv === 16 && cap.pre === 250 && !cap.broken, 'recording header');
   check(cap.trigger && cap.trigger.ch === 1 && cap.trigger.flags === FLAGS.ACCEPTED && cap.trigIndex >= 250 && cap.trigIndex < 266,
         'recording trigger ' + JSON.stringify(cap.trigger) + ' at ' + cap.trigIndex);
-  check(cap.gain.join() === '100,100,100,100' && cap.threshold[1] === 100 && cap.role.join() === '0,1,2,3', 'recording settings');
+  check(cap.gain.join() === '100,100,100,100' && cap.threshold[1] === infos[21].def && cap.role.join() === '0,1,2,3', 'recording settings');
   check(cap.events.some((e) => e.ch === 1 && e.flags === FLAGS.ACCEPTED && e.index === cap.trigIndex), 'recording events ' + JSON.stringify(cap.events));
   const peakAt = (c0) => { let m = 0, at = 0; cap.x[c0].forEach((v, j) => { if (Math.abs(v - 2048) > m) { m = Math.abs(v - 2048); at = j; } }); return [m, at]; };
   const [m1, a1] = peakAt(1), [m0] = peakAt(0), [m2] = peakAt(2);
   check(m1 > 800 && m1 <= 900 && a1 > cap.trigIndex && a1 < cap.trigIndex + 20 && m0 > 200 && m0 < 300 && m2 === 0,
         `recording samples: CH1 peak ${m1} at ${a1}, CH0 ${m0}, CH2 ${m2}`);
-  check(cap.x[1][0] === 2048 && cap.base[1][0] === 2048 && cap.thr[1][0] === 100 && cap.thr[1][Math.floor(cap.trigIndex / 16) + 3] > 300 &&
+  check(cap.x[1][0] === 2048 && cap.base[1][0] === 2048 && cap.thr[1][0] === infos[21].def && cap.thr[1][Math.floor(cap.trigIndex / 16) + 3] > 300 &&
         (cap.refr[Math.floor(cap.trigIndex / 16) + 3] & 2), 'recording trace: baseline, threshold raised, refractory');
   st = await c.captureCancel();
   check(st.state === CAP_STATE.IDLE, 'CAPTURE cancel');
