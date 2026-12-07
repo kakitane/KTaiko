@@ -37,6 +37,10 @@ button { min-height: 30px; padding: 4px 14px; border: 1px solid var(--line); bor
 button:hover { background: color-mix(in srgb, var(--card) 92%, var(--fg)); }
 button.primary { border-color: transparent; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 button.primary:hover { background: var(--accent); filter: brightness(1.07); }
+/* a link that looks like a button (the firmware download) */
+a.btn { display: inline-flex; align-items: center; min-height: 34px; margin: 6px 0 4px; padding: 5px 18px; border-radius: 8px;
+  background: var(--accent); color: var(--on-accent); font-weight: 600; box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.08); }
+a.btn:hover { text-decoration: none; filter: brightness(1.07); }
 #btnConnect { border-radius: 980px; padding: 4px 18px; }
 /* the rules above replace the browser's own look of disabled controls */
 input:disabled, select:disabled, button:disabled { opacity: 0.45; cursor: not-allowed; }
