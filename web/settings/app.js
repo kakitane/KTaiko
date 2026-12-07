@@ -744,7 +744,7 @@ function calibProgress() {
   const edge = calib.phase === 'edge';
   $('calibStep').textContent = edge ? `${ROLES[calib.zone]}のふちに近いところを、普段の強さで ${need} 回叩いてください`
     : `${ROLES[calib.zone]}を、` + (calib.phase === 'weak' ? 'ゲームで反応してほしい一番弱い強さで' : '普段の強さで') + ` ${need} 回叩いてください`;
-  const dots = document.createElement('span'); dots.className = 'dots'; dots.textContent = '●'.repeat(n) + '○'.repeat(need - n);
+  const dots = document.createElement('span'); dots.className = 'dots ' + (ROLE_KEYS[calib.zone].endsWith('rim') ? 'rim' : 'face'); dots.textContent = '●'.repeat(n) + '○'.repeat(need - n);
   const where = edge ? `面 ${EDGE_ZONES.indexOf(calib.zone) + 1} / 2` : `部位 ${calib.zone + 1} / 4`;
   const txt = `${n} / ${need}　${where}` + (hits.length ? `　直前の打撃の強さ ${Math.max(...hits[hits.length - 1])}` : '');
   $('calibCount').replaceChildren(dots, txt);

@@ -198,6 +198,8 @@ dialog ol { padding-left: 1.4em; }
 .calib-step:empty, .calib-count:empty { display: none; }
 .calib-count { font-size: 15px; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
 .calib-count .dots { font-size: 22px; letter-spacing: 3px; color: var(--accent); margin-right: 10px; }
+.calib-count .dots.face { color: var(--don); }
+.calib-count .dots.rim { color: var(--ka); }
 .calib-buttons { justify-content: flex-end; gap: 8px; margin-top: 16px; }
 @media (max-width: 600px) { dialog { padding: 14px 16px; } .steps { gap: 4px; } .steps li { padding: 2px 0 4px; font-size: 12px; } .steps li::before { content: none; } }
 
