@@ -21,9 +21,10 @@ function memStorage() {
 const infos = [{ id: 0, name: 'mode' }, { id: 1, name: 'scan_us' }, { id: 2, name: 'refractory_ms' }, { id: 3, name: 'ch_gain0' }];
 const values = [1, 1000, 15, 120];
 
-// paramsFrom: every setting but the mode, by name
-const pf = P.paramsFrom(infos, values);
-check(JSON.stringify(pf) === JSON.stringify({ scan_us: 1000, refractory_ms: 15, ch_gain0: 120 }), 'paramsFrom leaves out mode: ' + JSON.stringify(pf));
+// paramsFrom: every setting but the mode and reserved placeholders, by name
+const infosWithRsv = [...infos, { id: 4, name: 'reserved5', min: 0, max: 0 }];
+const pf = P.paramsFrom(infosWithRsv, [...values, 0]);
+check(JSON.stringify(pf) === JSON.stringify({ scan_us: 1000, refractory_ms: 15, ch_gain0: 120 }), 'paramsFrom leaves out mode and reserved: ' + JSON.stringify(pf));
 
 // normalizeName
 check(P.normalizeName('  精度重視 ') === '精度重視', 'normalizeName trims');
@@ -95,6 +96,14 @@ check(!P.matches({ params: { constructor: 1 } }, [{ id: 0, name: 'mode' }], [0])
     'adaptNames: names the board has pass through');
   const d = P.adaptNames({ face_to_rim_pct: 70, face_to_rim_r_pct: 85 }, newHas);
   check(d.params.face_to_rim_r_pct === 85 && d.params.face_to_rim_l_pct === 70, 'adaptNames: an explicit per-side value wins over the old pair ' + JSON.stringify(d.params));
+
+  // matches across firmware versions (old preset on per-side board, and vice versa)
+  const newInfos = [{ id: 0, name: 'scan_us' }, { id: 1, name: 'face_to_rim_l_pct' }, { id: 2, name: 'face_to_rim_r_pct' }];
+  check(P.matches({ params: { scan_us: 900, face_to_rim_pct: 80 } }, newInfos, [900, 80, 80]), 'matches: old preset matches per-side board when equal');
+  check(!P.matches({ params: { scan_us: 900, face_to_rim_pct: 80 } }, newInfos, [900, 20, 80]), 'matches: old preset does NOT match when one side differs');
+  const oldInfos = [{ id: 0, name: 'scan_us' }, { id: 1, name: 'face_to_rim_pct' }];
+  check(P.matches({ params: { scan_us: 900, face_to_rim_l_pct: 60, face_to_rim_r_pct: 80 } }, oldInfos, [900, 80]), 'matches: per-side preset matches old board at max');
+  check(!P.matches({ params: { scan_us: 900, face_to_rim_l_pct: 60, face_to_rim_r_pct: 80 } }, oldInfos, [900, 30]), 'matches: per-side preset does NOT match old board when different');
 }
 
 console.log(`presets: ${checks} checks, ${fails} failed`);

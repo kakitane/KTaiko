@@ -64,15 +64,15 @@ const msg = (first) => { const b = new Uint8Array(64); b[0] = first; b[63] = fir
 const cat = (...ms) => { const b = new Uint8Array(ms.reduce((n, m) => n + m.length, 0)); let o = 0; ms.forEach((m) => { b.set(m, o); o += m.length; }); return b; };
 
 async function unitTests() {
-  // a board without the vendor interface (firmware 0.4): a clear message, nothing claimed
+  // a board without the vendor interface (firmware 0.4): a clear message, nothing claimed, device closed
   const old = new FakeDevice({ vendor: false });
   let err = '';
   try { await Usb.open(old); } catch (e) { err = e.message; }
-  check(/WebUSB/.test(err) && old.claimed.size === 0, 'no vendor interface -> error ' + err);
+  check(/WebUSB/.test(err) && old.claimed.size === 0 && !old.opened, 'no vendor interface -> error and closed ' + err);
   const busy = new FakeDevice({ claimFails: true });
   err = '';
   try { await Usb.open(busy); } catch (e) { err = e.message; }
-  check(/ほかのタブ/.test(err) && /WinUSB/.test(err) && /Unable to claim/.test(err), 'interface cannot be claimed -> both causes and the reason ' + err);
+  check(/ほかのタブ/.test(err) && /WinUSB/.test(err) && /Unable to claim/.test(err) && !busy.opened, 'interface cannot be claimed -> both causes, reason, and closed ' + err);
 
   const d = new FakeDevice();
   let errors = 0;
@@ -100,6 +100,16 @@ async function unitTests() {
   const b = new Uint8Array(64); b[0] = 0x01; b[1] = 7;
   await t.send(b);
   check(d.out.length === 1 && d.out[0].ep === 3 && d.out[0].d.length === 64 && d.out[0].d[1] === 7, 'send: one 64-byte OUT transfer on EP 3');
+  // OUT stall: clears halt on EP OUT and retries once
+  const origOut = d.transferOut.bind(d);
+  let stallOnce = true;
+  d.transferOut = async (ep, data) => {
+    if (stallOnce) { stallOnce = false; return { status: 'stall', bytesWritten: 0 }; }
+    return origOut(ep, data);
+  };
+  const haltsBefore = d.halts;
+  await t.send(b);
+  check(d.halts === haltsBefore + 1 && d.out.length === 2, 'OUT stall clears halt and retries once');
   await t.close();
   await tick(); await tick();
   check(!d.opened && d.claimed.size === 0 && errors === 0, 'close: released and closed, no error reported');

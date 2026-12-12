@@ -9,35 +9,45 @@
   'use strict';
   const KEEP_MS = 60000;   // history kept for the 60 s view and the CSV
   const GAP_MS = 60;       // a pause in the stream longer than this breaks the lines
-  const FLAG = { ACCEPTED: 1, REJ_XTALK: 2 };
-  const RESULT = (f) => (f & FLAG.ACCEPTED ? 'accepted' : 'crosstalk');
-  const RESULT_JA = { accepted: '受付', crosstalk: 'クロストークとして除外' };
+  const FLAG = (root.KTaikoProto && root.KTaikoProto.FLAGS) || { ACCEPTED: 1, REJ_XTALK: 2, REJ_LOCK: 8 };
+  const RESULT = (f) => (f & FLAG.ACCEPTED ? 'accepted' : f & FLAG.REJ_LOCK ? 'lock' : 'crosstalk');
+  const RESULT_JA = { accepted: '受付', crosstalk: 'クロストークとして除外', lock: '面⇔ふち排他期間で除外' };
 
   function create(canvas, tip, opts) {
     const ctx = canvas.getContext('2d');
     const lv = [];      // {t, v:[4], sat}
     const hits = [];    // {t, ch, role, peak, result}
+    let snapLv = null, snapHits = null;   // frozen copy while paused so 60 s trim never wipes the view
     const visible = [true, true, true, true];
     let windowMs = 5000, log = false, paused = false, frozenEnd = 0;
     let cursorT = null;      // time under the pointer / keyboard cursor
-    let dirty = true, w = 0, h = 0;
+    let raf = 0, w = 0, h = 0, lastDpr = 0, theme = null;
 
+    const curLv = () => (paused && snapLv ? snapLv : lv);
+    const curHits = () => (paused && snapHits ? snapHits : hits);
     const css = (name) => getComputedStyle(canvas).getPropertyValue(name).trim();
-    const latest = () => (lv.length ? lv[lv.length - 1].t : 0);
-    const viewEnd = () => (paused ? frozenEnd : latest());
+    const getTheme = () => theme || (theme = {
+      ink: { muted: css('--muted'), line: css('--line'), fg: css('--fg'), card: css('--card'), bad: css('--bad') },
+      col: [0, 1, 2, 3].map((c) => css('--ch' + c)),
+    });
+    const latest = (arr = lv) => (arr.length ? arr[arr.length - 1].t : 0);
+    const viewEnd = () => (paused ? frozenEnd : latest(lv));
 
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); });
+    }
     function resize() {
       const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-      w = r.width; h = r.height;
+      w = r.width; h = r.height; lastDpr = dpr;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      dirty = true;
+      schedule();
     }
     new ResizeObserver(resize).observe(canvas);
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { dirty = true; });   // colours are read when drawing
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { theme = null; schedule(); });
 
     function trim() {
-      const cut = latest() - KEEP_MS;
+      const cut = latest(lv) - KEEP_MS;
       let i = 0;
       while (i < lv.length && lv[i].t < cut) i++;
       if (i) lv.splice(0, i);
@@ -46,20 +56,20 @@
       if (j) hits.splice(0, j);
     }
 
-    // first index with lv[i].t >= t
-    function lower(t) {
-      let a = 0, b = lv.length;
-      while (a < b) { const m = (a + b) >> 1; if (lv[m].t < t) a = m + 1; else b = m; }
+    // first index with arr[i].t >= t
+    function lower(t, arr = curLv()) {
+      let a = 0, b = arr.length;
+      while (a < b) { const m = (a + b) >> 1; if (arr[m].t < t) a = m + 1; else b = m; }
       return a;
     }
 
     // ---- scales
     const M = { l: 46, r: 52, t: 10, b: 24 };   // right margin holds the direct labels
-    function yScale(t0, t1) {
+    function yScale(t0, t1, arr, hts) {
       let max = 0;
-      for (let i = lower(t0); i < lv.length && lv[i].t <= t1; i++)
-        for (let c = 0; c < 4; c++) if (visible[c]) max = Math.max(max, lv[i].v[c]);
-      for (const ht of hits) if (ht.t >= t0 && ht.t <= t1 && visible[ht.ch]) max = Math.max(max, ht.peak);
+      for (let i = lower(t0, arr); i < arr.length && arr[i].t <= t1; i++)
+        for (let c = 0; c < 4; c++) if (visible[c]) max = Math.max(max, arr[i].v[c]);
+      for (const ht of hts) if (ht.t >= t0 && ht.t <= t1 && visible[ht.ch]) max = Math.max(max, ht.peak);
       for (let c = 0; c < 4; c++) { const th = opts.threshold(c); if (visible[c] && th != null) max = Math.max(max, th); }
       const ph = h - M.t - M.b;
       if (log) {
@@ -76,21 +86,27 @@
 
     // ---- drawing
     function draw() {
-      dirty = false;
+      if ((window.devicePixelRatio || 1) !== lastDpr) {
+        const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        w = r.width; h = r.height; lastDpr = dpr;
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
       if (!w || !h) return;
-      const ink = { muted: css('--muted'), line: css('--line'), fg: css('--fg'), card: css('--card'), bad: css('--bad') };
-      const col = [0, 1, 2, 3].map((c) => css('--ch' + c));
+      const { ink, col } = getTheme();
+      const arr = curLv(), hts = curHits();
       ctx.clearRect(0, 0, w, h);
       ctx.font = '11px system-ui, sans-serif';
       const pw = w - M.l - M.r, ph = h - M.t - M.b;
-      if (!lv.length) {
+      if (!arr.length) {
+        tip.hidden = true;
         ctx.fillStyle = ink.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('モニターをオンにすると表示されます（右の「叩いた結果を表示する」）', M.l + pw / 2, M.t + ph / 2);
+        ctx.fillText('モニターを有効にすると表示されます（右の「モニターを有効にする」）', M.l + pw / 2, M.t + ph / 2);
         return;
       }
       const t1 = viewEnd(), t0 = t1 - windowMs;
       const x = (t) => M.l + pw * (t - t0) / windowMs;
-      const s = yScale(t0, t1);
+      const s = yScale(t0, t1, arr, hts);
       // grid + y ticks
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
       for (const v of s.ticks) {
@@ -110,11 +126,11 @@
       ctx.save();
       ctx.beginPath(); ctx.rect(M.l, M.t - 6, pw, ph + 6); ctx.clip();
       // clipped periods: a band along the top (status colour, explained in the legend and the tooltip)
-      const i0 = Math.max(0, lower(t0) - 1);
+      const i0 = Math.max(0, lower(t0, arr) - 1);
+      const visMask = visible.reduce((m, on, c) => m | (on ? 1 << c : 0), 0);
       ctx.fillStyle = ink.bad;
-      for (let i = i0; i < lv.length; i++) {
-        const sat = lv[i].sat & visible.reduce((m, on, c) => m | (on ? 1 << c : 0), 0);
-        if (sat) ctx.fillRect(x(lv[i].t - 10), M.t - 6, Math.max(2, pw * 10 / windowMs), 4);
+      for (let i = i0; i < arr.length && arr[i].t <= t1 + 20; i++) {
+        if (arr[i].sat & visMask) ctx.fillRect(x(arr[i].t - 10), M.t - 6, Math.max(2, pw * 10 / windowMs), 4);
       }
       // thresholds (dashed)
       ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
@@ -131,15 +147,16 @@
         if (!visible[c]) continue;
         ctx.strokeStyle = col[c]; ctx.beginPath();
         let prev = null;
-        for (let i = i0; i < lv.length; i++) {
-          const p = lv[i], xx = x(p.t), yy = s.y(p.v[c]);
+        for (let i = i0; i < arr.length; i++) {
+          const p = arr[i], xx = x(p.t), yy = s.y(p.v[c]);
           if (!prev || p.t - prev.t > GAP_MS) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
           prev = p;
+          if (p.t > t1) break;
         }
         ctx.stroke();
       }
-      // hits: ● accepted, ○ crosstalk (shape carries the result, colour the channel)
-      for (const ht of hits) {
+      // hits: ● accepted, ○ rejected (shape carries the result, colour the channel)
+      for (const ht of hts) {
         if (ht.t < t0 - 20 || ht.t > t1 + 20 || !visible[ht.ch]) continue;
         const xx = x(ht.t), yy = s.y(ht.peak);
         ctx.lineWidth = 2;
@@ -167,30 +184,34 @@
         ctx.beginPath(); ctx.moveTo(M.l + pw + 4, l.y); ctx.lineTo(M.l + pw + 14, l.y); ctx.stroke();
         ctx.fillStyle = ink.fg; ctx.fillText(opts.shortLabel(l.c), M.l + pw + 18, l.y);
       }
-      // crosshair
-      if (cursorT != null) {
-        const i = nearest(cursorT);
-        if (i >= 0) {
-          const xx = Math.round(x(lv[i].t)) + 0.5;
+      // crosshair (only while inside the visible [t0, t1] window)
+      if (cursorT != null && cursorT >= t0 && cursorT <= t1) {
+        const i = nearest(cursorT, arr);
+        if (i >= 0 && arr[i].t >= t0 && arr[i].t <= t1) {
+          const xx = Math.round(x(arr[i].t)) + 0.5;
           ctx.strokeStyle = ink.fg; ctx.lineWidth = 1; ctx.globalAlpha = 0.5;
           ctx.beginPath(); ctx.moveTo(xx, M.t); ctx.lineTo(xx, M.t + ph); ctx.stroke();
           ctx.globalAlpha = 1;
-          showTip(i, xx, col);
+          showTip(i, xx, col, arr, hts);
+        } else {
+          tip.hidden = true;
         }
+      } else {
+        tip.hidden = true;
       }
     }
 
-    function nearest(t) {
-      if (!lv.length) return -1;
-      const i = lower(t);
+    function nearest(t, arr = curLv()) {
+      if (!arr.length) return -1;
+      const i = lower(t, arr);
       if (i <= 0) return 0;
-      if (i >= lv.length) return lv.length - 1;
-      return t - lv[i - 1].t < lv[i].t - t ? i - 1 : i;
+      if (i >= arr.length) return arr.length - 1;
+      return t - arr[i - 1].t < arr[i].t - t ? i - 1 : i;
     }
 
     // tooltip: values lead, the series name follows; hits near that time are listed too
-    function showTip(i, xx, col) {
-      const p = lv[i], t1 = viewEnd();
+    function showTip(i, xx, col, arr, hts) {
+      const p = arr[i], t1 = viewEnd();
       tip.replaceChildren();
       const head = document.createElement('div');
       head.className = 'tip-head';
@@ -204,7 +225,7 @@
         const name = document.createElement('span'); name.textContent = ' ' + opts.label(c) + (p.sat >> c & 1 ? '（飽和）' : '');
         row.append(key, val, name); tip.appendChild(row);
       }
-      for (const ht of hits) {
+      for (const ht of hts) {
         if (Math.abs(ht.t - p.t) > 10 || !visible[ht.ch]) continue;
         const row = document.createElement('div'); row.className = 'tip-row';
         row.textContent = `打撃 ${opts.shortLabel(ht.ch)} 強さ ${ht.peak}・${RESULT_JA[ht.result]}`;
@@ -216,62 +237,66 @@
       tip.style.top = M.t + 'px';
     }
 
-    function frame() {
-      if (dirty) draw();
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-
     // ---- pointer and keyboard
     const plotT = (clientX) => {
       const r = canvas.getBoundingClientRect(), pw = w - M.l - M.r;
       return viewEnd() - windowMs + windowMs * Math.min(1, Math.max(0, (clientX - r.left - M.l) / pw));
     };
-    canvas.addEventListener('pointermove', (e) => { if (lv.length) { cursorT = plotT(e.clientX); dirty = true; } });
-    canvas.addEventListener('pointerleave', () => { cursorT = null; tip.hidden = true; dirty = true; });
+    canvas.addEventListener('pointermove', (e) => { if (curLv().length) { cursorT = plotT(e.clientX); schedule(); } });
+    canvas.addEventListener('pointerleave', () => { cursorT = null; tip.hidden = true; schedule(); });
     canvas.addEventListener('keydown', (e) => {
-      if (!lv.length) return;
-      if (e.key === 'Escape') { cursorT = null; tip.hidden = true; dirty = true; return; }
+      const arr = curLv();
+      if (!arr.length) return;
+      if (e.key === 'Escape') { cursorT = null; tip.hidden = true; schedule(); return; }
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
-      const i = nearest(cursorT == null ? viewEnd() : cursorT) + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1);
-      cursorT = lv[Math.min(lv.length - 1, Math.max(0, i))].t;
-      dirty = true;
+      const t1 = viewEnd(), t0 = t1 - windowMs;
+      const lo = lower(t0, arr), hi = Math.max(lo, lower(t1 + 0.001, arr) - 1);
+      const cur = cursorT == null ? hi : nearest(cursorT, arr);
+      const i = cur + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1);
+      cursorT = arr[Math.min(hi, Math.max(lo, i))].t;
+      schedule();
     });
-    canvas.addEventListener('blur', () => { cursorT = null; tip.hidden = true; dirty = true; });
+    canvas.addEventListener('blur', () => { cursorT = null; tip.hidden = true; schedule(); });
 
     return {
       addLevels(t, v, sat) {
-        if (lv.length && t < latest() - 1000) { lv.length = 0; hits.length = 0; }   // the board restarted
+        if (lv.length && t < latest(lv) - 1000) { lv.length = 0; hits.length = 0; }   // the board restarted
         lv.push({ t, v: v.slice(), sat });
         trim();
-        if (!paused) dirty = true;
+        if (!paused) schedule();
       },
       addHit(t, ch, role, peak, flags) {
         let i = hits.length;
         while (i > 0 && hits[i - 1].t > t) i--;
         hits.splice(i, 0, { t, ch, role, peak, result: RESULT(flags) });
-        if (!paused) dirty = true;
+        if (!paused) schedule();
       },
-      clear() { lv.length = 0; hits.length = 0; cursorT = null; tip.hidden = true; dirty = true; },
-      setVisible(c, on) { visible[c] = on; dirty = true; },
-      setWindow(ms) { windowMs = ms; dirty = true; },
-      setLog(on) { log = on; dirty = true; },
-      setPaused(on) { paused = on; frozenEnd = latest(); dirty = true; },
-      redraw() { dirty = true; },
+      clear() { lv.length = 0; hits.length = 0; snapLv = null; snapHits = null; cursorT = null; tip.hidden = true; schedule(); },
+      setVisible(c, on) { visible[c] = on; schedule(); },
+      setWindow(ms) { windowMs = ms; schedule(); },
+      setLog(on) { log = on; schedule(); },
+      setPaused(on) {
+        paused = on;
+        if (on) { frozenEnd = latest(lv); snapLv = lv.slice(); snapHits = hits.slice(); }
+        else { snapLv = null; snapHits = null; }
+        schedule();
+      },
+      redraw() { schedule(); },
       // CSV of everything kept (up to 60 s): one row per level sample and per hit, in time order
       csv() {
+        const arr = curLv(), hts = curHits();
         const rows = ['type,time_ms,ch0,ch1,ch2,ch3,saturated_mask,hit_ch,hit_role,hit_peak,hit_result'];
         let j = 0;
         const hitRow = (ht) => `hit,${ht.t.toFixed(1)},,,,,,${ht.ch},${ht.role},${ht.peak},${ht.result}`;
-        for (const p of lv) {
-          while (j < hits.length && hits[j].t <= p.t) rows.push(hitRow(hits[j++]));
+        for (const p of arr) {
+          while (j < hts.length && hts[j].t <= p.t) rows.push(hitRow(hts[j++]));
           rows.push(`level,${p.t},${p.v.join(',')},${p.sat},,,,`);
         }
-        while (j < hits.length) rows.push(hitRow(hits[j++]));
+        while (j < hts.length) rows.push(hitRow(hts[j++]));
         return rows.join('\n') + '\n';
       },
-      get count() { return lv.length; },
+      get count() { return curLv().length; },
     };
   }
 

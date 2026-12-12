@@ -25,14 +25,21 @@
   // Open the board and claim the interface. Returns { send, onReport, close } for proto.js's Client.
   // onError(e) is called once if reading stops while the transport is still open (not after close()).
   async function open(device, onError) {
+    const closeQuiet = async () => { try { await device.close(); } catch (e) { /* already closed or unplugged */ } };
     if (!device.opened) await device.open();
-    if (device.configuration === null) await device.selectConfiguration(1);
+    try {
+      if (device.configuration === null) await device.selectConfiguration(1);
+    } catch (e) { await closeQuiet(); throw e; }
     const itf = findInterface(device);
-    if (!itf) throw new Error('この本体のファームウェアは WebUSB に対応していません。ファームウェアを更新してください');
+    if (!itf) {
+      await closeQuiet();
+      throw new Error('この本体のファームウェアは WebUSB に対応していません。ファームウェアを更新してください');
+    }
     try {
       await device.claimInterface(itf.number);
     } catch (e) {
-      throw new Error('本体を開けませんでした。ほかのタブで設定ページを開いていたら閉じてください。' +
+      await closeQuiet();
+      throw new Error('本体に接続できませんでした。ほかのタブで設定ページを開いている場合は閉じてください。' +
         `Windows では、デバイスマネージャーで設定用の項目が WinUSB になっているかも確認してください（${e.message}）`);
     }
     let listener = null, closed = false;
@@ -48,11 +55,14 @@
         let r;
         try { r = await queue.shift(); } catch (e) { if (!closed && onError) onError(e); return; }
         if (closed) return;
-        read();   // queue the next one before handling this result
         if (r.status === 'stall') {
+          // Clear the halt before queuing the replacement transfer so it does not hit a halted pipe.
           try { await device.clearHalt('in', itf.epIn); } catch (e) { if (!closed && onError) onError(e); return; }
+          if (closed) return;
+          read();
           continue;
         }
+        read();   // queue the next one before handling this result
         if (r.status !== 'ok' || !r.data) continue;
         const d = r.data;   // zero or more whole messages (a zero-length packet ends a transfer with none)
         for (let o = 0; o + MSG <= d.byteLength; o += MSG) {
@@ -62,7 +72,11 @@
     })();
     return {
       send: async (b) => {
-        const r = await device.transferOut(itf.epOut, b);
+        let r = await device.transferOut(itf.epOut, b);
+        if (r.status === 'stall') {
+          await device.clearHalt('out', itf.epOut);
+          r = await device.transferOut(itf.epOut, b);
+        }
         if (r.status !== 'ok') throw new Error(`USB: ${r.status}`);
       },
       onReport: (cb) => { listener = cb; },
@@ -70,7 +84,7 @@
         if (closed) return;
         closed = true;
         try { await device.releaseInterface(itf.number); } catch (e) { /* unplugged */ }
-        try { await device.close(); } catch (e) { /* unplugged */ }
+        await closeQuiet();
       },
     };
   }

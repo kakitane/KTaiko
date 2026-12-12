@@ -12,25 +12,25 @@ const ROLES = ['左ふち（カッ）', '左面（ドン）', '右面（ドン�
 const ROLE_KEYS = ['l_rim', 'l_face', 'r_face', 'r_rim'];
 // [name, unit, help]: short names, the help says what the value does and when to raise or lower it
 const LABELS = {
-  refractory_ms: ['多重防止期間', 'ms', '叩いた後、同じセンサーで次の打撃を受け付けない期間。同じ部位で多重が起きる場合は上げる。上げすぎると連打が入らなくなる'],
-  dyn_start_pct: ['多重防止しきい値', '%', '叩いた後、そのセンサーのしきい値を打撃の強さのこの % まで上げる（残響で複数回入るのを防ぐ）。1 回叩いて 2 回以上入るなら上げる。上げすぎると連打が入らなくなる'],
-  dyn_tau_ms: ['しきい値減衰時間', 'ms', '上げたしきい値が元に戻る速さ。残響が長い太鼓なら長く'],
-  face_to_rim_pct: ['面→ふちのクロストーク', '%', '面を叩いたとき、同じ側のふちの反応がその打撃のこの % 未満なら、振動の伝わりとして捨てる。面を叩いてふちも入るなら上げる'],
-  rim_to_face_pct: ['ふち→面のクロストーク', '%', 'ふちを叩いたとき、同じ側の面の反応がこの % 未満なら捨てる。ふちを叩いて面も入るなら上げる'],
-  face_to_rim_l_pct: ['左面→左ふちのクロストーク', '%', '左面を叩いたとき、左ふちの反応がこの % 未満なら捨てる。左面を叩いて左ふちも入るなら上げる'],
-  rim_to_face_l_pct: ['左ふち→左面のクロストーク', '%', '左ふちを叩いたとき、左面の反応がこの % 未満なら捨てる。左ふちを叩いて左面も入るなら上げる'],
-  face_to_rim_r_pct: ['右面→右ふちのクロストーク', '%', '右面を叩いたとき、右ふちの反応がこの % 未満なら捨てる。右面を叩いて右ふちも入るなら上げる'],
-  rim_to_face_r_pct: ['右ふち→右面のクロストーク', '%', '右ふちを叩いたとき、右面の反応がこの % 未満なら捨てる。右ふちを叩いて右面も入るなら上げる'],
-  xtalk_l2r_pct: ['左→右のクロストーク', '%', '左側を叩いたとき、右側の反応がこの % 未満なら捨てる。左を叩いて右も入るなら上げ、左右同時の大音符で右が抜けるなら下げる'],
-  xtalk_r2l_pct: ['右→左のクロストーク', '%', '右側を叩いたとき、左側の反応がこの % 未満なら捨てる。右を叩いて左も入るなら上げ、左右同時の大音符で左が抜けるなら下げる'],
-  face_rim_lock_ms: ['面⇔ふち排他期間', 'ms', '面を受け付けたあと、この時間はふちを受け付けない（ふちのあとの面も同じ）。面とふちが一緒に入るなら上げる。上げすぎると、面とふちを素早く続けて叩いたときに後の打撃が入らない。0 で使わない（そのときは自動調整をやり直す）'],
-  cross_mask_pct: ['クロストークマスク', '%', '打撃のあと、ほかのセンサーのしきい値を一時的に打撃の強さのこの % まで上げる（遅れて届く振動を打撃にしない）'],
-  scan_us: ['判定期間', 'µs', '最初の反応から、どのセンサーが一番強いかを比べ終えるまでの時間。長いほど誤判定しにくくなるが、遅延が増える'],
-  early_decide: ['早期確定', '', '一番強いセンサーがはっきりしたら、判定期間の終わりを待たずに確定して遅延を減らす'],
-  led_hit: ['LED 点滅', '', '受け付けた打撃ごとにモード LED を点滅させる'],
-  key_hold_ms: ['キー押下時間', 'ms', 'PC モードで 1 打あたりキーを押している時間。メモ帳では入力されるがゲームでは反応しないといった場合には大きく'],
-  sw_hold_ms: ['ボタン押下時間', 'ms', 'Switch モードで 1 打あたりボタンを押している時間。ゲームで入らない打撃があるなら長く'],
-  sw_spread: ['連打用ボタン数', '個', '連打のとき、部位ごとのボタンを何個まで使い分けるか'],
+  refractory_ms: ['多重防止期間', 'ms', '叩いた後、同じセンサーで次の打撃を受け付けない期間です。二度打ち（多重反応）が起きる場合は上げてください。上げすぎると連打が反応しなくなります'],
+  dyn_start_pct: ['多重防止しきい値', '%', '叩いた後、そのセンサーのしきい値を打撃の強さのこの % まで引き上げます（残響による二度打ちを防ぎます）。1 回叩いて 2 回以上反応する場合は上げてください。上げすぎると連打が反応しなくなります'],
+  dyn_tau_ms: ['しきい値減衰時間', 'ms', '引き上げたしきい値が元に戻るまでの時間です。残響が長い太鼓では長くしてください'],
+  face_to_rim_pct: ['面→ふちのクロストーク', '%', '面を叩いたとき、同じ側のふちの反応がこの % 未満なら振動の漏れとして除外します。面を叩いてふちも反応する場合は上げてください'],
+  rim_to_face_pct: ['ふち→面のクロストーク', '%', 'ふちを叩いたとき、同じ側の面の反応がこの % 未満なら振動の漏れとして除外します。ふちを叩いて面も反応する場合は上げてください'],
+  face_to_rim_l_pct: ['左面→左ふちのクロストーク', '%', '左面を叩いたとき、左ふちの反応がこの % 未満なら除外します。左面を叩いて左ふちも反応する場合は上げてください'],
+  rim_to_face_l_pct: ['左ふち→左面のクロストーク', '%', '左ふちを叩いたとき、左面の反応がこの % 未満なら除外します。左ふちを叩いて左面も反応する場合は上げてください'],
+  face_to_rim_r_pct: ['右面→右ふちのクロストーク', '%', '右面を叩いたとき、右ふちの反応がこの % 未満なら除外します。右面を叩いて右ふちも反応する場合は上げてください'],
+  rim_to_face_r_pct: ['右ふち→右面のクロストーク', '%', '右ふちを叩いたとき、右面の反応がこの % 未満なら除外します。右ふちを叩いて右面も反応する場合は上げてください'],
+  xtalk_l2r_pct: ['左→右のクロストーク', '%', '左側を叩いたとき、右側の反応がこの % 未満なら除外します。左を叩いて右も反応する場合は上げ、左右同時の大音符で右が抜ける場合は下げてください'],
+  xtalk_r2l_pct: ['右→左のクロストーク', '%', '右側を叩いたとき、左側の反応がこの % 未満なら除外します。右を叩いて左も反応する場合は上げ、左右同時の大音符で左が抜ける場合は下げてください'],
+  face_rim_lock_ms: ['面⇔ふち排他期間', 'ms', '面の打撃を受け付けたあと、この時間はふちを受け付けません（ふちのあとの面も同じです）。面とふちが同時に反応する場合は上げてください。上げすぎると、面とふちを素早く続けて叩いたときに後の打撃が反応しなくなります。0 で無効になります（変更した場合は自動調整をやり直してください）'],
+  cross_mask_pct: ['クロストークマスク', '%', '打撃のあと、ほかのセンサーのしきい値を一時的に打撃の強さのこの % まで引き上げます（遅れて届く振動の誤検出を防ぎます）'],
+  scan_us: ['判定期間', 'µs', '最初に反応してから各センサーの強さを比較する時間です。長いほど誤判定しにくくなりますが、遅延が増えます'],
+  early_decide: ['早期確定', '', '最も強いセンサーが確定した時点で、判定期間の終了を待たずに判定して遅延を減らします'],
+  led_hit: ['LED 点滅', '', '受け付けた打撃ごとにモード LED を一瞬消灯させます'],
+  key_hold_ms: ['キー押下時間', 'ms', 'PC モードで 1 打あたりキーを押す時間です。メモ帳では入力されるのにゲームで反応しない場合は長くしてください'],
+  sw_hold_ms: ['ボタン押下時間', 'ms', 'Switch モードで 1 打あたりボタンを押す時間です。ゲームで反応しない打撃がある場合は長くしてください'],
+  sw_spread: ['連打用ボタン数', '個', '連打のとき、部位ごとのボタンを何個まで使い分けるかを指定します'],
 };
 const labelOf = (name) => (LABELS[name] || [name])[0];
 const DET_GROUPS = [
@@ -69,8 +69,21 @@ Object.values(HID_KEYS).forEach(([u, n]) => { KEY_NAME[u] = n; });
 const $ = (id) => document.getElementById(id);
 let transportRef = null;
 let client = null, device = null, infos = [], values = [], byName = {};
+let runningMode = 0;   // INFO.mode of the active session (always 0 in PC mode)
+let connSeq = 0;       // incremented on every connection/demo attempt to cancel superseded ones
+let busyOp = false;    // serialises bulk save / defaults / preset operations
 // parameter by name; undefined when the connected firmware does not have it (older firmware has fewer)
 const param = (name) => infos[byName[name]];
+const isReserved = (p) => (p.min === 0 && p.max === 0) || /^reserved\d+$/.test(p.name);
+const hitReasonJa = (flags) => (flags & FLAGS.ACCEPTED ? '受付' : flags & FLAGS.REJ_LOCK ? '面⇔ふち排他期間で除外' : 'クロストークとして除外');
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 // The status line floats at the bottom of the window, so it is seen even while the settings are hidden
 // (connect errors, update guide). Messages that are not errors disappear after a few seconds.
@@ -88,6 +101,21 @@ async function setValue(id, v) {
   setUnsaved(true);
   renderPresets();   // the 「今の設定」 mark follows every change
   return values[id];
+}
+
+function formatError(e) {
+  if (e && e.status === 1) return '本体がこのコマンドに対応していません（ファームウェアを更新してください）';
+  if (e && e.status === 2) return '指定された値が範囲外か、現在の状態では実行できません';
+  if (e && e.status === 3) return '本体への保存（フラッシュ書き込み）に失敗しました';
+  const msg = (e && e.message) || String(e);
+  if (/no response/.test(msg)) return '本体からの応答がタイムアウトしました。接続を確認してください';
+  if (/not a KTaiko device/.test(msg)) return 'KTaiko 本体ではありません';
+  let m = msg.match(/recording: (\d+) of (\d+) chunks did not arrive/);
+  if (m) return `波形データの一部が受信できませんでした（${m[2]} 中 ${m[1]} 欠落）`;
+  if (/recording: (unknown format|invalid header)/.test(msg)) return '波形データの形式が正しくありません';
+  m = msg.match(/^USB: (.+)/);
+  if (m) return `USB 通信エラーが発生しました（${m[1]}）`;
+  return msg;
 }
 
 function status(msg, bad) {
@@ -117,7 +145,11 @@ const LINK = viaHid ? {
         if (e.device === device && onHidReport) onHidReport(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength));
       });
     }
-    return { send: (b) => d.sendReport(0, b), onReport: (cb) => { onHidReport = cb; } };
+    return {
+      send: (b) => d.sendReport(0, b),
+      onReport: (cb) => { onHidReport = cb; },
+      close: async () => { onHidReport = null; try { if (d.opened) await d.close(); } catch (e) { /* unplugged */ } },
+    };
   },
 } : {
   api: () => navigator.usb,
@@ -126,25 +158,36 @@ const LINK = viaHid ? {
   // Reading stopped. When the board leaves USB (unplugged, update mode, reboot) the transfers fail too, and the
   // disconnect event may come after them: wait for it, and report only a board that is still there.
   open: (d) => window.KTaikoUsb.open(d, () => setTimeout(() => {
-    if (device === d && !leaving) status('本体からの受信が止まりました。もう一度「接続」を押してください', true);
+    if (device === d && !leaving) {
+      device = null;
+      stopSession();
+      $('main').hidden = true;
+      $('devinfo').textContent = '切断されました';
+      status('本体からの受信が止まりました。もう一度「接続」を押してください', true);
+    }
   }, 1000)),
 };
 
 // Open a board and load its settings. Throws on failure; false = it runs in Switch mode.
 async function openDevice(d) {
-  // the previous connection's transport goes first: closing it later would close the board just opened
+  const seq = ++connSeq;
+  stopSession();
+  $('main').hidden = true;
   const old = transportRef;
   transportRef = null;
   if (old && old.close) await old.close();
+  if (seq !== connSeq) return false;
   device = d;
-  return start(await LINK.open(d), false);
+  const transport = await LINK.open(d);
+  if (seq !== connSeq) { if (transport.close) await transport.close(); return false; }
+  return start(transport, false, seq);
 }
 
 async function connect() {
   try {
     const d = await LINK.request();
     if (d) await openDevice(d);
-  } catch (e) { if (e.name !== 'NotFoundError') status(e.message, true); }   // NotFoundError: the chooser was cancelled
+  } catch (e) { if (e.name !== 'NotFoundError') status(formatError(e), true); }   // NotFoundError: the chooser was cancelled
 }
 
 // A board this page already has permission for (page opened, or back on USB after an update, a reboot or
@@ -153,30 +196,44 @@ let autoBusy = false;
 async function autoConnect(d) {
   if (autoBusy || !LINK.isBoard(d) || !$('main').hidden) return;
   autoBusy = true;
+  const startSeq = connSeq;
   try {
     for (let i = 0; i < 4; i++) {
       if (i) await sleep(500);
-      if (!$('main').hidden) return;   // connected meanwhile (button or demo)
-      try { await openDevice(d); return; } catch (e) { /* not ready yet */ }
+      if (!$('main').hidden || connSeq !== startSeq) return;   // connected or user acted meanwhile
+      try {
+        const ok = await openDevice(d);
+        if (ok || connSeq !== startSeq + i + 1) return;
+      } catch (e) { /* not ready yet */ }
     }
-    $('devinfo').textContent = '本体が見つかりました。「接続」を押してください';
+    if ($('main').hidden && connSeq === startSeq + 4) $('devinfo').textContent = '本体が見つかりました。「接続」を押してください';
   } finally { autoBusy = false; }
 }
 
 async function startDemo() {
   if (!window.KTaikoDemo || !window.KTAIKO_DEMO) { status('デモ用のファイルが読み込めませんでした', true); return; }
+  const seq = ++connSeq;
+  device = null;   // unplugging a real board must not abort the demo
+  stopSession();
+  const old = transportRef;
+  transportRef = null;
+  if (old && old.close) await old.close();
+  if (seq !== connSeq) return;
   // a recording comes as fast as over the link this page uses: WebHID 1 chunk per ms; WebUSB 10 per ms is an
   // estimate for the bulk endpoint (the real time is measured on the board, test procedure 5-7)
   const perMs = viaHid ? 1 : 10;
-  try { await start(window.KTaikoDemo.makeDemoTransport(window.KTAIKO_DEMO, perMs), true); } catch (e) { status(e.message, true); return; }
-  if (new URLSearchParams(location.search).has('calib')) { calibOpen(); calibStart(); }   // demo: run the wizard by itself
+  try { await start(window.KTaikoDemo.makeDemoTransport(window.KTAIKO_DEMO, perMs), true, seq); } catch (e) { status(formatError(e), true); return; }
+  if (seq === connSeq && new URLSearchParams(location.search).has('calib')) { calibOpen(); calibStart(); }   // demo: run the wizard by itself
 }
 
 // End everything that belongs to the previous connection: after a reboot or an update the board starts
 // with its monitor off, so the page must not think it is still on.
 function stopSession() {
   if (client) { client.onLevels = null; client.onHit = null; }
-  if (transportRef && transportRef.close) transportRef.close();
+  const old = transportRef;
+  transportRef = null;
+  client = null;
+  if (old && old.close) Promise.resolve(old.close()).catch(() => {});
   if (calib) calibAbort('');
   if ($('calibDlg').open) $('calibDlg').close();
   keyCaptureStop();
@@ -197,60 +254,87 @@ function showFwNew(fw) {
 
 // Throws on failure (the caller reports it); returns false when the board runs in Switch mode.
 let devProto = 0;   // protocol version of the connected board
-async function start(transport, demo) {
-  stopSession();
+async function start(transport, demo, seq = ++connSeq) {
   clearLog();
   resetChart();
+  resetWave();
   $('demoBanner').hidden = !demo;
   $('swnote').hidden = true;
   transportRef = transport;
   client = new Client(transport);
   client.onLevels = showLevels;
   client.onHit = logHit;
-  const info = await client.info();
-  if (info.mode !== 0) { $('swnote').hidden = false; return false; }
-  devProto = info.protoVersion;
-  await client.monitor(false);   // match the unticked box (the board may still stream from the last connection)
-  infos = [];
-  for (let id = 0; id < info.paramCount; id++) infos.push(await client.paramInfo(id));
-  byName = {};
-  infos.forEach((p) => { byName[p.name] = p.id; });
-  values = await client.getAll(info.paramCount);
-  $('devinfo').textContent = demo ? `デモ表示中（本体なし）— FW ${info.fw} の設定項目`
-    : `接続中 — FW ${info.fw}・ID ${info.uid}` + (info.loadResult === 0 ? '・設定は既定値' : '') +
-    (info.resetByWatchdog ? '・前回はウォッチドッグで再起動（動作が止まった）' : '');
-  build();
-  showFwNew(demo ? '' : info.fw);
-  waveSupported(devProto >= 3);
-  $('main').hidden = false;
-  $('bootPanel').hidden = true;
-  $('btnBootGuide').hidden = true;
-  inUpdate = false;
-  if (info.protoVersion > PROTO_VERSION) status('本体のファームウェアがこのページより新しいため、一部の機能が使えない可能性があります。ページを再読み込みしてください', true);
-  else status('読み込みました');
-  return true;
+  const closeIfStillOurs = async () => {
+    if (transportRef === transport) {
+      transportRef = null;
+      client = null;
+      $('main').hidden = true;
+      $('demoBanner').hidden = true;
+    }
+    if (transport.close) try { await transport.close(); } catch (e) { /* ignore */ }
+  };
+  try {
+    const info = await client.info();
+    if (seq !== connSeq) { await closeIfStillOurs(); return false; }
+    if (info.mode !== 0) {
+      await closeIfStillOurs();
+      $('swnote').hidden = false;
+      return false;
+    }
+    runningMode = info.mode;
+    devProto = info.protoVersion;
+    await client.monitor(false);   // match the unticked box (the board may still stream from the last connection)
+    if (seq !== connSeq) { await closeIfStillOurs(); return false; }
+    const nextInfos = [];
+    for (let id = 0; id < info.paramCount; id++) {
+      nextInfos.push(await client.paramInfo(id));
+      if (seq !== connSeq) { await closeIfStillOurs(); return false; }
+    }
+    const nextValues = await client.getAll(info.paramCount);
+    if (seq !== connSeq) { await closeIfStillOurs(); return false; }
+    infos = nextInfos;
+    byName = {};
+    infos.forEach((p) => { byName[p.name] = p.id; });
+    values = nextValues;
+    $('devinfo').textContent = demo ? `デモ表示中（本体なし）— FW ${info.fw} の設定項目`
+      : `接続中 — FW ${info.fw}・ID ${info.uid}` + (info.loadResult === 0 ? '・設定は既定値' : '') +
+      (info.resetByWatchdog ? '・前回はウォッチドッグにより再起動（応答停止を検出）' : '');
+    build();
+    showFwNew(demo ? '' : info.fw);
+    waveSupported(devProto >= 3);
+    $('main').hidden = false;
+    $('bootPanel').hidden = true;
+    $('btnBootGuide').hidden = true;
+    inUpdate = false;
+    if (info.protoVersion > PROTO_VERSION) status('本体のファームウェアがこのページより新しいため、一部の機能が使えない可能性があります。ページを再読み込みしてください', true);
+    else status('読み込みました');
+    return true;
+  } catch (e) {
+    await closeIfStillOurs();
+    throw e;
+  }
 }
 
-function numberInput(p, onSet) {
+function numberInput(p) {
   const el = document.createElement('input');
   el.type = 'number'; el.min = p.min; el.max = p.max; el.value = values[p.id];
   el.addEventListener('change', async () => {
     if (el.value.trim() === '') { el.value = values[p.id]; return; }   // emptied: keep the value (Number('') would be 0)
     const v = Math.round(Number(el.value));
-    if (!(v >= p.min && v <= p.max)) { status(`${p.name}: ${p.min}〜${p.max} の範囲で入力してください`, true); el.value = values[p.id]; return; }
-    try { await setValue(p.id, v); el.value = values[p.id]; status('変更しました（未保存）'); if (chart) chart.redraw(); if (onSet) onSet(); }
-    catch (e) { status(e.message, true); el.value = values[p.id]; }
+    if (!(v >= p.min && v <= p.max)) { status(`${labelOf(p.name)}: ${p.min}〜${p.max} の範囲で入力してください`, true); el.value = values[p.id]; return; }
+    try { await setValue(p.id, v); el.value = values[p.id]; status('変更しました（未保存）'); if (chart) chart.redraw(); }
+    catch (e) { status(formatError(e), true); el.value = values[p.id]; }
   });
   return el;
 }
 
-function selectInput(p, options) {
+function selectInput(p, options, onChanged) {
   const el = document.createElement('select');
   options.forEach(([v, label]) => { const o = document.createElement('option'); o.value = v; o.textContent = label; el.appendChild(o); });
   el.value = values[p.id];
   el.addEventListener('change', async () => {
-    try { await setValue(p.id, Number(el.value)); status('変更しました（未保存）'); buildLegend(); }
-    catch (e) { status(e.message, true); el.value = values[p.id]; }
+    try { await setValue(p.id, Number(el.value)); status('変更しました（未保存）'); if (onChanged) onChanged(); }
+    catch (e) { status(formatError(e), true); el.value = values[p.id]; }
   });
   return el;
 }
@@ -269,7 +353,7 @@ function boolInput(p) {
   show();
   el.addEventListener('change', async () => {
     try { await setValue(p.id, el.checked ? 1 : 0); status('変更しました（未保存）'); }
-    catch (e) { status(e.message, true); el.checked = values[p.id] === 1; }
+    catch (e) { status(formatError(e), true); el.checked = values[p.id] === 1; }
     show();
   });
   wrap.append(el, text);
@@ -330,7 +414,7 @@ function keyCapture(p) {
       if (e.code === 'Escape') return;
       const k = HID_KEYS[e.code];
       if (!k) { status(`「${e.code}」は割り当てられません`, true); return; }
-      try { await setValue(p.id, k[0]); status('変更しました（未保存）'); } catch (err) { status(err.message, true); }
+      try { await setValue(p.id, k[0]); status('変更しました（未保存）'); } catch (err) { status(formatError(err), true); }
       show();
       keyDupNote();
     };
@@ -347,7 +431,7 @@ function keyDupNote() {
   const by = {};
   ROLE_KEYS.forEach((rk, i) => { const p = param('key_' + rk); if (p) (by[values[p.id]] = by[values[p.id]] || []).push(ROLES[i]); });
   const dup = Object.entries(by).filter(([, zs]) => zs.length > 1).map(([v, zs]) => `${zs.join('・')} = ${keyName(Number(v))}`);
-  el.textContent = dup.length ? `同じキーを使う部位があります（${dup.join('、')}）。どの部位を叩いても同じキーが入ります。` : '';
+  el.textContent = dup.length ? `同じキーが割り当てられている部位があります（${dup.join('、')}）。重複している部位を叩くと同じキーが入力されます。` : '';
   el.hidden = !dup.length;
 }
 
@@ -363,9 +447,14 @@ function cell(name, label, make) {
 const meters = [];
 function build() {
   keyCaptureStop();
-  document.querySelectorAll('input[name=mode]').forEach((r) => {
-    r.checked = Number(r.value) === values[byName.mode];
-    r.onchange = async () => { try { await setValue(byName.mode, Number(r.value)); status('モードを変更しました。「保存して再起動」で反映されます'); } catch (e) { status(e.message, true); } };
+  const modeRadios = document.querySelectorAll('input[name=mode]');
+  const syncMode = () => modeRadios.forEach((x) => { x.checked = Number(x.value) === values[byName.mode]; });
+  syncMode();
+  modeRadios.forEach((r) => {
+    r.onchange = async () => {
+      try { await setValue(byName.mode, Number(r.value)); status('モードを変更しました。「保存して再起動」で反映されます'); }
+      catch (e) { syncMode(); status(formatError(e), true); }
+    };
   });
   const tb = $('chTable').querySelector('tbody');
   tb.innerHTML = '';
@@ -373,14 +462,14 @@ function build() {
   for (let c = 0; c < 4; c++) {
     const tr = document.createElement('tr');
     tr.insertAdjacentHTML('beforeend', `<td>CH${c}</td>`);
-    tr.appendChild(cell('ch_role' + c, `CH${c} 部位`, (p) => selectInput(p, ROLES.map((r, i) => [i, r]))));
+    tr.appendChild(cell('ch_role' + c, `CH${c} 部位`, (p) => selectInput(p, ROLES.map((r, i) => [i, r]), buildLegend)));
     tr.appendChild(cell('ch_threshold' + c, `CH${c} しきい値`, (p) => numberInput(p)));
     tr.appendChild(cell('ch_gain' + c, `CH${c} 感度 %`, (p) => numberInput(p)));
     const td4 = document.createElement('td');
     const m = document.createElement('div'); m.className = 'meter'; m.innerHTML = '<div class="bar"></div><div class="thr"></div><div class="peak"></div><div class="sat">飽和</div>';
     const dc = document.createElement('small'); dc.className = 'dc'; dc.hidden = true;
     td4.append(m, dc); tr.appendChild(td4); tb.appendChild(tr);
-    meters.push({ el: m, dc, hold: 0, satUntil: 0 });
+    meters.push({ el: m, bar: m.querySelector('.bar'), thr: m.querySelector('.thr'), peak: m.querySelector('.peak'), dc, hold: 0, satUntil: 0 });
   }
   const det = $('detParams'); det.innerHTML = '';
   DET_GROUPS.forEach(([title, names]) => {
@@ -397,7 +486,7 @@ function build() {
     const p = param('key_' + rk);
     if (!p) return;
     const div = document.createElement('div'); div.className = 'key';
-    div.innerHTML = `<label id="kl-${rk}">${ROLES[i]}</label>`;
+    div.innerHTML = `<span class="key-label" id="kl-${rk}">${ROLES[i]}</span>`;
     // named 「zone + key」 (and 「zone + キーを押してください…」 while waiting)
     const b = div.appendChild(keyCapture(p));
     b.id = 'kb-' + rk;
@@ -433,6 +522,7 @@ function initChart() {
     shortLabel: (c) => `CH${c}`,
   });
   chart.setWindow(Number($('chartWindow').value));   // the page's default, or what the browser restored
+  chart.setLog($('chartLog').checked);
   $('chartWindow').onchange = (e) => chart.setWindow(Number(e.target.value));
   $('chartLog').onchange = (e) => chart.setLog(e.target.checked);
   $('chartPause').onclick = () => {
@@ -441,12 +531,8 @@ function initChart() {
     $('chartPause').textContent = on ? '再開' : '一時停止';
   };
   $('chartCsv').onclick = () => {
-    if (!chart.count) { status('グラフのデータがありません（モニターをオンにしてください）', true); return; }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([chart.csv()], { type: 'text/csv' }));
-    a.download = `ktaiko-levels-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    if (!chart.count) { status('グラフのデータがありません（モニターを有効にしてください）', true); return; }
+    downloadBlob(new Blob([chart.csv()], { type: 'text/csv' }), `ktaiko-levels-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.csv`);
     status('グラフのデータを CSV に保存しました（最大 60 秒分）');
   };
   buildLegend();
@@ -481,23 +567,27 @@ function resetChart() {
   $('chartPause').textContent = '一時停止';
 }
 
+function resetWave() {
+  if (wave) wave.show(null);
+  $('waveTable').hidden = true;
+  $('waveNote').hidden = true;
+}
+
 // ---- hit waveform (web/settings/wave.js): the board records 131 ms around one hit, the page reads it out
 let wave = null;
-let waveRun = null;   // the current arm -> wait -> read cycle; replaced or cleared to stop it
+let waveRun = null;   // { ac: AbortController }: replaced or cleared to stop the current cycle
 const chLabel = (c) => { const p = param('ch_role' + c); return `CH${c}` + (p ? ' ' + ROLES[values[p.id]] : ''); };
 function initWave() {
   wave = window.KTaikoWave.create($('wave'), $('waveTip'), { label: chLabel, shortLabel: (c) => `CH${c}` });
+  wave.setRange($('waveRange').value);
+  wave.setFit($('waveFit').checked);
   // errors of a cycle that was stopped meanwhile (disconnect, cancel) are not reported
-  $('waveArm').onclick = () => (waveRun ? waveCancel() : waveArm()).catch((e) => { if (waveRun) { waveStop(''); status(e.message, true); } });
+  $('waveArm').onclick = () => (waveRun ? waveCancel() : waveArm()).catch((e) => { if (waveRun) { waveStop(''); status(formatError(e), true); } });
   $('waveRange').onchange = (e) => wave.setRange(e.target.value);
   $('waveFit').onchange = (e) => wave.setFit(e.target.checked);
   $('waveCsv').onclick = () => {
-    if (!wave.capture) { status('波形がありません（「記録を待つ」を押して叩いてください）', true); return; }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([wave.csv()], { type: 'text/csv' }));
-    a.download = `ktaiko-wave-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    if (!wave.capture) { status('波形がありません（「記録待機」を押して叩いてください）', true); return; }
+    downloadBlob(new Blob([wave.csv()], { type: 'text/csv' }), `ktaiko-wave-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.csv`);
     status('波形を CSV に保存しました');
   };
 }
@@ -506,21 +596,31 @@ function waveSupported(ok) {
   ['waveArm', 'waveCh', 'waveFlags', 'wavePre', 'waveRepeat'].forEach((id) => { $(id).disabled = !ok; });
 }
 function waveStop(msg) {
+  const prev = waveRun;
   waveRun = null;
-  $('waveArm').textContent = '記録を待つ';
+  if (prev && prev.ac) prev.ac.abort();
+  $('waveArm').textContent = '記録待機';
   $('waveStatus').textContent = msg;
 }
 async function waveArm() {
-  const run = waveRun = {};
+  const run = waveRun = { ac: new AbortController() };
   $('waveArm').textContent = '取り消す';
-  const flags = Number($('waveFlags').value);
-  const pre = Math.round(Number($('wavePre').value) * 1000 / 64);   // ms -> 64 us frames
   let took = '';   // read time of the last recording, kept on screen while recording again
   for (;;) {
-    let st = await client.captureArm(pre, Number($('waveCh').value), flags);
+    const flags = Number($('waveFlags').value);
+    const pre = Math.round(Number($('wavePre').value) * 1000 / 64);   // ms -> 64 us frames
+    const chm = Number($('waveCh').value);
+    let st;
+    try {
+      st = await client.captureArm(pre, chm, flags);
+    } catch (e) {
+      // Older firmware rejected DET_REJ_LOCK (0x08) in flagmask with ST_BAD_ARG (status 2): fall back to 0x07 mask.
+      if ((flags & FLAGS.REJ_LOCK) && e.status === 2) st = await client.captureArm(pre, chm, flags & 0x07);
+      else throw e;
+    }
     while (waveRun === run && st.state !== CAP_STATE.DONE) {
-      $('waveStatus').textContent = (st.state === CAP_STATE.POST ? '記録中…' : st.state === CAP_STATE.WAITING ? (flags ? '叩いてください（待っています）' : '記録中…') : '準備中…') +
-        (took ? `　前回の${took}` : '');
+      $('waveStatus').textContent = (st.state === CAP_STATE.POST ? '記録中…' : st.state === CAP_STATE.WAITING ? (flags ? '打撃を待っています（太鼓を叩いてください）' : '記録中…') : '準備中…') +
+        (took ? `（前回: ${took}）` : '');
       await new Promise((r) => setTimeout(r, 100));
       if (waveRun !== run) return;
       st = await client.captureStatus();
@@ -532,7 +632,7 @@ async function waveArm() {
       if (waveRun !== run) return false;
       $('waveStatus').textContent = `読み込み中 ${Math.round(100 * done / total)}%`;
       return true;
-    });
+    }, run.ac.signal);
     if (waveRun !== run || !cap) return;
     waveShow(cap);
     took = `読み込み ${((performance.now() - t0) / 1000).toFixed(2)} 秒`;
@@ -557,18 +657,20 @@ function waveShow(cap) {
   });
   $('waveTable').hidden = false;
   const t = cap.trigger;
-  const notes = [t ? `きっかけ: CH${t.ch} の${t.flags & FLAGS.ACCEPTED ? '受け付けた打撃' : 'クロストークとして除外した反応'}（強さ ${t.peak}、確定まで ${(t.delayUs / 1000).toFixed(2)} ms）`
-                   : 'きっかけ: なし（すぐに記録）'];
-  if (cap.broken) notes.push('記録の途中で処理が止まった時間があります（設定の保存など）。波形の一部が抜けています。');
+  const trigWhy = t ? (t.flags & FLAGS.ACCEPTED ? '受け付けた打撃' : t.flags & FLAGS.REJ_LOCK ? '面⇔ふち排他期間で除外した反応' : 'クロストークとして除外した反応') : '';
+  const notes = [t ? `トリガー: CH${t.ch} の${trigWhy}（強さ ${t.peak}、確定まで ${(t.delayUs / 1000).toFixed(2)} ms）`
+                   : 'トリガー: なし（即時記録）'];
+  if (cap.broken) notes.push('記録の途中で処理が一時停止したため（設定の保存など）、波形の一部が欠けています。');
   $('waveNote').textContent = notes.join(' ');
   $('waveNote').hidden = false;
 }
 
 function showLevels(l) {
   // the least delayed report gives the offset; it may creep up by 0.2 ms/s (200 ppm), so a board clock that
-  // runs slower than the page's does not move the hit markers away from their peaks over a long session
+  // runs slower than the page's does not move the hit markers away from their peaks over a long session.
+  // A large forward jump (e.g. PC sleep/resume) resets the offset immediately.
   const off = performance.now() - l.tMs;
-  devOffset = Number.isFinite(devOffset) ? Math.min(off, devOffset + 0.002) : off;
+  devOffset = !Number.isFinite(devOffset) || off - devOffset > 500 ? off : Math.min(off, devOffset + 0.002);
   if (chart) chart.addLevels(l.tMs, l.level, l.sat);
   if (calib) calibFrame(l);
   $('dropped').textContent = `取りこぼし: ${l.dropped}` + (l.dropped ? '（0 でない場合はご連絡ください）' : '') +
@@ -579,6 +681,7 @@ function showLevels(l) {
     pt.base = l.base.slice();
     if (!(pt.baseShownAt > now - 250)) { pt.baseShownAt = now; ptEval(); }
   }
+  const markLeft = (pct) => `calc(${pct}% - ${(2 * pct / 100).toFixed(2)}px)`;   // keeps 2 px marker inside overflow:hidden
   l.level.forEach((v, c) => {
     const m = meters[c];
     if (!m) return;
@@ -587,25 +690,26 @@ function showLevels(l) {
     if (l.sat >> c & 1) m.satUntil = now + 700;
     m.el.classList.toggle('clipped', m.satUntil > now);
     const tp = param('ch_threshold' + c);
-    m.el.querySelector('.bar').style.width = Math.min(100, 100 * v / FULL) + '%';
-    m.el.querySelector('.peak').style.left = Math.min(100, 100 * m.hold / FULL) + '%';
-    m.el.querySelector('.thr').hidden = !tp;
-    if (tp) m.el.querySelector('.thr').style.left = Math.min(100, 100 * values[tp.id] / FULL) + '%';
+    m.bar.style.width = Math.min(100, 100 * v / FULL) + '%';
+    m.peak.style.left = markLeft(Math.min(100, 100 * m.hold / FULL));
+    m.thr.hidden = !tp;
+    if (tp) m.thr.style.left = markLeft(Math.min(100, 100 * values[tp.id] / FULL));
     m.dc.hidden = !hasBase;
     if (hasBase) {
-      const b = l.base[c], off = !dcOk(b);
-      m.dc.textContent = `DC ${b}（${volts(b)} V）` + (off ? ' ずれ' : '');
-      m.dc.classList.toggle('bad', off);
+      const b = l.base[c], dcBad = !dcOk(b);
+      m.dc.textContent = `DC ${b}（${volts(b)} V）` + (dcBad ? ' 範囲外' : '');
+      m.dc.classList.toggle('bad', dcBad);
     }
   });
 }
 
-// Input DC level (baseline). The 1.65 V bias reads about 1812 counts (1.46 V), not 2048: every ADC conversion
-// takes charge from the input through the 1 MOhm bias resistor (about 1 pF at 125 ksps per channel, ~8 MOhm to
+// Input DC level (baseline): on rev 0.3 the 1.65 V bias reads about 1812 counts (1.46 V), not 2048, because
+// the 1 MOhm bias resistor is loaded by the ADC's sampling capacitor (~125 kHz per channel, ~8 MOhm to
 // ground). Measured on a rev 0.3 board; 1/10 of the ADC rate gave 2008. Accepted: 1812 +/- 200 counts (about
-// 10 % of the bias). Outside it, a sensor or the input circuit leaks current (or is shorted).
-const DC_LO = 1612, DC_HI = 2012;
-const dcOk = (b) => b >= DC_LO && b <= DC_HI;
+// 1.30..1.62 V); wide enough for component tolerances, narrow enough to catch a bias resistor on a sensor
+// or a short.
+const DC_MIN = 1612, DC_MAX = 2012;
+const dcOk = (b) => b >= DC_MIN && b <= DC_MAX;
 const volts = (counts) => (counts * 3.3 / 4096).toFixed(2);
 
 // ---- production test
@@ -625,7 +729,7 @@ function ptEval() {
   res.ok = res.ok && pt.ch.every(Boolean);
   const dcPass = !!pt.base && pt.base.every(dcOk);
   $('ptDc').textContent = pt.base ? pt.base.map((b, c) => `CH${c} ${volts(b)}`).join('  ') : '（モニターの値を待っています）';
-  $('ptDcR').textContent = `${volts(DC_LO)}〜${volts(DC_HI)} V ` + (pt.base ? (dcPass ? '合格' : '不合格') : '');
+  $('ptDcR').textContent = `${volts(DC_MIN)}〜${volts(DC_MAX)} V ` + (pt.base ? (dcPass ? '合格' : '不合格') : '');
   res.ok = res.ok && dcPass;
   const vis = {};
   document.querySelectorAll('.ptv').forEach((b) => { vis[b.dataset.k] = b.checked; res.ok = res.ok && b.checked; });
@@ -659,11 +763,7 @@ function ptSave() {
   if (!pt || !r) { status('先に「検査を始める」を押してください', true); return; }
   const rec = { format: 'ktaiko-production-test', version: 1, uid: pt.uid, fw: pt.fw, started: pt.started,
     finished: new Date().toISOString(), voltages: r.volt, channels: pt.ch, baseline_counts: pt.base, visual: r.visual, pass: r.ok };
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 1)], { type: 'application/json' }));
-  a.download = `ktaiko-test-${pt.uid}.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  downloadBlob(new Blob([JSON.stringify(rec, null, 1)], { type: 'application/json' }), `ktaiko-test-${pt.uid}.json`);
   status(r.ok ? '合格として記録しました' : '不合格 / 未完了として記録しました', !r.ok);
 }
 
@@ -675,7 +775,7 @@ function logHit(h) {
   if (pt && (h.flags & FLAGS.ACCEPTED)) { pt.ch[h.ch] = true; ptEval(); }
   const ok = h.flags & FLAGS.ACCEPTED;
   if (ok) counts[h.ch]++;
-  const why = ok ? '受付' : 'クロストークとして除外';
+  const why = hitReasonJa(h.flags);
   const li = document.createElement('li');
   li.className = ok ? 'ok' : 'rej';
   li.textContent = `${(h.tUs / 1000).toFixed(1)} ms  CH${h.ch} ${ROLES[h.role]}  強さ ${h.peak}  判定 ${(h.delayUs / 1000).toFixed(2)} ms  ${why}`;
@@ -742,12 +842,16 @@ function calibProgress() {
   if (!calib || !(calib.phase in CALIB_HITS)) return;
   const need = CALIB_HITS[calib.phase], hits = detectHits(calib.frames, calib.thr, 15, calib.weight), n = Math.min(hits.length, need);
   const edge = calib.phase === 'edge';
-  $('calibStep').textContent = edge ? `${ROLES[calib.zone]}のふちに近いところを、普段の強さで ${need} 回叩いてください`
+  const stepMsg = edge ? `${ROLES[calib.zone]}のふちに近いところを、普段の強さで ${need} 回叩いてください`
     : `${ROLES[calib.zone]}を、` + (calib.phase === 'weak' ? 'ゲームで反応してほしい一番弱い強さで' : '普段の強さで') + ` ${need} 回叩いてください`;
-  const dots = document.createElement('span'); dots.className = 'dots ' + (ROLE_KEYS[calib.zone].endsWith('rim') ? 'rim' : 'face'); dots.textContent = '●'.repeat(n) + '○'.repeat(need - n);
+  if ($('calibStep').textContent !== stepMsg) $('calibStep').textContent = stepMsg;
   const where = edge ? `面 ${EDGE_ZONES.indexOf(calib.zone) + 1} / 2` : `部位 ${calib.zone + 1} / 4`;
   const txt = `${n} / ${need}　${where}` + (hits.length ? `　直前の打撃の強さ ${Math.max(...hits[hits.length - 1])}` : '');
-  $('calibCount').replaceChildren(dots, txt);
+  if (calib.lastTxt !== txt) {
+    calib.lastTxt = txt;
+    const dots = document.createElement('span'); dots.className = 'dots ' + (ROLE_KEYS[calib.zone].endsWith('rim') ? 'rim' : 'face'); dots.textContent = '●'.repeat(n) + '○'.repeat(need - n);
+    $('calibCount').replaceChildren(dots, txt);
+  }
   // the last hit's sample takes its report and the next two: finish when those have arrived too
   if (hits.length >= need && calib.until === undefined) calib.until = calib.frames.length + 2;
   if (calib.until !== undefined && calib.frames.length >= calib.until && calib.done) calib.done();
@@ -758,6 +862,23 @@ function calibAbort(msg) {
   calibView('stopped', msg);
 }
 const calibParams = () => [0, 1, 2, 3].flatMap((c) => ['ch_role' + c, 'ch_gain' + c, 'ch_threshold' + c]).concat(XT_KEYS(perSideBoard()));
+function calibWaitStep(run) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer = null;
+    const finish = (timedOut) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (timedOut && calib === run) status('60 秒経過したため次の部位へ進みました', true);
+      resolve();
+    };
+    run.done = () => finish(false);
+    run.skip = () => finish(false);
+    calibProgress();
+    timer = setTimeout(() => finish(true), 60000);
+  });
+}
 async function calibRun() {
   if (!client || calib) return;
   if (!calibParams().every(param)) { calibView('fail', 'このファームウェアでは自動調整を使えません。ファームウェアを更新してください'); return; }
@@ -767,26 +888,27 @@ async function calibRun() {
   const run = calib = { phase: 'noise', frames: [], weak: [], normal: [], edge: [[], []], quiet: 3, weight };
   calibView('noise', '太鼓に触れないでください');
   await client.monitor(true);   // also when the box is ticked: the board may have restarted meanwhile
+  if (calib !== run) return;
   $('monOn').checked = true;
   demoFocus('quiet');
   for (let s = 5; s > 0 && calib === run; s--) { $('calibStep').textContent = `太鼓に触れないでください。ノイズを測っています…あと ${s} 秒`; await sleep(1000); }
   if (calib !== run) return;
   if (!run.frames.length) { calibAbort(NO_MONITOR_DATA); return; }
   const noise = [0, 1, 2, 3].map((c) => Math.max(0, ...run.frames.map((f) => f[c])));
-  const loudest = Math.max(...noise);
-  if (loudest > 800) {   // somebody touched the drum while the noise was measured
-    calibAbort(`ノイズが大きすぎます（最大 ${loudest}）。太鼓に触れずに、もう一度始めてください`);
+  // Compare noise in gain-100 units so low current gain cannot hide a loud disturbance and deadlock detection.
+  const loudRaw = Math.max(...noise.map((v, c) => v * weight[c]));
+  if (loudRaw > 800) {   // somebody touched the drum while the noise was measured
+    calibAbort(`ノイズが大きすぎます（感度 100% 換算で最大 ${Math.round(loudRaw)}）。太鼓に触れずに、もう一度やり直してください`);
     return;
   }
   // a hit is counted when the loudest channel reaches this (soft hits: just above the noise); gain-100 units
-  const loudRaw = Math.max(...noise.map((v, c) => v * weight[c]));
   const thr = { weak: Math.max(15, 2 * loudRaw), normal: Math.max(40, 3 * loudRaw) };
   for (const phase of ['weak', 'normal']) {
     calibView(phase);
     for (let z = 0; z < 4 && calib === run; z++) {
-      Object.assign(run, { phase, zone: z, thr: thr[phase], frames: [], quiet: 0, until: undefined });
+      Object.assign(run, { phase, zone: z, thr: thr[phase], frames: [], quiet: 0, until: undefined, lastTxt: '' });
       demoFocus(z, phase === 'weak');
-      await new Promise((resolve) => { run.done = resolve; run.skip = resolve; calibProgress(); setTimeout(resolve, 60000); });
+      await calibWaitStep(run);
       if (calib !== run) return;   // stopped, or the connection ended
       run[phase][z] = detectHits(run.frames, thr[phase], 15, weight).slice(0, CALIB_HITS[phase]);
     }
@@ -795,9 +917,9 @@ async function calibRun() {
   if (!lockOn()) calibView('edge');
   for (let side = 0; side < 2 && calib === run && !lockOn(); side++) {
     const z = EDGE_ZONES[side];
-    Object.assign(run, { phase: 'edge', zone: z, thr: thr.normal, frames: [], quiet: 0, until: undefined });
+    Object.assign(run, { phase: 'edge', zone: z, thr: thr.normal, frames: [], quiet: 0, until: undefined, lastTxt: '' });
     demoFocus(z, false);
-    await new Promise((resolve) => { run.done = resolve; run.skip = resolve; calibProgress(); setTimeout(resolve, 60000); });
+    await calibWaitStep(run);
     if (calib !== run) return;
     run.edge[side] = detectHits(run.frames, thr.normal, 15, weight).slice(0, CALIB_HITS.edge);
   }
@@ -838,68 +960,79 @@ function showCalib(r) {
     if (String(a) !== String(b)) tr.lastChild.className = 'chg';
   });
   const m = r.measured, fmt = (v) => (v == null ? '—' : v);
-  calibView('result', '提案を確かめて、よければ「提案を適用する」を押してください');
+  calibView('result', '提案内容を確認し、問題なければ「提案を適用する」を押してください');
   out.replaceChildren(
-    para('note', [`測定（CH0 / CH1 / CH2 / CH3）: ノイズ最大 ${m.noise.join(' / ')}、一番弱い弱打 ${m.weakMin.map(fmt).join(' / ')}（新しい感度で）、` +
-      'クロストークの最大 ' + xt.map((n) => `${labelOf(n).replace('のクロストーク', '')} ${Math.round(m.leak[n] * 100)}%`).join('・')]),
+    para('note', [`測定結果（CH0〜CH3、調整後の感度換算）: ノイズ最大 ${(m.noiseNew || m.noise).join(' / ')}、弱打の最小値 ${m.weakMin.map(fmt).join(' / ')}、` +
+      'クロストーク最大値 ' + xt.map((n) => `${labelOf(n).replace('のクロストーク', '')} ${Math.round(m.leak[n] * 100)}%`).join('・')]),
     table,
     ...(r.notes.length ? [para('note', r.notes)] : []));
 }
 function calibStart() {
-  calibRun().catch((e) => { calib = null; demoFocus(null); calibView('stopped', e.message); });
+  calibRun().catch((e) => { calib = null; demoFocus(null); calibView('stopped', formatError(e)); });
 }
 async function calibApply() {
   const rows = calibRows;
-  if (!rows || !client) return;
+  if (!rows || !client || busyOp) return;
+  busyOp = true;
+  ['btnCalibApply', 'btnCalibRetry', 'btnCalibClose'].forEach((id) => { $(id).disabled = true; });
   try {
     for (const [, , , name, v] of rows) await setValue(byName[name], v);
-  } catch (e) { $('calibStep').textContent = e.message; return; }
-  build();
-  calibRows = null;
-  $('calibDlg').close();
-  status('提案を適用しました（未保存）。叩いて確かめてから「保存」を押してください');
+    build();
+    calibRows = null;
+    $('calibDlg').close();
+    status('提案を適用しました（未保存）。叩いて確かめてから「保存」を押してください');
+  } catch (e) {
+    $('calibStep').textContent = formatError(e);
+  } finally {
+    busyOp = false;
+    ['btnCalibApply', 'btnCalibRetry', 'btnCalibClose'].forEach((id) => { $(id).disabled = false; });
+  }
 }
 
 function exportSettings() {
   const params = {};
-  infos.forEach((p) => { params[p.name] = values[p.id]; });
-  const blob = new Blob([JSON.stringify({ format: 'ktaiko-settings', version: 1, saved: new Date().toISOString(), params }, null, 1)],
-    { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'ktaiko-settings.json';
-  a.click();
-  URL.revokeObjectURL(a.href);
+  infos.forEach((p) => { if (!isReserved(p)) params[p.name] = values[p.id]; });
+  downloadBlob(new Blob([JSON.stringify({ format: 'ktaiko-settings', version: 1, saved: new Date().toISOString(), params }, null, 1)],
+    { type: 'application/json' }), 'ktaiko-settings.json');
   status('設定をファイルに保存しました');
 }
 
 // Send {name: value} to the board (settings file, preset). The mode is never changed; settings named by another
 // firmware version are translated (presets.js adaptNames); names this firmware does not have and values out of its
-// range are skipped and listed.
+// range are skipped and listed. Transport errors / timeouts abort immediately instead of hanging or saving half-applied data.
 async function applyParams(params) {
   const skipped = [];
   let n = 0;
   const adapted = window.KTaikoPresets.adaptNames(params, (name) => Object.hasOwn(byName, name));
   for (const [name, v] of Object.entries(adapted.params)) {
+    if (name === 'mode' || /^reserved\d+$/.test(name)) continue;
     const id = Object.hasOwn(byName, name) ? byName[name] : undefined;   // not "constructor" and the like
-    if (id === undefined || name === 'mode') { if (name !== 'mode') skipped.push(name); continue; }
+    if (id === undefined) { skipped.push(name); continue; }
     const p = infos[id];
+    if (isReserved(p)) continue;
     if (!Number.isInteger(v) || v < p.min || v > p.max) { skipped.push(`${name}=${v}`); continue; }
-    try { await setValue(id, v); n++; } catch (e) { skipped.push(`${name}=${v}`); }
+    try { await setValue(id, v); n++; }
+    catch (e) {
+      if (e && e.status === 2) skipped.push(`${name}=${v}`);   // ST_BAD_ARG (e.g. invalid Switch button code)
+      else throw e;
+    }
   }
   return { n, skipped };
 }
 const skippedNote = (skipped) => (skipped.length ? `。読み込めなかった項目: ${skipped.join(', ')}` : '');
 
 async function importSettings(file) {
+  if (busyOp) return;
   let data;
-  try { data = JSON.parse(await file.text()); } catch (e) { status('JSON として読めませんでした', true); return; }
+  try { data = JSON.parse(await file.text()); } catch (e) { status('JSON ファイルとして読み込めませんでした', true); return; }
   if (!data || data.format !== 'ktaiko-settings' || !data.params || typeof data.params !== 'object' || Array.isArray(data.params)) {
     status('KTaiko の設定ファイルではありません', true); return;
   }
-  const { n, skipped } = await applyParams(data.params);
-  build();
-  status(`${n} 項目を読み込みました（未保存、モードは変更しません）` + skippedNote(skipped), skipped.length > 0);
+  await runBulk(async () => {
+    const { n, skipped } = await applyParams(data.params);
+    build();
+    status(`${n} 項目を読み込みました（未保存、モードは変更しません）` + skippedNote(skipped), skipped.length > 0);
+  });
 }
 
 // ---- presets: named sets of every setting but the mode, kept in this browser (web/settings/presets.js)
@@ -954,18 +1087,42 @@ function savePreset() {
   status(`今の設定をプリセット「${name}」として保存しました`);
 }
 
+const BULK_BTNS = ['btnSave', 'btnSaveReboot', 'btnDefaults', 'btnImport', 'btnBoot'];
+async function runBulk(fn, okMsg) {
+  if (busyOp) return;
+  busyOp = true;
+  BULK_BTNS.forEach((id) => { $(id).disabled = true; });
+  try {
+    await fn();
+    if (okMsg) status(okMsg);
+  } catch (e) {
+    status(formatError(e), true);
+  } finally {
+    busyOp = false;
+    BULK_BTNS.forEach((id) => { $(id).disabled = false; });
+  }
+}
+
 // one click: the preset's values are sent and saved on the board (a preset is a finished set, nothing to try first)
 async function switchPreset(name) {
   const p = Presets.find(presets, name);
-  if (!p || !client) return;
+  if (!p || !client || busyOp) return;
   if (unsaved && !confirm(`保存していない変更は失われます。プリセット「${name}」に切り替えますか？`)) return;
-  try {
-    const { skipped } = await applyParams(p.params);
-    build();
-    await client.save();
-    setUnsaved(false);
-    status(`プリセット「${name}」に切り替えて保存しました` + skippedNote(skipped), skipped.length > 0);
-  } catch (e) { build(); status(e.message, true); }
+  await runBulk(async () => {
+    try {
+      // Discard an unsaved mode toggle before saving the preset so it cannot accidentally persist Switch mode.
+      const modeId = byName.mode;
+      if (modeId !== undefined && values[modeId] !== runningMode) await setValue(modeId, runningMode);
+      const { skipped } = await applyParams(p.params);
+      build();
+      await client.save();
+      setUnsaved(false);
+      status(`プリセット「${name}」に切り替えて保存しました` + skippedNote(skipped), skipped.length > 0);
+    } catch (e) {
+      build();
+      throw e;
+    }
+  });
 }
 
 function deletePreset(name) {
@@ -973,7 +1130,7 @@ function deletePreset(name) {
   if (storePresets(Presets.remove(presets, name))) status(`プリセット「${name}」を削除しました`);
 }
 
-async function act(fn, okMsg) { try { await fn(); status(okMsg); } catch (e) { status(e.message, true); } }
+async function act(fn, okMsg) { try { await fn(); status(okMsg); } catch (e) { status(formatError(e), true); } }
 
 // ---- leaving USB on purpose (BOOTLOADER / REBOOT)
 // The board answers and then leaves USB. The answer can also be lost when the board goes first, so the
@@ -982,7 +1139,9 @@ let leaving = null;    // {kind: 'boot' | 'reboot', gone}
 let inUpdate = false;  // the update guide belongs to the current state (the board went into update mode)
 
 function showLeft(kind) {
+  stopSession();
   $('main').hidden = true;
+  $('demoBanner').hidden = true;
   if (kind === 'boot') {
     inUpdate = true;
     $('bootState').hidden = false;
@@ -1033,11 +1192,11 @@ window.addEventListener('load', () => {
   if (q.has('demo')) startDemo();
   if (!LINK.api()) { $('nolink').hidden = false; $('btnConnect').disabled = true; }
   else $('btnConnect').onclick = connect;
-  $('btnSave').onclick = () => act(async () => { await client.save(); setUnsaved(false); }, '保存しました');
-  $('btnSaveReboot').onclick = () => act(async () => { await client.save(); setUnsaved(false); await leaveUsb('reboot', () => client.reboot()); }, '保存して再起動しました');
+  $('btnSave').onclick = () => runBulk(async () => { await client.save(); setUnsaved(false); }, '保存しました');
+  $('btnSaveReboot').onclick = () => runBulk(async () => { await client.save(); setUnsaved(false); await leaveUsb('reboot', () => client.reboot()); }, '保存して再起動しました');
   $('btnDefaults').onclick = () => {
     if (!confirm('モード以外の設定を既定値に戻します（未保存）。続けますか？')) return;
-    act(async () => { await client.defaults(); values = await client.getAll(infos.length); setUnsaved(true); build(); }, '既定値に戻しました（未保存）');
+    runBulk(async () => { await client.defaults(); values = await client.getAll(infos.length); setUnsaved(true); build(); }, '既定値に戻しました（未保存）');
   };
   // leaving the page with changes that are not saved: the browser asks first (not in the demo)
   window.addEventListener('beforeunload', (e) => { if (unsaved && client && $('demoBanner').hidden) { e.preventDefault(); e.returnValue = ''; } });
@@ -1045,7 +1204,11 @@ window.addEventListener('load', () => {
   // the guide can be closed and opened again until the board is connected again
   $('bootClose').onclick = () => { $('bootPanel').hidden = true; $('btnBootGuide').hidden = !inUpdate; };
   $('btnBootGuide').onclick = () => { $('bootPanel').hidden = false; $('btnBootGuide').hidden = true; };
-  $('monOn').onchange = (e) => act(() => client.monitor(e.target.checked), e.target.checked ? 'モニター表示中' : 'モニター停止');
+  $('monOn').onchange = async (e) => {
+    const want = e.target.checked;
+    try { await client.monitor(want); status(want ? 'モニター表示中' : 'モニター停止'); }
+    catch (err) { e.target.checked = !want; status(formatError(err), true); }
+  };
   $('btnExport').onclick = exportSettings;
   $('btnCalib').onclick = calibOpen;
   $('btnCalibGo').onclick = calibStart;
@@ -1057,17 +1220,21 @@ window.addEventListener('load', () => {
   // Esc or 閉じる while measuring stops the measurement
   $('calibDlg').addEventListener('close', () => { if (calib) { calibAbort(''); status('自動調整を中止しました'); } });
   $('btnImport').onclick = () => $('importFile').click();
-  $('importFile').onchange = (e) => { if (e.target.files[0]) importSettings(e.target.files[0]); e.target.value = ''; };
+  $('importFile').onchange = (e) => {
+    if (e.target.files[0]) importSettings(e.target.files[0]).catch((err) => status(formatError(err), true));
+    e.target.value = '';
+  };
   $('btnPresetSave').onclick = savePreset;
   // Enter saves, but not the Enter that confirms a Japanese input conversion
   $('presetName').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) savePreset(); };
   if (!presetStore) { $('presetNoStore').hidden = false; $('presetName').disabled = true; $('btnPresetSave').disabled = true; }
-  $('btnPtStart').onclick = () => ptStart().catch((e) => status(e.message, true));
+  $('btnPtStart').onclick = () => ptStart().catch((e) => status(formatError(e), true));
   $('btnPtSave').onclick = ptSave;
   ['ptVbus', 'pt3v3', 'ptBias'].forEach((id) => { $(id).oninput = ptEval; });
   document.querySelectorAll('.ptv').forEach((b) => { b.onchange = ptEval; });
   $('btnClearLog').onclick = clearLog;
   $('status').onclick = () => { $('status').hidden = true; };
+  $('status').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); $('status').hidden = true; } };
   if (LINK.api()) {
     LINK.api().addEventListener('disconnect', (e) => {
       if (e.device !== device) return;
@@ -1087,6 +1254,6 @@ window.addEventListener('load', () => {
       autoConnect(e.device);
     });
     // a board allowed on an earlier visit is already plugged in
-    if (!q.has('demo')) LINK.api().getDevices().then((ds) => { const d = ds.find(LINK.isBoard); if (d) autoConnect(d); });
+    if (!q.has('demo')) LINK.api().getDevices().then((ds) => { const d = ds.find(LINK.isBoard); if (d) autoConnect(d); }).catch(() => {});
   }
 });

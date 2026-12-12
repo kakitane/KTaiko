@@ -7,7 +7,7 @@
 'use strict';
 const { spawn } = require('child_process');
 const path = require('path');
-const { Client, FLAGS, CAP_STATE, PROTO_VERSION, fwOlder } = require(path.join(__dirname, '..', '..', 'web', 'settings', 'proto.js'));
+const { Client, FLAGS, CAP_STATE, PROTO_VERSION, parseCapture, fwOlder } = require(path.join(__dirname, '..', '..', 'web', 'settings', 'proto.js'));
 
 // expected firmware version: argv[3] (run_tests.sh passes the one from firmware/CMakeLists.txt)
 const FW = process.argv[3];
@@ -55,8 +55,8 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
   check(vals.length === 58 && vals.every((v, i) => v === infos[i].def), 'GET all = defaults');
   check(await c.set(21, 250) === 250, 'SET ch_threshold1 = 250');
   let refused = false;
-  try { await c.set(21, 99999); } catch (e) { refused = /out of range/.test(e.message); }
-  check(refused, 'SET out of range -> error');
+  try { await c.set(21, 99999); } catch (e) { refused = /out of range/.test(e.message) && e.status === 2; }
+  check(refused, 'SET out of range -> error with status 2');
   const negOk = await c.set(32, 255);   // Switch button "none"
   check(negOk === 255, 'SET sw button none');
   const vals2 = await c.getAll(info.paramCount);
@@ -103,9 +103,18 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
         (cap.refr[Math.floor(cap.trigIndex / 16) + 3] & 2), 'recording trace: baseline, threshold raised, refractory');
   st = await c.captureCancel();
   check(st.state === CAP_STATE.IDLE, 'CAPTURE cancel');
+  // AbortSignal cancels captureRead immediately without affecting device state
+  const ac = new AbortController();
+  ac.abort();
+  const abCap = await c.captureRead({ size: 600, chunk: 60 }, null, ac.signal);
+  check(abCap === null, 'captureRead returns null immediately when already aborted');
+  // parseCapture rejects malformed headers (zero traceDiv)
+  let badHdr = false;
+  try { const z = new Uint8Array(64); z[0] = 1; z[2] = 16; parseCapture(z); } catch (e) { badHdr = /invalid header/.test(e.message); }
+  check(badHdr, 'parseCapture rejects div=0 header');
   let bad = false;
-  try { await c.request(0x55); } catch (e) { bad = /unknown command/.test(e.message); }
-  check(bad, 'unknown command -> error');
+  try { await c.request(0x55); } catch (e) { bad = /unknown command/.test(e.message) && e.status === 1; }
+  check(bad, 'unknown command -> error with status 1');
   console.log(`${checks} checks, ${fails} failed`);
   console.log('RESULT: ' + (fails ? 'FAIL' : 'PASS'));
   sim.stdin.end();

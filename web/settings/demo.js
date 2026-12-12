@@ -30,7 +30,7 @@
           r[pl] = 0x4B; r[pl + 1] = 0x54; r[pl + 2] = 3;   // protocol 3 (LEVELS with baselines, waveform recorder)
           table.fw.split('.').forEach((v, i) => { r[pl + 3 + i] = Number(v); });
           put16(r, pl + 6, table.schema); put16(r, pl + 8, P.length);
-          r[pl + 10] = 4; r[pl + 11] = 0; r[pl + 12] = 1;
+          r[pl + 10] = 4; r[pl + 11] = 0; r[pl + 12] = 2;   // board rev 0.3
           [0xDE, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01].forEach((v, i) => { r[pl + 13 + i] = v; });
           r[pl + 21] = 0;
           break;
@@ -65,12 +65,12 @@
           const op = req[2];
           if (op === 1) {
             const pre = req[3] | req[4] << 8, chm = req[5], flm = req[6];
-            if (pre > CAP.FRAMES - 256 || chm & ~15 || flm & ~7 || (flm && !chm)) { r[2] = 2; break; }
+            if (pre > CAP.FRAMES - 256 || chm & ~15 || flm & ~15 || (flm && !chm)) { r[2] = 2; break; }
             capArm(pre, chm, flm);
-          } else if (op === 2) { clearTimeout(cap.timer); stopStream(); cap.state = 0; }
+          } else if (op === 2) { clearTimeout(cap.timer); stopStream(); cap.state = 0; cap.t0 = 0; }
           else if (op !== 0) { r[2] = 2; break; }
           r[pl] = cap.state; r[pl + 1] = 0; put16(r, pl + 2, cap.pre);
-          put16(r, pl + 4, Math.min(65535, Math.round((performance.now() - cap.t0) * 1000 / 64)));
+          put16(r, pl + 4, cap.state ? Math.min(65535, Math.round((performance.now() - cap.t0) * 1000 / 64)) : 0);
           put16(r, pl + 6, CAP.SIZE); r[pl + 8] = CAP.CHUNK; put16(r, pl + 9, CAP.FRAMES);
           break;
         }
@@ -95,7 +95,7 @@
     CAP.TRACE = CAP.FRAMES / CAP.DIV;
     CAP.OFF_EV = 64; CAP.OFF_X = CAP.OFF_EV + 32 * 8; CAP.OFF_B = CAP.OFF_X + CAP.FRAMES * 8;
     CAP.OFF_T = CAP.OFF_B + CAP.TRACE * 8; CAP.OFF_R = CAP.OFF_T + CAP.TRACE * 8; CAP.SIZE = CAP.OFF_R + CAP.TRACE;
-    const cap = { state: 0, pre: 0, t0: 0, timer: null, img: null, stream: null };
+    const cap = { state: 0, pre: 0, chmask: 0, flagmask: 0, t0: 0, timer: null, img: null, stream: null };
     function stopStream() { clearInterval(cap.stream); cap.stream = null; }
     function startStream(first, end) {
       const t0 = performance.now();
@@ -114,21 +114,21 @@
     function capArm(pre, chm, flm) {
       clearTimeout(cap.timer);
       stopStream();
-      Object.assign(cap, { state: pre ? 1 : 2, pre, t0: performance.now() });
+      Object.assign(cap, { state: pre ? 1 : 2, pre, chmask: chm, flagmask: flm, t0: performance.now() });
       const chs = [0, 1, 2, 3].filter((c) => chm >> c & 1);
-      // "hit" after a while (immediately for a recording that does not wait); crosstalk-only triggers get a
+      // "hit" after a while (immediately for a recording that does not wait); rejected-only triggers get a
       // hit on the neighbour so that the trigger channel is the rejected one
       const hit = () => {
         cap.state = 3;
         const ch = chs[Math.floor(Math.random() * chs.length)];
-        cap.img = makeRecording(pre, flm ? (flm & 1 ? ch : ch ^ 1) : -1, flm && !(flm & 1) ? ch : -1);
+        cap.img = makeRecording(pre, chm, flm, flm ? (flm & 1 ? ch : ch ^ 1) : -1, flm && !(flm & 1) ? ch : -1);
         cap.timer = setTimeout(() => { cap.state = 4; }, 130);
       };
       cap.timer = setTimeout(() => { cap.state = 2; cap.timer = setTimeout(hit, flm ? 600 + Math.random() * 1500 : 0); }, pre * 0.064);
     }
     // a hit on `hitCh` (-1 = quiet input) ringing at ~400 Hz, its crosstalk into the others, and the threshold /
-    // refractory trace of a simplified detector; trigger = the hit, or `xtCh`'s rejected crosstalk
-    function makeRecording(pre, hitCh, xtCh) {
+    // refractory trace of a simplified detector; trigger = the hit, or `xtCh`'s rejected event
+    function makeRecording(pre, chm, flm, hitCh, xtCh) {
       const b = new Uint8Array(CAP.SIZE), N = CAP.FRAMES, trig = pre + Math.floor(Math.random() * CAP.DIV);
       const thr0 = [0, 1, 2, 3].map((c) => values[20 + c]), gain = [0, 1, 2, 3].map((c) => values[24 + c]);
       const amp = hitCh < 0 ? 0 : 500 + Math.random() * 700, f0 = 360 + Math.random() * 80, tau = 0.008 + Math.random() * 0.008;
@@ -161,15 +161,16 @@
         b[CAP.OFF_R + t] = m;
       }
       // header
+      const rejFlag = (c) => ((flm & 8) && (c < 2) === (hitCh < 2) && values[57] > 0 ? 8 : 2);
       const evs = [];
       if (hitCh >= 0) {
         evs.push({ i: trig, ch: hitCh, f: 1, p: Math.round(hitPeak) });
-        for (let c = 0; c < 4; c++) if (c !== hitCh && first[c] >= 0) evs.push({ i: trig, ch: c, f: 2, p: Math.round(peak[c]) });
+        for (let c = 0; c < 4; c++) if (c !== hitCh && (first[c] >= 0 || c === xtCh)) evs.push({ i: trig, ch: c, f: rejFlag(c), p: Math.round(peak[c]) });
       }
-      const tr = evs.find((e) => (xtCh >= 0 ? e.ch === xtCh && e.f === 2 : e.f === 1)) || evs.find((e) => e.f === 2);
+      const tr = evs.find((e) => (xtCh >= 0 ? e.ch === xtCh && (e.f & flm) : e.f === 1)) || evs.find((e) => e.f & flm);
       b[0] = 1; put16(b, 2, N); put16(b, 4, 64); put16(b, 6, CAP.DIV); put16(b, 8, trig);
       b[10] = tr ? tr.ch : 0xFF; b[11] = tr ? tr.f : 0; put16(b, 12, tr ? tr.p : 0); put16(b, 14, tr ? 384 : 0);
-      b[16] = evs.length; b[17] = 15; b[18] = 7;
+      b[16] = evs.length; b[17] = chm; b[18] = flm;
       for (let c = 0; c < 4; c++) { put16(b, 20 + 2 * c, gain[c]); put16(b, 28 + 2 * c, thr0[c]); b[36 + c] = values[16 + c]; }
       put16(b, 40, pre);
       evs.forEach((e, n) => {
@@ -181,7 +182,7 @@
 
     let nextHit = 0, burst = null, focus = null, focusWeak = false;
     const SENS = [1.0, 0.7, 1.25, 0.85];   // made-up sensor sensitivities, so the demo calibration has work to do
-    const BASE = [1812, 1805, 1820, 1814];  // made-up input DC levels (counts; the bias reads about 1812, see app.js DC_LO)
+    const BASE = [1812, 1805, 1820, 1814];  // made-up input DC levels (counts; the bias reads about 1812, see app.js DC_WINDOW)
     function fakeMonitor() {
       const now = performance.now() - t0;
       const lv = [0, 1, 2, 3].map(() => Math.round(4 + Math.random() * 6));

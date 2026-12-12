@@ -86,7 +86,7 @@ if (r.ok) {
 {
   const q = compute(noise, [[], [], [], []], zones, cur);
   check(q.ok && q.proposal.threshold.every((t) => t >= 30), 'no soft hits: noise rule (>= 30): ' + (q.proposal && q.proposal.threshold));
-  check(q.notes.filter((n) => /ノイズから決めました/.test(n)).length === 4, 'no soft hits: one note per channel');
+  check(q.notes.filter((n) => /ノイズから算出しました/.test(n)).length === 4, 'no soft hits: one note per channel');
   // with the board's default thresholds (175 at gain 100): that default at the new gain, not the noise rule
   const qd = compute(noise, [[], [], [], []], zones, { gain: [100, 100, 100, 100], defThreshold: [175, 175, 175, 175] });
   const want = [0, 1, 2, 3].map((z) => {   // 175 at the new gain, not above 30 % of the weakest normal hit
@@ -96,21 +96,21 @@ if (r.ok) {
   });
   check(qd.ok && want.every(([c, t]) => qd.proposal.threshold[c] === t) && want.some(([c, t]) => t === Math.round(175 * qd.proposal.gain[c] / 100)),
     'no soft hits, board default 175: 175 x new gain (or the 30 % cap) ' + (qd.ok && qd.proposal.threshold + ' / want ' + want.map((w) => w[1])));
-  check(qd.notes.filter((n) => /既定値から決めました/.test(n)).length === 4, 'no soft hits, board default: one note per channel');
+  check(qd.notes.filter((n) => /既定値から算出しました/.test(n)).length === 4, 'no soft hits, board default: one note per channel');
 }
 // a soft hit on another zone is not used for this zone's threshold
 {
   const mixed = [weak[0].concat([weak[1][0]]), weak[1], weak[2], weak[3]];
   const q = compute(noise, mixed, zones, cur);
   check(q.ok && q.proposal.threshold[WIRE[0]] === r.proposal.threshold[WIRE[0]], 'soft hit on another zone ignored');
-  check(q.notes.some((n) => /ほかのセンサーの方が強く/.test(n)), 'soft hit on another zone: note');
+  check(q.notes.some((n) => /ほかのセンサーのほうが強く/.test(n)), 'soft hit on another zone: note');
 }
 // soft hits as strong as the normal ones: capped at 30 % of the weakest normal hit
 {
   const q = compute(noise, zones, zones, cur);
   const cap = [0, 1, 2, 3].map((z) => Math.round(0.3 * Math.min(...zones[z].map((s) => s[WIRE[z]])) * q.proposal.gain[WIRE[z]] / 100));
   check(q.ok && [0, 1, 2, 3].every((z) => q.proposal.threshold[WIRE[z]] <= cap[z] + 1), 'strong soft hits: capped at 30 % of normal');
-  check(q.notes.some((n) => /あまり変わらない/.test(n)), 'strong soft hits: note');
+  check(q.notes.some((n) => /あまり差がありませんでした/.test(n)), 'strong soft hits: note');
 }
 // a normal hit that landed on another zone (or the ringing of the previous zone) is not used
 {
@@ -119,7 +119,7 @@ if (r.ok) {
   check(q.ok && q.proposal.threshold.join() === r.proposal.threshold.join() &&
     XT.every((n) => q.proposal[n] === r.proposal[n]),
     'stray normal hits ignored: ' + (q.proposal && [q.proposal.threshold, ...XT.map((n) => q.proposal[n])].join(' / ')));
-  check(q.notes.some((n) => /普通に叩いた打撃のうち 2 回は/.test(n)), 'stray normal hits: note');
+  check(q.notes.some((n) => /通常の打撃のうち 2 回は/.test(n)), 'stray normal hits: note');
   // the zone's own sensor silent in some samples: no NaN / Infinity anywhere
   const silent = zones[0].map((s, i) => (i < 3 ? s.map((v, c) => (c === WIRE[0] ? 0 : v)) : s));
   const q2 = compute(noise, weak, [silent, zones[1], zones[2], zones[3]], cur);
@@ -174,7 +174,7 @@ if (r.ok) {
   const p = q.ok ? q.proposal : {};
   check(q.ok && p.face_to_rim_l_pct === 90 && Math.abs(p.face_to_rim_r_pct - 55) <= 1,
     'edge hits: left 70 % -> 90 (cap), right 40 % -> 55: ' + p.face_to_rim_l_pct + ' / ' + p.face_to_rim_r_pct);
-  check(q.notes.filter((n) => /上限/.test(n)).length === 1 && q.notes.some((n) => /左面のふち寄り/.test(n)), 'edge cap: one note, for the left: ' + q.notes.join(' / '));
+  check(q.notes.filter((n) => /上限/.test(n)).length === 1 && q.notes.some((n) => /左面のふち寄りを叩いたときに/.test(n)), 'edge cap: one note, for the left: ' + q.notes.join(' / '));
   check(p.rim_to_face_l_pct === r.proposal.rim_to_face_l_pct && p.xtalk_l2r_pct === r.proposal.xtalk_l2r_pct, 'edge hits change only face->rim');
   // a hit on the other side is not used
   const other = edgeHit(0, 3.0, { [WIRE[2]]: 4000 });      // right face loudest: the right side was hit
@@ -211,7 +211,7 @@ if (r.ok) {
   check(half.ok && half.measured.own[0] === zones[0][order[3]][c0] && !half.notes.some((n) => /飽和/.test(n)),
     'strongest 4 of 8 clipped: median = the strongest unclipped, no note ' + (half.ok ? half.measured.own[0] : half.errors.join(' / ')));
   const most = compute(noise, weak, [mark(order.slice(3), 1), zones[1], zones[2], zones[3]], cur);
-  check(most.ok && most.measured.own[0] === zones[0][order[3]][c0] && most.notes.filter((n) => /^左ふち: .*飽和した値/.test(n)).length === 1,
+  check(most.ok && most.measured.own[0] === zones[0][order[3]][c0] && most.notes.filter((n) => /^左ふち: .*飽和時の値/.test(n)).length === 1,
     'strongest 5 of 8 clipped: median = the weakest clipped hit, one note: ' + (most.ok ? most.measured.own[0] : most.errors.join(' / ')));
   check(!r.notes.some((n) => /飽和/.test(n)) && !r.errors.length, 'no clipping: no note');
 }
@@ -249,7 +249,7 @@ const allFinite = (q) => q.ok && [...q.proposal.gain, ...q.proposal.threshold, .
   check(q.ok && q.proposal.role.join() === '3,2,1,0' && allFinite(q), 'right rim all clipped: ok, roles ' + (q.ok ? q.proposal.role : q.errors.join(' / ')));
   check(q.ok && q.measured.own[3] >= 1823 && q.measured.own[3] <= 2283 && q.proposal.gain[c] < r.proposal.gain[c],
     `right rim all clipped: own level = a clipped one (${q.ok && Math.round(q.measured.own[3])}), gain lower than with soft hits (${q.ok && q.proposal.gain[c]} < ${r.proposal.gain[c]})`);
-  check(q.ok && q.notes.filter((n) => /飽和した値/.test(n)).length === 1 && q.notes.some((n) => /^右ふち: /.test(n)), 'right rim all clipped: one note naming it');
+  check(q.ok && q.notes.filter((n) => /飽和時の値/.test(n)).length === 1 && q.notes.some((n) => /^右ふち: /.test(n)), 'right rim all clipped: one note naming it');
 }
 {
   // (b) every zone hit hard enough to clip its own sensor every time (and, hitting the left rim, often the left face too)
@@ -262,7 +262,7 @@ const allFinite = (q) => q.ok && [...q.proposal.gain, ...q.proposal.threshold, .
     const ch = WIRE[z];
     return Math.abs(q.proposal.threshold[ch] - Math.round(0.5 * Math.min(...weak[z].map((s) => s[ch])) * q.proposal.gain[ch] / 100)) <= 1;
   }), 'all zones clipped: thresholds still half the softest soft hit ' + (q.ok && q.proposal.threshold));
-  check(q.ok && q.notes.filter((n) => /飽和した値/.test(n)).length === 1 && q.notes.some((n) => /^左ふち・左面・右面・右ふち: /.test(n)),
+  check(q.ok && q.notes.filter((n) => /飽和時の値/.test(n)).length === 1 && q.notes.some((n) => /^左ふち・左面・右面・右ふち: /.test(n)),
     'all zones clipped: one note naming them: ' + (q.ok && q.notes.join(' / ')));
 }
 {
@@ -278,7 +278,7 @@ const allFinite = (q) => q.ok && [...q.proposal.gain, ...q.proposal.threshold, .
     zs[fz] = fh;
     const q = compute(noise, weak, zs, cur);
     check(q.ok && q.proposal.role.join() === '3,2,1,0' && allFinite(q), `zone ${fz}, two sensors clipped: roles ` + (q.ok ? q.proposal.role : q.errors.join(' / ')));
-    check(q.ok && !q.notes.some((n) => /ほかのセンサー|打撃ごとに違い/.test(n)), `zone ${fz}, two sensors clipped: every hit used: ` + (q.ok && q.notes.join(' / ')));
+    check(q.ok && !q.notes.some((n) => /ほかのセンサー|ばらつきました/.test(n)), `zone ${fz}, two sensors clipped: every hit used: ` + (q.ok && q.notes.join(' / ')));
   });
 }
 // face <-> rim time lock on the board (firmware 1.2.0): the lock keeps a face hit's rim out (and the other way round),
@@ -309,11 +309,31 @@ const allFinite = (q) => q.ok && [...q.proposal.gain, ...q.proposal.threshold, .
   const quiet = compute(noise, weak, zones, cur, [[], []], true, true);   // 30 % leak: 43 without the lock
   check(quiet.ok && same.every((n) => quiet.proposal[n] === 30), 'lock on, 30 % leak -> 30: ' + (quiet.ok && same.map((n) => quiet.proposal[n]).join(' / ')));
 }
-// error cases
+// error cases & threshold note edge cases
 const bad = compute(noise, weak, [zones[0], zones[0], zones[2], zones[3]], cur);
 check(!bad.ok && /同じセンサー/.test(bad.errors[0]), 'two zones on one sensor -> error');
 const few = compute(noise, weak, [zones[0].slice(0, 2), zones[1], zones[2], zones[3]], cur);
 check(!few.ok, 'too few hits -> error');
+const zeroGain = compute(noise, weak, zones, { gain: [0, 100, 100, 100] });
+check(!zeroGain.ok, 'zero current gain -> error instead of Infinity');
+{
+  // High noise raising threshold above 30% of weakest normal must NOT emit the contradictory "soft ~= normal" note
+  const hit4 = (z, v) => { const s = [5, 5, 5, 5]; s[z] = v; s.sat = 0; return s; };
+  const n4 = [100, 10, 10, 10];
+  const wk4 = [[hit4(0, 180), hit4(0, 190)], [hit4(1, 180), hit4(1, 190)], [hit4(2, 180), hit4(2, 190)], [hit4(3, 180), hit4(3, 190)]];
+  const nm4 = [0, 1, 2, 3].map((z) => [hit4(z, 500), hit4(z, 520), hit4(z, 540), hit4(z, 510)]);
+  const q = compute(n4, wk4, nm4, cur);
+  check(q.ok && q.proposal.threshold[0] === 200 &&
+    q.notes.some((m) => /^CH0: 弱い打撃/.test(m)) &&
+    !q.notes.some((m) => /^CH0: .*あまり差がありませんでした/.test(m)),
+    'noise-raised threshold does not add contradictory soft~=normal note: ' + (q.ok && q.notes.join(' / ')));
+  check(q.ok && Array.isArray(q.measured.noiseNew) && q.measured.noiseNew[0] === 100, 'measured.noiseNew reported at new gain');
+  // Clamped > 4000 threshold: note text matches clamped 4000
+  const hugeNoise = compute([3000, 10, 10, 10], wk4, nm4, cur);
+  check(hugeNoise.ok && hugeNoise.proposal.threshold[0] === 4000 &&
+    hugeNoise.notes.some((m) => /^CH0: .*しきい値を 4000 に設定しました/.test(m)),
+    'threshold note reflects clamped 4000: ' + (hugeNoise.ok && hugeNoise.notes.join(' / ')));
+}
 console.log(`calibration: ${checks} checks, ${fails} failed`);
 console.log('RESULT: ' + (fails ? 'FAIL' : 'PASS'));
 process.exit(fails ? 1 : 0);

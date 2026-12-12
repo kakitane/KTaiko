@@ -9,12 +9,12 @@ SPDX-License-Identifier: Apache-2.0
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>KTaiko | 太鼓コントローラの USB 変換基板</title>
-<meta name="description" content="家庭用の太鼓コントローラ（ピエゾセンサー 4&nbsp;個）を、PC ではキーボード、Nintendo Switch ではゲームパッドとして使えるようにする USB 変換基板。HIDtaiko の太鼓をそのまま使えます。">
+<title>KTaiko | 太鼓コントローラーの USB 変換基板</title>
+<meta name="description" content="家庭用の太鼓コントローラー（ピエゾセンサー 4&nbsp;個）を、PC ではキーボード、Nintendo Switch ではゲームパッドとして使えるようにする USB 変換基板。HIDtaiko の太鼓をそのまま使えます。">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:title" content="KTaiko">
-<meta property="og:description" content="家庭用の太鼓コントローラを、PC ではキーボード、Switch ではゲームパッドとして使えるようにする USB 変換基板">
+<meta property="og:description" content="家庭用の太鼓コントローラーを、PC ではキーボード、Switch ではゲームパッドとして使えるようにする USB 変換基板">
 <meta property="og:url" content="https://kakitane.github.io/KTaiko/">
 <meta property="og:image" content="https://kakitane.github.io/KTaiko/img/ktaiko_render_iso.png">
 <link rel="alternate" hreflang="ja" href="https://kakitane.github.io/KTaiko/">
@@ -45,21 +45,21 @@ SPDX-License-Identifier: Apache-2.0
 <main>
 <section class="hero">
   <h1>KTaiko</h1>
-  <p class="tagline">家庭用の太鼓コントローラを、<wbr>PC と Switch で。</p>
+  <p class="tagline">家庭用の太鼓コントローラーを、<wbr>PC と Switch で。</p>
   <p class="lead wrap">ピエゾセンサー 4&nbsp;個の太鼓を、PC ではキーボード、Nintendo Switch ではゲームパッドとして使えるようにする USB 変換基板です。</p>
   <p class="ctas">
     <a class="pill" href="#build">作り方を見る</a>
     <a class="more" href="settings/?demo">設定ページをデモで開く</a>
   </p>
   <figure>
-    <img src="img/board_hero.webp" width="1800" height="1505" alt="KTaiko の基板。中央に RP2354A、上の辺に USB-C、手前の辺にセンサーのコネクタ">
+    <img src="img/board_hero.webp" width="1800" height="1505" alt="KTaiko の基板。中央に RP2354A、奥（上端）に USB-C、手前（下端）にセンサーコネクタ">
   </figure>
 </section>
 
 <section class="band center" aria-labelledby="drumTitle">
   <div class="wrap">
     <h2 class="headline" id="drumTitle">叩いた部位が、そのままキーに。</h2>
-    <p class="sub">PC ではキーボード、Switch ではコントローラとして使えます。キーとボタンの割り当ては設定ページで変えられます。</p>
+    <p class="sub">PC ではキーボード、Switch ではコントローラーとして使えます。キーとボタンの割り当ては設定ページで変えられます。</p>
     <figure class="drum">
       <svg viewBox="0 0 320 352" role="img" aria-labelledby="drumSvgTitle">
         <title id="drumSvgTitle">太鼓の 4 つの部位と、PC モードの既定のキー: 左ふち D、左面 F、右面 J、右ふち K</title>
@@ -89,12 +89,12 @@ SPDX-License-Identifier: Apache-2.0
       <div class="tile">
         <div class="art" aria-hidden="true"><div class="leds"><span class="led pc"><i></i>PC</span><span class="led sw"><i></i>Switch</span></div></div>
         <h3>PC と Switch の両方に対応</h3>
-        <p>MODE ボタンで切り替え、選んだモードは電源を切っても残ります。PC ではキーボード（黄色の LED）、Switch ではコントローラ（赤の LED）になります。</p>
+        <p>MODE ボタンで切り替え、選んだモードは電源を切っても保持されます。PC ではキーボード（黄色の LED）、Switch ではコントローラー（赤の LED）になります。</p>
       </div>
       <div class="tile">
         <div class="art" aria-hidden="true"><div class="bars"><i></i><i></i><i></i><i></i></div></div>
         <h3>ブラウザで設定</h3>
-        <p>Chrome / Edge の設定ページで、感度・しきい値・キーなどを変えられます。叩くだけで設定が済む自動調整もあります。</p>
+        <p>Chrome / Edge の設定ページで、感度・しきい値・キーなどを変えられます。叩くだけで設定できる自動調整機能もあります。</p>
       </div>
       <div class="tile">
         <div class="art" aria-hidden="true"><span class="big-word">.uf2</span></div>
@@ -112,13 +112,13 @@ SPDX-License-Identifier: Apache-2.0
 
 <section class="band" aria-labelledby="boardTitle">
   <div class="wrap">
-    <h2 class="headline" id="boardTitle">部品の実装まで、注文できる。</h2>
-    <p class="sub">基板は JLCPCB で部品の実装まで注文できます。ケースは 3D プリンタで印刷します。</p>
+    <h2 class="headline" id="boardTitle">部品の実装まで、まとめて注文。</h2>
+    <p class="sub">基板は JLCPCB に部品実装までまとめて注文できます。ケースは 3D プリンターで印刷します。</p>
     <div class="specs">
-      <img src="img/board_top.webp" width="1000" height="1172" loading="lazy" alt="KTaiko の基板を上から見たところ">
+      <img src="img/board_top.webp" width="1000" height="1172" loading="lazy" alt="真上から見た KTaiko の基板">
       <dl>
         <div><dt>大きさ</dt><dd>41.5 × 48 <small>mm</small></dd></div>
-        <div><dt>センサー</dt><dd>4 <small>個</small></dd></div>
+        <div><dt>センサー入力</dt><dd>4 <small>ch</small></dd></div>
         <div><dt>マイコン</dt><dd>RP2354A</dd></div>
         <div class="long"><dt>保護回路</dt><dd>ショットキーバリアダイオード</dd></div>
         <div class="long"><dt>ノイズ除去</dt><dd>ローパスフィルター</dd></div>
@@ -132,8 +132,8 @@ SPDX-License-Identifier: Apache-2.0
     <h2 class="headline" id="partsTitle">必要なもの</h2>
     <div class="cards">
       <div class="card"><h3>基板</h3><p>JLCPCB に、基板の製造と部品の実装をまとめて注文します。</p></div>
-      <div class="card"><h3>ケース</h3><p>3D プリンタで印刷します（PLA か PETG、サポート不要）。M3×14 なべネジが 4 本要ります。太鼓本体に固定する場合はケースの固定具も印刷し、径 3 mm の木ねじを 4 本使います。</p></div>
-      <div class="card"><h3>センサー</h3><p>圧電素子 AT3040 を 4 個、片側が 2.54 mm ピッチのメス端子のケーブル 4 本、2×4 ピンのメスのハウジング、熱収縮チューブ。</p></div>
+      <div class="card"><h3>ケース</h3><p>3D プリンターで印刷します（PLA か PETG、サポート不要）。M3×14 なべねじが 4 本必要です。太鼓本体に固定する場合はケースの固定具も印刷し、直径 3 mm の木ねじを 4 本使います。</p></div>
+      <div class="card"><h3>センサー</h3><p>圧電素子 AT3040 を 4 個、片側が 2.54 mm ピッチのメス端子になったケーブル 4 本、2×4 ピンのメスハウジング、熱収縮チューブ。</p></div>
       <div class="card"><h3>太鼓本体</h3><p><a href="https://github.com/kasasiki3/HIDtaiko/blob/master/drumhead/readme_drumhead.md">HIDtaiko</a> を推奨しています。太鼓フォースも使用可能です。</p></div>
       <div class="card"><h3>調整</h3><p>PC と、Chrome か Edge。</p></div>
       <div class="card"><h3>工具</h3><p>はんだごて、ニッパー、ライターかヒートガン（熱収縮チューブ用）、ドライバー。</p></div>
@@ -144,18 +144,18 @@ SPDX-License-Identifier: Apache-2.0
 <section class="band" id="build" aria-labelledby="buildTitle">
   <div class="wrap">
     <h2 class="headline" id="buildTitle">作り方</h2>
-    <p class="sub">部品を集めてから、太鼓を叩けるようになるまでの 6 段階です。完成した基板を購入した場合は、1〜3 は不要です（ファームウェアは書き込み済みです）。</p>
+    <p class="sub">部品を集めてから、太鼓を叩けるようになるまでの 6 ステップです。完成した基板を購入した場合は、1〜3 は不要です（ファームウェアは書き込み済みです）。</p>
     <div class="build">
       <ol class="steps">
         <li><b>基板を注文する</b><span class="meta">届くまで 1〜2 週間</span></li>
         <li><b>ファームウェアを書き込む</b><span class="meta">5 分。PC、USB-C ケーブル</span></li>
-        <li><b>ケースを印刷して組み立てる</b><span class="meta">印刷 1〜2 時間。3D プリンタ、ドライバー</span></li>
+        <li><b>ケースを印刷して組み立てる</b><span class="meta">印刷 1〜2 時間。3D プリンター、ドライバー</span></li>
         <li><b>センサーを作る</b><span class="meta">30 分。はんだごて、ライター</span></li>
         <li><b>太鼓本体を用意する</b><span class="meta">自作する場合は HIDtaiko のガイドを参照</span></li>
         <li><b>つないで調整する</b><span class="meta">15 分。Chrome か Edge の設定ページで自動調整</span></li>
       </ol>
       <figure>
-        <img src="img/case.webp" width="1200" height="988" loading="lazy" alt="KTaiko のケース。ベースに基板を入れ、フタを 4 本のネジで留める">
+        <img src="img/case.webp" width="1200" height="988" loading="lazy" alt="KTaiko のケース。ベースに基板を入れ、フタを 4 本のねじで留める">
         <figcaption>ケース（ベースとフタ）</figcaption>
       </figure>
     </div>
@@ -165,7 +165,7 @@ SPDX-License-Identifier: Apache-2.0
 <section class="band grey" id="hidtaiko" aria-labelledby="hidtaikoTitle">
   <div class="wrap">
     <div class="note-tile">
-      <h2 class="headline" id="hidtaikoTitle">HIDtaiko で作った人へ</h2>
+      <h2 class="headline" id="hidtaikoTitle">すでに HIDtaiko をお使いの方へ</h2>
       <ul>
         <li>センサーのコネクタは HIDtaiko と同じ 2×4 ピン・同じ並びなので、太鼓とセンサーはそのまま使えます。</li>
       </ul>
@@ -185,8 +185,8 @@ SPDX-License-Identifier: Apache-2.0
     <p class="repo">回路図・基板・ケースの元データとソースコードは、すべて <a href="https://github.com/kakitane/KTaiko">GitHub のリポジトリ</a> にあります。</p>
 
     <div class="docs" id="docs">
-      <div><h3>作る人</h3><ul><li><a href="https://github.com/kakitane/KTaiko/blob/master/case/README.md">ケース</a></li><li><a href="https://github.com/kakitane/KTaiko/blob/master/drum/README.md">センサーの固定具</a></li></ul></div>
-      <div><h3>開発者</h3><ul><li><a href="https://github.com/kakitane/KTaiko/blob/master/firmware/BUILD.md">ファームウェアのビルド</a></li><li><a href="https://github.com/kakitane/KTaiko/blob/master/hardware/README.md">基板の生成</a></li></ul></div>
+      <div><h3>組み立てる方へ</h3><ul><li><a href="https://github.com/kakitane/KTaiko/blob/master/case/README.md">ケース</a></li><li><a href="https://github.com/kakitane/KTaiko/blob/master/drum/README.md">センサーの固定具</a></li></ul></div>
+      <div><h3>開発者向け</h3><ul><li><a href="https://github.com/kakitane/KTaiko/blob/master/firmware/BUILD.md">ファームウェアのビルド</a></li><li><a href="https://github.com/kakitane/KTaiko/blob/master/hardware/README.md">基板の生成</a></li></ul></div>
     </div>
   </div>
 </section>
@@ -194,7 +194,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <footer>
   <div class="wrap">
-    <p>KTaiko のライセンスは Apache-2.0 です。元にしたもののライセンスを引き継ぐ部分は <a href="https://github.com/kakitane/KTaiko#ライセンス">README のライセンス</a> を見てください。</p>
+    <p>KTaiko のライセンスは Apache-2.0 です。ベースにした設計・ライブラリのライセンスが適用される部分は <a href="https://github.com/kakitane/KTaiko#ライセンス">README のライセンス</a> を見てください。</p>
     <p>本プロジェクトは <a href="https://github.com/kasasiki3/HIDtaiko">HIDtaiko</a> から大きな着想を得ています。開発者である <a href="https://github.com/kasasiki3">kasasiki3</a> 氏に心より感謝申し上げます。</p>
   </div>
 </footer>

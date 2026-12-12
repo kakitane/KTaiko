@@ -52,8 +52,13 @@
       if (w && d[0] === (w.cmd | 0x80) && d[1] === w.seq) {
         this.waiting = null;
         clearTimeout(w.timer);
-        if (d[2] !== 0) w.reject(new Error(`command 0x${w.cmd.toString(16)}: ${STATUS[d[2]] || 'status ' + d[2]}`));
-        else w.resolve(d);
+        if (d[2] !== 0) {
+          const err = new Error(`command 0x${w.cmd.toString(16)}: ${STATUS[d[2]] || 'status ' + d[2]}`);
+          err.status = d[2];
+          w.reject(err);
+        } else {
+          w.resolve(d);
+        }
       }
     }
     // commands are strictly one at a time (the device holds a single response buffer)
@@ -113,29 +118,47 @@
     // The whole recording image. One CAPTURE_READ makes the board send every chunk as a CAPTURE_DATA report
     // (back to back; one per ms over WebHID); chunks that did not arrive are asked for again (up to 3 times).
     // onProgress(done, total) after each chunk; returning false stops the read (the result is then null).
-    async captureRead(st, onProgress) {
+    // An optional AbortSignal stops the wait immediately without sending an extra CAPTURE_READ(0, 0).
+    async captureRead(st, onProgress, signal) {
+      const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
       const n = Math.ceil(st.size / st.chunk), img = new Uint8Array(st.size), got = new Uint8Array(n);
-      let have = 0, last = 0, stopped = false, wake = null;
+      let have = 0, last = 0, stopped = !!(signal && signal.aborted), aborted = stopped, wake = null;
+      const wakeNow = () => { const fn = wake; wake = null; if (fn) fn(); };
+      const onAbort = () => { stopped = true; aborted = true; wakeNow(); };
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
       const sink = this._capSink = (d) => {
+        if (stopped) return;
         const i = u16(d, 2);
         if (i >= n || got[i]) return;
         got[i] = 1; have++;
         img.set(d.subarray(4, 4 + Math.min(st.chunk, st.size - i * st.chunk)), i * st.chunk);
-        last = Date.now();
+        last = now();
         if (onProgress && onProgress(have, n) === false) stopped = true;
-        if (wake && (have === n || stopped)) wake();
+        if (have === n || stopped) wakeNow();
       };
       const read = (first, count) => this.request(CMD.CAPTURE_READ, [first & 255, first >> 8, count & 255, count >> 8]);
       try {
         for (let attempt = 0; attempt <= 3 && have < n && !stopped; attempt++) {
           const a = got.indexOf(0), b = got.lastIndexOf(0) + 1;   // from the first to the last missing chunk
           await read(a, b - a);
-          last = Date.now();
+          if (stopped) break;
+          last = now();
           // until everything is in, or nothing new came for 300 ms
-          while (have < n && !stopped && Date.now() - last < 300) await new Promise((r) => { wake = r; setTimeout(r, 50); });
+          while (have < n && !stopped && now() - last < 300) {
+            await new Promise((r) => {
+              const t = setTimeout(() => { wake = null; r(); }, 50);
+              wake = () => { clearTimeout(t); r(); };
+            });
+          }
         }
-        if (stopped) { await read(0, 0); return null; }
-      } finally { if (this._capSink === sink) this._capSink = null; }   // a newer read keeps its own
+        if (stopped) {
+          if (!aborted) await read(0, 0);
+          return null;
+        }
+      } finally {
+        if (signal) signal.removeEventListener('abort', onAbort);
+        if (this._capSink === sink) this._capSink = null;   // a newer read keeps its own
+      }
       if (have < n) throw new Error(`recording: ${n - have} of ${n} chunks did not arrive`);
       return parseCapture(img);
     }
@@ -152,9 +175,12 @@
   //   base[c][t], thr[c][t], refr[t]: every traceDiv frames (baseline in counts, threshold in env units,
   //   refractory bits); events[].index = frame of the first threshold crossing
   function parseCapture(b) {
-    const frames = u16(b, 2), div = u16(b, 6), nT = frames / div;
+    if (!b || b.length < 64 || b[0] !== 1) throw new Error('recording: unknown format');
+    const frames = u16(b, 2), div = u16(b, 6);
+    if (!frames || !div || frames % div !== 0) throw new Error('recording: invalid header');
+    const nT = frames / div;
     const OFF_EV = 64, OFF_X = OFF_EV + 32 * 8, OFF_B = OFF_X + frames * 8, OFF_T = OFF_B + nT * 8, OFF_R = OFF_T + nT * 8;
-    if (b[0] !== 1 || b.length < OFF_R + nT) throw new Error('recording: unknown format');
+    if (b.length < OFF_R + nT || b[16] > 32) throw new Error('recording: unknown format');
     const ch4 = (f) => [0, 1, 2, 3].map(f);
     const cap = {
       format: b[0], broken: !!(b[1] & 1), frames, frameUs: u16(b, 4), traceDiv: div, trigIndex: u16(b, 8),

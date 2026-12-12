@@ -45,19 +45,23 @@
 
   const remove = (list, name) => list.filter((p) => p.name !== name);
 
-  // every setting but the mode, by name (the same shape as the settings file)
+  const isReserved = (p) => (p.min === 0 && p.max === 0) || /^reserved\d+$/.test(p.name);
+
+  // every setting but the mode and reserved placeholders, by name (the same shape as the settings file)
   function paramsFrom(infos, values) {
     const params = {};
-    infos.forEach((p) => { if (p.name !== 'mode') params[p.name] = values[p.id]; });
+    infos.forEach((p) => { if (p.name !== 'mode' && !isReserved(p)) params[p.name] = values[p.id]; });
     return params;
   }
 
-  // the board's values are the preset's: compared are the settings both have (not the mode), at least one
+  // the board's values are the preset's: compared are the settings both have (not the mode, after version mapping), at least one
   function matches(preset, infos, values) {
+    const byName = new Set(infos.map((p) => p.name));
+    const adapted = adaptNames(preset.params, (name) => byName.has(name)).params;
     let n = 0;
     for (const p of infos) {
-      if (p.name === 'mode' || !Object.hasOwn(preset.params, p.name)) continue;
-      if (preset.params[p.name] !== values[p.id]) return false;
+      if (p.name === 'mode' || isReserved(p) || !Object.hasOwn(adapted, p.name)) continue;
+      if (adapted[p.name] !== values[p.id]) return false;
       n++;
     }
     return n > 0;
@@ -69,7 +73,7 @@
   // Returns {params, mapped}: mapped = the names that were translated.
   const PAIRS = [['face_to_rim_pct', 'face_to_rim_l_pct', 'face_to_rim_r_pct'], ['rim_to_face_pct', 'rim_to_face_l_pct', 'rim_to_face_r_pct']];
   function adaptNames(params, has) {
-    const out = {}, mapped = [], later = [];
+    const out = Object.create(null), mapped = [], later = [];
     for (const [name, v] of Object.entries(params)) {
       const pair = PAIRS.find((p) => p.includes(name));
       if (!pair || has(name)) out[name] = v;

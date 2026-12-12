@@ -8,9 +8,9 @@
 // band, and the detector's events. Plain canvas, no library.
 (function (root) {
   'use strict';
-  const FLAG = { ACCEPTED: 1, REJ_XTALK: 2 };
-  const RESULT = (f) => (f & FLAG.ACCEPTED ? 'accepted' : 'crosstalk');
-  const RESULT_JA = { accepted: '受付', crosstalk: 'クロストークとして除外' };
+  const FLAG = (root.KTaikoProto && root.KTaikoProto.FLAGS) || { ACCEPTED: 1, REJ_XTALK: 2, REJ_LOCK: 8 };
+  const RESULT = (f) => (f & FLAG.ACCEPTED ? 'accepted' : f & FLAG.REJ_LOCK ? 'lock' : 'crosstalk');
+  const RESULT_JA = { accepted: '受付', crosstalk: 'クロストークとして除外', lock: '面⇔ふち排他期間で除外' };
   const SAT_LO = 8, SAT_HI = 4087;   // firmware/src/detector.h DET_SAT_*
 
   const devAt = (cap, c, j) => cap.x[c][j] - cap.base[c][(j / cap.traceDiv) | 0];
@@ -51,18 +51,25 @@
   function create(canvas, tip, opts) {
     const ctx = canvas.getContext('2d');
     const visible = [true, true, true, true];
-    let cap = null, range = 'all', fit = false, cursor = null, dirty = true, w = 0, h = 0;
+    let cap = null, range = 'all', fit = false, cursor = null, raf = 0, w = 0, h = 0, lastDpr = 0, theme = null;
 
     const css = (name) => getComputedStyle(canvas).getPropertyValue(name).trim();
+    const getTheme = () => theme || (theme = {
+      ink: { muted: css('--muted'), line: css('--line'), fg: css('--fg'), card: css('--card'), bad: css('--bad') },
+      col: [0, 1, 2, 3].map((c) => css('--ch' + c)),
+    });
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); });
+    }
     function resize() {
       const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-      w = r.width; h = r.height;
+      w = r.width; h = r.height; lastDpr = dpr;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      dirty = true;
+      schedule();
     }
     new ResizeObserver(resize).observe(canvas);
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { dirty = true; });   // colours are read when drawing
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { theme = null; schedule(); });
 
     const M = { l: 46, r: 12, t: 6, b: 24 }, GAP = 10;
     function view() {
@@ -83,16 +90,20 @@
     }
 
     function draw() {
-      dirty = false;
+      if ((window.devicePixelRatio || 1) !== lastDpr) {
+        const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        w = r.width; h = r.height; lastDpr = dpr;
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
       if (!w || !h) return;
       ctx.clearRect(0, 0, w, h);
       ctx.font = '11px system-ui, sans-serif';
-      const ink = { muted: css('--muted'), line: css('--line'), fg: css('--fg'), card: css('--card'), bad: css('--bad') };
-      const col = [0, 1, 2, 3].map((c) => css('--ch' + c));
+      const { ink, col } = getTheme();
       const pw = w - M.l - M.r;
       if (!cap) {
         ctx.fillStyle = ink.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('「記録を待つ」を押してから叩くと、その打撃の波形が表示されます', M.l + pw / 2, h / 2);
+        ctx.fillText('「記録待機」を押してから叩くと、その打撃の波形が表示されます', M.l + pw / 2, h / 2);
         return;
       }
       const [i0, i1] = view();
@@ -126,12 +137,16 @@
         ctx.moveTo(M.l, Math.round(mid) + 0.5); ctx.lineTo(M.l + pw, Math.round(mid) + 0.5); ctx.stroke(); ctx.globalAlpha = 1;
         // threshold: ± dashed, stepping with the trace
         ctx.setLineDash([4, 3]); ctx.strokeStyle = col[c]; ctx.lineWidth = 1;
+        const thrStep = Math.max(1, Math.min(cap.traceDiv, Math.floor((i1 - i0) / pw) || 1));
         for (const sgn of [1, -1]) {
           ctx.beginPath();
-          for (let j = i0; j <= i1; j += Math.max(1, Math.min(cap.traceDiv, Math.floor((i1 - i0) / pw) || 1))) {
+          let lastJ = i0;
+          for (let j = i0; j <= i1; j += thrStep) {
             const yy = Y(sgn * thrAt(cap, c, j));
             if (j === i0) ctx.moveTo(X(j), yy); else ctx.lineTo(X(j), yy);
+            lastJ = j;
           }
+          if (lastJ < i1) ctx.lineTo(X(i1), Y(sgn * thrAt(cap, c, i1)));
           ctx.stroke();
         }
         ctx.setLineDash([]);
@@ -229,16 +244,13 @@
       tip.style.top = M.t + 'px';
     }
 
-    function frame() { if (dirty) draw(); requestAnimationFrame(frame); }
-    requestAnimationFrame(frame);
-
-    const hide = () => { cursor = null; tip.hidden = true; dirty = true; };
+    const hide = () => { cursor = null; tip.hidden = true; schedule(); };
     canvas.addEventListener('pointermove', (e) => {
       if (!cap) return;
       const r = canvas.getBoundingClientRect(), [i0, i1] = view();
       const f = Math.min(1, Math.max(0, (e.clientX - r.left - M.l) / (w - M.l - M.r)));
       cursor = Math.round(i0 + f * (i1 - i0));
-      dirty = true;
+      schedule();
     });
     canvas.addEventListener('pointerleave', hide);
     canvas.addEventListener('blur', hide);
@@ -250,15 +262,15 @@
       const [i0, i1] = view();
       const j = (cursor == null ? cap.trigIndex : cursor) + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? cap.traceDiv : 1);
       cursor = Math.min(i1, Math.max(i0, j));
-      dirty = true;
+      schedule();
     });
 
     return {
-      show(c) { cap = c; cursor = null; tip.hidden = true; dirty = true; },
-      setVisible(c, on) { visible[c] = on; dirty = true; },
-      setRange(r) { range = r; cursor = null; tip.hidden = true; dirty = true; },
-      setFit(on) { fit = on; dirty = true; },
-      redraw() { dirty = true; },
+      show(c) { cap = c; cursor = null; tip.hidden = true; schedule(); },
+      setVisible(c, on) { visible[c] = on; schedule(); },
+      setRange(r) { range = r; cursor = null; tip.hidden = true; schedule(); },
+      setFit(on) { fit = on; schedule(); },
+      redraw() { schedule(); },
       get capture() { return cap; },
       // one row per frame (time from the trigger, input, baseline, threshold in counts, refractory bits) and per event
       csv() {

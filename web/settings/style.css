@@ -105,11 +105,10 @@ section > .note { margin: 0 0 12px; }
 .unit { color: var(--muted); font-size: 12.5px; }
 #detParams h3 { margin: 18px 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
 #detParams h3:first-child { margin-top: 2px; }
-#keyDup { grid-column: 1 / -1; margin: 0; }
 /* PC keys: the four zones side by side in drum order (one column on phones), the press time below */
 .key-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 4px 0 14px; }
 .key-row .key { display: grid; gap: 6px; align-content: start; }
-.key-row .key label { font-weight: 500; }
+.key-row .key .key-label { font-weight: 500; }
 .key-row .key button { width: 100%; min-height: 40px; font-size: 16px; font-weight: 700; }
 #keyParams > #keyDup { margin: 0 0 10px; }
 #keyParams > .param { max-width: 560px; }
@@ -131,7 +130,7 @@ td.chg { color: var(--accent); font-weight: 700; }
 .meter .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: var(--accent); }
 .meter .thr { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--fg); }
 .meter .peak { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ok); }
-.meter .sat { display: none; position: absolute; right: 6px; top: 0; font-size: 10px; line-height: 12px; font-weight: 700; color: var(--bad); }
+.meter .sat { display: none; position: absolute; right: 2px; top: 0; padding: 0 4px; border-radius: 4px; font-size: 10px; line-height: 12px; font-weight: 700; background: var(--bad); color: var(--bg); }
 .meter.clipped { box-shadow: inset 0 0 0 1.5px var(--bad); }
 .meter.clipped .sat { display: block; }
 .dc { display: block; margin-top: 2px; font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; }
@@ -146,9 +145,9 @@ td.chg { color: var(--accent); font-weight: 700; }
 #chart { display: block; width: 100%; height: 240px; }
 #wave { display: block; width: 100%; height: 420px; }
 @media (max-width: 600px) { #wave { height: 360px; } }
-.chart-tip { position: absolute; pointer-events: none; z-index: 5; padding: 7px 11px; font-size: 12px; line-height: 1.5; border-radius: 10px;
+.chart-tip { position: absolute; pointer-events: none; z-index: 5; max-width: calc(100% - 8px); padding: 7px 11px; font-size: 12px; line-height: 1.5; border-radius: 10px;
   background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18); font-variant-numeric: tabular-nums; white-space: normal; }
 .chart-tip .tip-head { color: var(--muted); }
 .chart-tip .tip-key { margin-right: 6px; }
 .wave-status { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -171,7 +170,6 @@ button.primary.unsaved { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--acce
 .preset-new input { flex: 1 1 10em; min-width: 0; }
 
 /* monitor */
-#meters { margin: 8px 0; }
 .mon-row { margin: 8px 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 #hitLog { max-height: 260px; overflow: auto; margin: 0; padding: 6px 0 0 2.6em; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.6; font-variant-numeric: tabular-nums; }
 #hitLog .rej { color: var(--muted); }
@@ -215,16 +213,16 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 8px 
   main { padding: 12px 12px 24px; }
   .warn, .demo, .info, .panel { margin: 12px 12px 0; }
   section { padding: 14px 14px 16px; }
-  .param { grid-template-columns: 1fr auto; } .unit { display: none; }
+  .param { grid-template-columns: 1fr auto auto; }
   #chTable th:nth-child(5), #chTable td:nth-child(5) { display: none; }
   #chTable input[type=number] { width: 4.8em; } #chTable select, #swTable select { max-width: 100%; }
   #swTable { table-layout: fixed; } #swTable td, #swTable th { padding: 4px 2px; }
 }
 
 /* connection hint (shown only while no board is connected), with an arrow under 接続
- * (not when the browser has no WebHID: the button is disabled then) */
+ * (not when the browser has no WebUSB / WebHID: the button is disabled then) */
 .conn-hint { margin: 48px 16px 12px; text-align: center; font-size: 14px; }
-body:has(#main:not([hidden])) .conn-hint, body:has(#bootPanel:not([hidden])) .conn-hint { display: none; }
+body:has(#main:not([hidden])) .conn-hint, body:has(#bootPanel:not([hidden])) .conn-hint, body:has(#nolink:not([hidden])) .conn-hint { display: none; }
 #btnConnect { position: relative; }
 body:has(.conn-hint) #btnConnect:not(:disabled)::after {
   content: ''; position: absolute; top: calc(100% + 4px); left: 50%; width: 14px; height: 18px; margin-left: -7px;

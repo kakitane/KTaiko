@@ -27,7 +27,7 @@ gamepad on the Nintendo Switch.
 2. Connect USB-C to a PC or a Switch. On a PC it works as a keyboard right away; for the Switch, press MODE briefly
    to change to Switch mode.
 3. Hit the drum to check it responds. Tune it with "自動調整を始める" (start auto-calibration) on the
-   [settings page](https://kakitane.github.io/KTaiko/settings/) (Chrome / Edge).
+   [settings page](https://kakitane.github.io/KTaiko/settings/) (Chrome / Edge, Japanese UI).
 
 ## Building one
 The board can be ordered from JLCPCB with the parts assembled, sensor connector included. The case is 3D printed.

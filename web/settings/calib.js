@@ -61,6 +61,9 @@
   // Returns proposal + notes (Japanese).
   function compute(noise, weak, normal, cur, edge = [[], []], perSide = true, lock = false) {
     const notes = [], errors = [];
+    if (!cur || !Array.isArray(cur.gain) || cur.gain.length < 4 || cur.gain.some((g) => !(g > 0))) {
+      return { ok: false, errors: ['現在の感度設定が不正です'], notes };
+    }
     const raw = (v, c) => (v * 100) / cur.gain[c];
     // The channels that may have answered a hit most strongly. A clipped channel's real level is beyond the ADC range,
     // so it outranks every unclipped one; between clipped channels the levels are only the distances from the
@@ -76,7 +79,7 @@
     // two sensors) is settled by the other zones, then by the larger summed level.
     const count = [], total = [];
     normal.forEach((samples, z) => {
-      if (samples.length < 3) errors.push(`${ZONE_JA[z]}を普通に叩いた打撃が ${samples.length} 回しか検出できませんでした（3 回以上必要）`);
+      if (samples.length < 3) errors.push(`${ZONE_JA[z]}の通常の打撃が ${samples.length} 回しか検出できませんでした（3 回以上必要）`);
       count[z] = [0, 0, 0, 0]; total[z] = [0, 0, 0, 0];
       samples.forEach((s) => { loudest(s).forEach((c) => { count[z][c]++; total[z][c] += raw(s[c], c); }); });
     });
@@ -89,19 +92,19 @@
     });
     if (!chOfZone) {
       const first = count.map((v, z) => v.indexOf(top[z]));
-      return { ok: false, errors: ['2 つの部位が同じセンサーに反応しました（' + first.map((c, z) => `${ZONE_JA[z]}→CH${c}`).join('、') + '）。配線を確認してください'], notes };
+      return { ok: false, errors: ['複数の部位で同じセンサーが反応しました（' + first.map((c, z) => `${ZONE_JA[z]}→CH${c}`).join('、') + '）。配線を確認してください'], notes };
     }
     chOfZone.forEach((c, z) => {
       const k = normal[z].length;
-      if (count[z][c] < k * 0.75) notes.push(`${ZONE_JA[z]}: 一番反応した CH が打撃ごとに違いました（CH${c} が ${count[z][c]}/${k} 回）。叩く位置か配線を確認してください`);
+      if (count[z][c] < k * 0.75) notes.push(`${ZONE_JA[z]}: 最も強く反応した CH が打撃ごとにばらつきました（CH${c} が ${count[z][c]}/${k} 回）。叩く位置か配線を確認してください`);
     });
     // only the normal hits that the zone's own sensor answered most strongly: a hit on another zone (or its
     // ringing) would otherwise lower the threshold and raise the crosstalk ratios
     const good = normal.map((samples, z) => samples.filter((s) => loudest(s).includes(chOfZone[z]) && raw(s[chOfZone[z]], chOfZone[z]) > 0));
     good.forEach((g, z) => {
       const other = normal[z].length - g.length;
-      if (g.length < 3) errors.push(`${ZONE_JA[z]}を普通に叩いた打撃のうち、CH${chOfZone[z]} が一番強く反応したのは ${g.length} 回だけでした（3 回以上必要）。叩く位置を確認してください`);
-      else if (other) notes.push(`${ZONE_JA[z]}を普通に叩いた打撃のうち ${other} 回は、ほかのセンサーの方が強く反応したので使いませんでした`);
+      if (g.length < 3) errors.push(`${ZONE_JA[z]}の通常の打撃のうち、CH${chOfZone[z]} が最も強く反応したのは ${g.length} 回だけでした（3 回以上必要）。叩く位置を確認してください`);
+      else if (other) notes.push(`${ZONE_JA[z]}の通常の打撃のうち ${other} 回は、ほかのセンサーのほうが強く反応したため計算から除外しました`);
     });
     if (errors.length) return { ok: false, errors, notes };
     normal = good;
@@ -118,42 +121,45 @@
       if (clipped) clippedZones.push(ZONE_JA[z]);
       return level;
     });
-    if (clippedZones.length) notes.push(`${clippedZones.join('・')}: 普通の打撃の半分以上で入力が飽和したので、感度は飽和した値で合わせました`);
+    if (clippedZones.length) notes.push(`${clippedZones.join('・')}: 通常の打撃の過半数で入力が飽和したため、飽和時の値をもとに感度を合わせました`);
     const target = median(own);
     const gain = [0, 0, 0, 0];
     chOfZone.forEach((c, z) => { gain[c] = Math.round(clamp((100 * target) / own[z], 25, 400)); });
-    chOfZone.forEach((c, z) => { if (gain[c] === 25 || gain[c] === 400) notes.push(`CH${c} の感度が調整範囲の端（${gain[c]}%）になりました。センサーの取り付けを確認してください`); });
+    chOfZone.forEach((c, z) => { if (gain[c] === 25 || gain[c] === 400) notes.push(`CH${c} の感度が調整範囲の${gain[c] === 25 ? '下限' : '上限'}（${gain[c]}%）に達しました。センサーの取り付けを確認してください`); });
     const lv = (v, c) => (raw(v, c) * gain[c]) / 100;   // level with the new gains
     // 3. thresholds: half the softest of the soft hits, at least 3x noise; not above 30 % of the weakest normal hit
-    const threshold = [0, 0, 0, 0], weakMin = [null, null, null, null];
+    const threshold = [0, 0, 0, 0], weakMin = [null, null, null, null], noiseNew = [0, 0, 0, 0];
     chOfZone.forEach((c, z) => {
       const n = lv(noise[c], c);
+      noiseNew[c] = Math.round(n);
       const weakestNormal = Math.min(...normal[z].map((s) => lv(s[c], c)));
-      const soft = (weak[z] || []).filter((s) => loudest(s).includes(c));   // hits on another zone are not used
+      const soft = (weak[z] || []).filter((s) => loudest(s).includes(c) && raw(s[c], c) > 0);   // hits on another zone are not used
       const other = (weak[z] || []).length - soft.length;
-      if (other) notes.push(`${ZONE_JA[z]}を弱く叩いた打撃のうち ${other} 回は、ほかのセンサーの方が強く反応したので使いませんでした`);
+      if (other) notes.push(`${ZONE_JA[z]}の弱い打撃のうち ${other} 回は、ほかのセンサーのほうが強く反応したため計算から除外しました`);
       let t;
       if (soft.length < 2) {
         // the board's default threshold (cur.defThreshold, set for gain 100) at the new gain; without it 30
         const def = cur.defThreshold ? Math.round((cur.defThreshold[c] * gain[c]) / 100) : 30;
         t = Math.max(def, Math.ceil(3 * n));
         if (t > 0.3 * weakestNormal) t = Math.max(Math.ceil(1.5 * n), Math.round(0.3 * weakestNormal), 10);
-        notes.push(`CH${c}: 弱く叩いた打撃が足りないため、しきい値は${cur.defThreshold ? '既定値' : 'ノイズ'}から決めました（${t}）`);
+        t = clamp(t, 5, 4000);
+        notes.push(`CH${c}: 弱く叩いた打撃が足りないため、しきい値は${cur.defThreshold ? '既定値' : 'ノイズ'}から算出しました（${t}）`);
       } else {
         const w = Math.min(...soft.map((s) => lv(s[c], c)));
         weakMin[c] = Math.round(w);
-        t = Math.round(0.5 * w);
-        if (t < Math.max(10, Math.ceil(3 * n))) {
-          t = Math.max(Math.ceil(2 * n), t, 10);
-          notes.push(`CH${c}: 弱い打撃（${Math.round(w)}）がノイズ（${Math.round(n)}）に近いため、しきい値を ${t} にしました。` +
-            'これより弱い打撃は入らないことがあります。センサーの取り付けを確認してください');
-        }
-        if (t > 0.3 * weakestNormal) {
-          t = Math.max(Math.round(0.3 * weakestNormal), Math.ceil(2 * n), 10);
-          notes.push(`CH${c}: 弱く叩いた打撃が普通の打撃とあまり変わらない強さでした。しきい値は普通の打撃に合わせて ${t} にしました`);
+        const rawT = Math.round(0.5 * w);
+        if (rawT < Math.max(10, Math.ceil(3 * n))) {
+          t = clamp(Math.max(Math.ceil(2 * n), rawT, 10), 5, 4000);
+          notes.push(`CH${c}: 弱い打撃（${Math.round(w)}）がノイズ（${Math.round(n)}）に近いため、しきい値を ${t} に設定しました。` +
+            'これより弱い打撃は反応しないことがあります。センサーの取り付けを確認してください');
+        } else if (rawT > 0.3 * weakestNormal) {
+          t = clamp(Math.max(Math.round(0.3 * weakestNormal), Math.ceil(2 * n), 10), 5, 4000);
+          notes.push(`CH${c}: 弱く叩いた打撃と通常の打撃の強さにあまり差がありませんでした。しきい値は通常の打撃に合わせて ${t} に設定しました`);
+        } else {
+          t = clamp(rawT, 5, 4000);
         }
       }
-      threshold[c] = clamp(t, 5, 4000);
+      threshold[c] = t;
     });
     // 4. crosstalk ratios measured with the new gains, one per direction: from the zone hit into the others. Clipped
     // hits count as they are: the detector compares the other sensors with the clipped peak, too, and the strongest
@@ -185,12 +191,12 @@
       ratio[k] = Math.round(clamp(m * 125 + 5, across ? 15 : 20, cap));
       if (m * 125 + 5 <= cap || (lock && !across)) continue;
       if (across) {
-        notes.push(`${k === 'xtalk_l2r_pct' ? '左→右' : '右→左'}の漏れが大きい（最大 ${pct}%）ため、比率を上限の 60% にしました。左右同時の大音符が片方だけになる場合は、センサーの間に振動を遮るものを入れてください`);
+        notes.push(`${k === 'xtalk_l2r_pct' ? '左→右' : '右→左'}の漏れが大きい（最大 ${pct}%）ため、比率を上限の 60% に設定しました。左右同時の大音符が片方だけになる場合は、防振材を入れるなどセンサー間の振動の伝わりを抑えてください`);
         continue;
       }
       const side = k.includes('_l_') ? 0 : 1, S = SIDE_JA[side], face = k.startsWith('face');
-      if (face && edgeLeak[side] >= m) notes.push(`${S}面のふち寄りで${S}ふちが強く反応します（最大 ${pct}%）。上限の 90% にしました`);
-      else notes.push(`${face ? `${S}面→${S}ふち` : `${S}ふち→${S}面`}の漏れが大きい（最大 ${pct}%）ため、上限の 90% にしました`);
+      if (face && edgeLeak[side] >= m) notes.push(`${S}面のふち寄りを叩いたときに${S}ふちが強く反応するため（最大 ${pct}%）、比率を上限の 90% に設定しました`);
+      else notes.push(`${face ? `${S}面→${S}ふち` : `${S}ふち→${S}面`}の漏れが大きい（最大 ${pct}%）ため、比率を上限の 90% に設定しました`);
     }
     // a board without per-side ratios: the larger side for both
     const out = (o) => (perSide ? o : {
@@ -200,7 +206,7 @@
     });
     return {
       ok: true, notes, errors,
-      measured: { chOfZone, own, noise, weakMin, leak: out(leak), edge: edgeLeak },
+      measured: { chOfZone, own, noise, noiseNew, weakMin, leak: out(leak), edge: edgeLeak },
       proposal: { role, gain, threshold, ...out(ratio) },
     };
   }

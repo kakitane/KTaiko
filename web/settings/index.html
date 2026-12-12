@@ -32,16 +32,16 @@ SPDX-License-Identifier: Apache-2.0
 </header>
 
 <div id="nolink" class="warn" hidden>
-  このブラウザでは本体に接続できません。パソコンの Chrome または Edge で開いてください。
+  このブラウザでは本体に接続できません。PC の Chrome または Edge で開いてください。
 </div>
 <div id="demoBanner" class="demo" hidden>
-  デモ表示中です。変更は画面上だけで、モニターのデータは架空です。
+  デモ表示中です。設定変更はこの画面内だけで動作し、モニターにはサンプルデータが表示されます。
 </div>
 <div id="fwNew" class="info" hidden>
   新しいファームウェア <b id="fwNewVer"></b> があります（この本体は <span id="fwNewCur"></span>）。<a href="https://github.com/kakitane/KTaiko/tree/master/firmware/release" target="_blank" rel="noopener">ダウンロード</a>
 </div>
 <p id="connHint" class="note conn-hint">
-  接続されていません。接続器が<b> PC モード（LED 黄色）</b>に設定されていることを確認し、右上の「接続」ボタンを押してください。
+  接続されていません。本体が<b> PC モード（LED 黄色）</b>に設定されていることを確認し、右上の「接続」ボタンを押してください。
 </p>
 <div id="swnote" class="warn" hidden>
   <b>Switch モード</b>の本体には接続できません。MODE を短く押して PC モード（黄色 LED）にしてから接続してください。
@@ -49,17 +49,17 @@ SPDX-License-Identifier: Apache-2.0
 
 <div id="bootPanel" class="panel" hidden>
   <h2>ファームウェアの更新</h2>
-  <p id="bootState">本体はファームウェア更新モードに入りました（LED は消えています）。設定ページとの接続は切れています。</p>
-  <p id="bootBack" hidden><b>本体が再起動しました。</b>自動で接続できないときは、上の「接続」を押してください。</p>
+  <p id="bootState">本体はファームウェア更新モードに入りました（LED は消えています）。設定ページとの接続は一度切断されます。</p>
+  <p id="bootBack" hidden><b>本体が再起動しました。</b>自動で接続できないときは、右上の「接続」を押してください。</p>
   <ol>
-    <li>パソコンに「<b>RP2350</b>」というドライブが現れます（USB メモリと同じように表示されます）。</li>
+    <li>PC に「<b>RP2350</b>」というドライブが現れます（USB メモリと同じように表示されます）。</li>
     <li>新しいファームウェアをダウンロードして、そのドライブにドラッグ＆ドロップします。<br>
       <a id="fwLink" class="btn" href="https://github.com/kakitane/KTaiko/tree/master/firmware/release" target="_blank" rel="noopener"><span id="fwName">ktaiko-x.y.z.uf2</span> をダウンロード</a></li>
-    <li>書き込みが終わると、本体が自動で再起動します（赤 LED なら MODE を短く押して黄色に）。</li>
-    <li>このページが自動で接続し直します。設定はそのまま残ります（「設定は既定値」と出たら、保存したファイルから読み込みます）。</li>
+    <li>書き込みが終わると、本体が自動で再起動します（赤 LED が点灯した場合は、MODE ボタンを短く押して黄色に切り替えてください）。</li>
+    <li>このページが自動で接続し直します（0.5.x 以前から更新したときは USB ID が変わるため、右上の「接続」から選び直してください）。設定はそのまま残ります（「設定は既定値」と表示された場合は、事前に保存したファイルから読み込んでください）。</li>
   </ol>
-  <p class="note">ドライブが現れないとき: データ通信できる USB ケーブルか確かめて挿し直すか、本体の BOOT を押しながら RESET を押してください。<br>
-    更新しないで戻すとき: USB を挿し直すか、RESET を押します。</p>
+  <p class="note">ドライブが現れないとき: データ通信できる USB ケーブルか確かめて挿し直すか、本体の BOOT ボタンを押しながら RESET ボタンを押してください。<br>
+    更新しないで戻すとき: USB を挿し直すか、RESET ボタンを押してください。</p>
   <button id="bootClose">閉じる</button>
 </div>
 
@@ -87,7 +87,7 @@ SPDX-License-Identifier: Apache-2.0
 
   <section id="sCalib">
     <h2>自動調整</h2>
-    <p class="note">叩いて、部位・感度・しきい値・クロストークをまとめて設定できます。</p>
+    <p class="note">太鼓を叩くだけで、部位・感度・しきい値・クロストークをまとめて設定できます。</p>
     <div class="row">
       <button id="btnCalib" class="primary">自動調整を始める</button>
     </div>
@@ -95,7 +95,7 @@ SPDX-License-Identifier: Apache-2.0
 
   <section id="sCh">
     <h2>センサー（チャンネル）</h2>
-    <p class="note">CH0〜CH3 はコネクタの列、部位はそのセンサーを割り当てる場所です。しきい値より小さい反応は無視し、感度はセンサーごとの反応の差をそろえる倍率です。</p>
+    <p class="note">CH0〜CH3 はコネクタの接続先（外から見て左から順）、部位はそのセンサーに割り当てる場所です。しきい値未満の反応は無視します。感度はセンサーごとの出力差をそろえる倍率です。</p>
     <table id="chTable">
       <thead><tr><th>CH</th><th>部位</th><th>しきい値</th><th>感度 %</th><th>レベル</th></tr></thead>
       <tbody></tbody>
@@ -104,7 +104,7 @@ SPDX-License-Identifier: Apache-2.0
 
   <section id="sChart">
     <h2>レベルのグラフ</h2>
-    <p class="note">各 CH の振幅の変化です。点線＝しきい値、●＝受付、○＝クロストーク、上端の赤＝飽和。</p>
+    <p class="note">各 CH の信号レベルの推移を表示します。点線＝しきい値、●＝受付、○＝除外（クロストーク／排他期間）、上端の赤＝飽和。</p>
     <div class="row chart-controls">
       <span id="chartLegend" class="chart-legend"></span>
       <label>表示 <select id="chartWindow">
@@ -117,26 +117,26 @@ SPDX-License-Identifier: Apache-2.0
     </div>
     <div class="chart-wrap">
       <canvas id="chart" tabindex="0" role="img" aria-label="各チャンネルのレベルの時間変化"></canvas>
-      <div id="chartTip" class="chart-tip" hidden></div>
+      <div id="chartTip" class="chart-tip" aria-live="polite" hidden></div>
     </div>
   </section>
 
   <section id="sWave">
     <h2>打撃の波形</h2>
-    <p class="note">1 打撃の波形です。点線＝しきい値（打撃の後に上がって戻る）、灰色＝多重防止期間、縦の点線＝記録のきっかけ。● ○ はレベルのグラフと同じです。</p>
+    <p class="note">1 回の打撃の波形を表示します。点線＝しきい値（打撃後に上がって元に戻る）、灰色＝多重防止期間、縦の点線＝トリガー位置。● ○ はレベルのグラフと同じです。</p>
     <p id="waveOld" class="note bad" hidden>この本体のファームウェアは波形の記録に対応していません。ファームウェアを更新してください。</p>
     <div class="row chart-controls">
-      <label>きっかけ <select id="waveCh">
+      <label>対象 CH <select id="waveCh">
         <option value="15">すべて</option><option value="1">CH0</option><option value="2">CH1</option><option value="4">CH2</option><option value="8">CH3</option>
       </select></label>
-      <label>反応 <select id="waveFlags">
-        <option value="3">すべて</option><option value="1">受け付けた打撃</option><option value="2">除外した反応</option><option value="0">待たずに記録（静かなときのノイズ）</option>
+      <label>記録条件 <select id="waveFlags">
+        <option value="11">すべて</option><option value="1">受け付けた打撃</option><option value="10">除外した反応</option><option value="0">待たずに記録（静かなときのノイズ）</option>
       </select></label>
-      <label>打撃の前 <select id="wavePre">
+      <label>打撃前の記録時間 <select id="wavePre">
         <option value="5">5 ms</option><option value="16" selected>16 ms</option><option value="50">50 ms</option>
       </select></label>
       <label><input type="checkbox" id="waveRepeat"> 続けて記録</label>
-      <button id="waveArm">記録を待つ</button>
+      <button id="waveArm">記録待機</button>
       <span id="waveStatus" class="wave-status" aria-live="polite"></span>
     </div>
     <div class="row chart-controls">
@@ -144,15 +144,15 @@ SPDX-License-Identifier: Apache-2.0
       <label>表示 <select id="waveRange">
         <option value="all">全体</option><option value="-2,10">−2〜+10 ms</option><option value="-5,40">−5〜+40 ms</option>
       </select></label>
-      <label><input type="checkbox" id="waveFit"> CH ごとに縦軸を合わせる</label>
+      <label><input type="checkbox" id="waveFit"> CH ごとに縦軸を自動調整</label>
       <button id="waveCsv" hidden>CSV に保存</button>   <!-- developer: shown with ?dev -->
     </div>
     <div class="chart-wrap">
       <canvas id="wave" tabindex="0" role="img" aria-label="記録した打撃の波形（CH ごとに 1 段）。値は下の表で確認できます"></canvas>
-      <div id="waveTip" class="chart-tip" hidden></div>
+      <div id="waveTip" class="chart-tip" aria-live="polite" hidden></div>
     </div>
     <table id="waveTable" hidden>
-      <thead><tr><th>CH</th><th>最大の振れ</th><th>しきい値を超えた時刻</th><th>超えていた時間</th><th>振動の周波数</th></tr></thead>
+      <thead><tr><th>CH</th><th>最大振幅</th><th>しきい値を超えた時刻</th><th>超過時間</th><th>振動の周波数</th></tr></thead>
       <tbody></tbody>
     </table>
     <p id="waveNote" class="note" hidden></p>
@@ -170,14 +170,14 @@ SPDX-License-Identifier: Apache-2.0
 
   <section id="sSw">
     <h2>Switch モードのボタン</h2>
-    <p class="note">部位ごとに使うボタンを左から選びます。2 番目以降は連打用です。</p>
+    <p class="note">部位ごとに使うボタンを左から順に割り当てます。2 番目以降は連打時に使われます。</p>
     <table id="swTable"><thead><tr><th>部位</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody></tbody></table>
     <div id="swParams" class="grid"></div>
   </section>
 
   <section id="ptestSection" hidden>   <!-- developer: shown with ?dev -->
     <details id="ptest">
-      <summary><b>出荷検査</b>（販売する基板を 1 枚ずつ確認する）</summary>
+      <summary><b>出荷検査</b>（販売する基板を 1 枚ずつ確認します）</summary>
       <table class="ptest">
         <tr><td>基板 ID / FW</td><td id="ptId">-</td><td id="ptIdR"></td></tr>
         <tr><td>VBUS（TP1）V</td><td><input type="number" step="0.01" id="ptVbus"></td><td id="ptVbusR">4.75〜5.25</td></tr>
@@ -213,20 +213,19 @@ SPDX-License-Identifier: Apache-2.0
   </section>
   <section>
     <h2>プリセット</h2>
-    <p class="note">モード以外の全設定に名前を付けて残します。切り替えると本体にも保存されます。プリセットはこのブラウザにだけ残ります。</p>
+    <p class="note">モード以外の全設定に名前を付けて保存できます。切り替えると本体にも書き込まれます。プリセットはこのブラウザ内にのみ保存されます。</p>
     <ul id="presetList" class="preset-list"></ul>
     <p id="presetEmpty" class="note">まだプリセットはありません。</p>
     <div class="row preset-new">
       <input type="text" id="presetName" maxlength="20" placeholder="名前（例: 精度重視）" aria-label="プリセットの名前">
       <button id="btnPresetSave">今の設定を保存</button>
     </div>
-    <p id="presetNoStore" class="note bad" hidden>このブラウザではプリセットを保存できません（プライベートウィンドウや、サイトデータの保存がオフのときなど）。</p>
+    <p id="presetNoStore" class="note bad" hidden>このブラウザではプリセットを保存できません（シークレットウィンドウや、サイトデータの保存が無効になっている場合など）。</p>
   </section>
 
   <section>
     <h2>モニター</h2>
-    <label class="choice"><input type="checkbox" id="monOn"> 叩いた結果を表示する</label>
-    <div id="meters"></div>
+    <label class="choice"><input type="checkbox" id="monOn"> モニターを有効にする</label>
     <div class="row mon-row"><span id="hitCounts"></span> <span id="dropped"></span> <button id="btnClearLog">ログを消す</button></div>
     <ol id="hitLog"></ol>
   </section>
@@ -239,21 +238,21 @@ SPDX-License-Identifier: Apache-2.0
     <li>ノイズ</li><li>弱く叩く</li><li>普通に叩く</li><li id="calibStepEdge">ふち寄り</li><li>結果</li>
   </ol>
   <div id="calibIntro">
-    <p>次の手順で合わせます。</p>
+    <p>次の手順で設定を自動調整します。</p>
     <ol>
       <li><b>ノイズ</b>: 5 秒間、太鼓に触れずに待ちます。</li>
       <li><b>弱く叩く</b>: 左ふち → 左面 → 右面 → 右ふちの順に、ゲームで反応してほしい一番弱い強さで 5 回ずつ叩きます。</li>
       <li><b>普通に叩く</b>: 同じ順に、普段の強さで 8 回ずつ叩きます。</li>
       <li id="calibIntroEdge"><b>ふち寄り</b>: 左面 → 右面の順に、ふちに近いところを普段の強さで 5 回ずつ叩きます。</li>
     </ol>
-    <p class="note">数が進まないときは、少しだけ強く叩いてください。</p>
+    <p class="note">回数がカウントされないときは、少しだけ強く叩いてください。</p>
   </div>
   <p id="calibStep" class="calib-step" aria-live="polite"></p>
   <p id="calibCount" class="calib-count"></p>
   <div id="calibResult"></div>
   <div class="row calib-buttons">
     <button id="btnCalibGo" class="primary">始める</button>
-    <button id="btnCalibNext" hidden>この部位を終えて次へ</button>
+    <button id="btnCalibNext" hidden>この部位をスキップして次へ</button>
     <button id="btnCalibApply" class="primary" hidden>提案を適用する</button>
     <button id="btnCalibRetry" hidden>やり直す</button>
     <button id="btnCalibStop" hidden>中止</button>
@@ -261,7 +260,7 @@ SPDX-License-Identifier: Apache-2.0
   </div>
 </dialog>
 
-<div id="status" role="status" aria-live="polite" title="クリックで閉じる" hidden></div>
+<div id="status" role="status" aria-live="polite" tabindex="0" title="クリックまたはキー操作で閉じる" hidden></div>
 <footer>KTaiko — firmware/web: Apache-2.0</footer>
 <script src="proto.js"></script>
 <script src="usb.js"></script>
