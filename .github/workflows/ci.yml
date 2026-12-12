@@ -15,15 +15,26 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   firmware:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         # explicit bash = "bash -eo pipefail": without it a failing build/test piped into tee would pass
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      - name: Cache pinned toolchain
+        id: tc-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/tc
+          key: tc-ubuntu-24.04-${{ hashFiles('firmware/toolchain.lock') }}
       - name: Pinned toolchain (hashes from firmware/toolchain.lock)
         run: |
           set -e
@@ -31,20 +42,23 @@ jobs:
           test -f "$LOCK"
           lock() { grep "^$1|" "$LOCK" | cut -d'|' -f"$2"; }
           mkdir -p "$RUNNER_TEMP/tc" && cd "$RUNNER_TEMP/tc"
-          curl -sSL -o arm.tar.xz "$(lock arm-gnu-toolchain-linux 3)"
-          echo "$(lock arm-gnu-toolchain-linux 4)  arm.tar.xz" | sha256sum -c -
-          mkdir arm && tar xf arm.tar.xz -C arm --strip-components=1
-          curl -sSL -o picotool.tar.gz "$(lock picotool-linux 3)"
-          echo "$(lock picotool-linux 4)  picotool.tar.gz" | sha256sum -c -
-          tar xzf picotool.tar.gz
-          git clone --quiet --branch 2.1.1 --depth 1 https://github.com/raspberrypi/pico-sdk.git sdk
-          test "$(git -C sdk rev-parse HEAD)" = "$(lock pico-sdk 4)"
-          git -C sdk submodule update --init --depth 1 lib/tinyusb
-          curl -sSL -o ninja.zip "$(lock ninja-linux 3)"
-          echo "$(lock ninja-linux 4)  ninja.zip" | sha256sum -c -
-          mkdir ninja && unzip -q ninja.zip -d ninja
+          if [ ! -d arm ] || [ ! -d picotool ] || [ ! -d sdk ] || [ ! -d ninja ]; then
+            rm -rf arm picotool sdk ninja arm.tar.xz picotool.tar.gz ninja.zip
+            curl -sSL -o arm.tar.xz "$(lock arm-gnu-toolchain-linux 3)"
+            echo "$(lock arm-gnu-toolchain-linux 4)  arm.tar.xz" | sha256sum -c -
+            mkdir arm && tar xf arm.tar.xz -C arm --strip-components=1 && rm -f arm.tar.xz
+            curl -sSL -o picotool.tar.gz "$(lock picotool-linux 3)"
+            echo "$(lock picotool-linux 4)  picotool.tar.gz" | sha256sum -c -
+            tar xzf picotool.tar.gz && rm -f picotool.tar.gz
+            git clone --quiet --branch "$(lock pico-sdk 2)" --depth 1 "$(lock pico-sdk 3)" sdk
+            test "$(git -C sdk rev-parse HEAD)" = "$(lock pico-sdk 4)"
+            git -C sdk submodule update --init --depth 1 lib/tinyusb
+            curl -sSL -o ninja.zip "$(lock ninja-linux 3)"
+            echo "$(lock ninja-linux 4)  ninja.zip" | sha256sum -c -
+            mkdir ninja && unzip -q ninja.zip -d ninja && rm -f ninja.zip
+          fi
           echo "$PWD/ninja" >> "$GITHUB_PATH"
-          pip install --quiet cmake==3.31.6
+          pip install --quiet "cmake==$(lock cmake 2)"
           echo "PICO_SDK_PATH=$PWD/sdk" >> "$GITHUB_ENV"
           echo "PICO_TOOLCHAIN_PATH=$PWD/arm" >> "$GITHUB_ENV"
           echo "PICOTOOL_DIR=$PWD/picotool" >> "$GITHUB_ENV"
@@ -91,13 +105,29 @@ jobs:
   licences:
     # every file has its licence (SPDX header or REUSE.toml); see https://reuse.software
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - name: REUSE lint
         run: pipx run --spec "reuse[charset-normalizer]==6.3.0" reuse lint
 
+  scripts-and-cad:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Python scripts compile
+        run: python3 -m py_compile hardware/tools/*.py hardware/sim/*.py tools/web-images/*.py
+      - name: OpenSCAD assertions pass
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq openscad > /dev/null
+          openscad -o /tmp/base.stl -D 'part="base"' case/ktaiko_case.scad
+          openscad -o /tmp/lid.stl -D 'part="lid"' case/ktaiko_case.scad
+          openscad -o /tmp/lock.stl -D 'part="print"' drum/at3040_lock.scad
+
   hardware:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     container:
       image: kicad/kicad:10.0.6
       options: --user root
@@ -127,8 +157,9 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [firmware, hardware, licences]
+    needs: [firmware, hardware, licences, scripts-and-cad]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -145,7 +176,7 @@ jobs:
             echo "tag $GITHUB_REF_NAME does not match the firmware version $VER (firmware/CMakeLists.txt)"; exit 1
           fi
           gh release create "$GITHUB_REF_NAME" --draft --title "KTaiko $GITHUB_REF_NAME" \
-            "firmware/release/ktaiko-$VER.uf2" "firmware/release/ktaiko-$VER.uf2.sha256" firmware/THIRD-PARTY.md LICENSE \
+            "firmware/release/ktaiko-$VER.uf2" "firmware/release/ktaiko-$VER.uf2.sha256" firmware/THIRD-PARTY.md LICENSE LICENSES/MIT.txt \
             hardware/production/ktaiko_gerber.zip \
             hardware/production/ktaiko_bom_jlc.csv hardware/production/ktaiko_cpl_jlc.csv \
             hardware/production/ktaiko_bom_jlc_header.csv hardware/production/ktaiko_cpl_jlc_header.csv \

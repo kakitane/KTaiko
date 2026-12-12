@@ -21,7 +21,7 @@ plate_t  = 1.5;     // plate pressing on the sensor
 lip_h    = 2.0;     // wall left above the cable openings
 hole_x   = 28.75;   // screw positions +-hole_x on the x axis
 hole_d   = 3.4;     // M3 clearance
-head_d   = 6.8;     // counterbore for the screw head (pan, cap, truss or countersunk M3)
+head_d   = 6.8;     // counterbore for the screw head (pan, cap or countersunk M3; JIS truss head is 6.9 mm)
 seat_z   = 1.0;     // bottom of the 45 degree seat (the seat widens from hole_d to head_d above it)
 boss_r   = 5.2;     // ear radius around the screw
 screw_len = 10;     // M3 x 10, as in the HIDtaiko guide
@@ -51,6 +51,7 @@ open_bot = [[-30, -7.75], [30, -7.75], [30, -20], [-30, -20]];
 head_seat_z = seat_z + (5.5 - hole_d) / 2;      // where a 5.5 mm pan head rests on the seat
 engagement  = screw_len - head_seat_z;
 echo(str("M3 x ", screw_len, " (pan head): ", engagement, " mm into the board"));
+assert(part == "print" || part == "use", str("unknown part: ", part));
 assert(head_seat_z + 2.4 < total_h, "the screw head would stand above the plate");
 assert(boss_r - head_d / 2 >= 1.2, "the wall around the counterbore is too thin");
 

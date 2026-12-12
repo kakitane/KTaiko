@@ -10,7 +10,7 @@ name: pages
 # From then on every push that changes web/ updates the page.
 on:
   push:
-    branches: [master]
+    branches: [master, main]
     paths: ['web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 

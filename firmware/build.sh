@@ -20,4 +20,4 @@ export PATH="$PICO_TOOLCHAIN_PATH/bin:$TC/cmake-3.31.6/cmake-3.31.6-windows-x86_
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Dpicotool_DIR="$PICOTOOL_DIR" -DPICO_SDK_PATH="$PICO_SDK_PATH" "$@"
 cmake --build build
 arm-none-eabi-size build/ktaiko.elf
-ls -go build/ktaiko.uf2   # no owner/group in the log
+ls -go build/ktaiko.uf2 2>/dev/null || wc -c build/ktaiko.uf2   # no owner/group in the log

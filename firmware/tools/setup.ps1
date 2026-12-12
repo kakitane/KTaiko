@@ -8,6 +8,8 @@
 #   powershell -ExecutionPolicy Bypass -File firmware\tools\setup.ps1
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# PowerShell 5.1 on older Windows 10 defaults to TLS 1.0/1.1; enable TLS 1.2 for GitHub / Arm downloads.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $fw   = Split-Path -Parent $PSScriptRoot
 $repo = Split-Path -Parent $fw
 $tc   = Join-Path $repo '.toolchain'
@@ -42,34 +44,43 @@ function Expand-Once($zip, $dest, $marker) {
     Expand-Archive -Force -Path $zip -DestinationPath $dest
 }
 
+$armVer = $lock['arm-gnu-toolchain'].version.ToLower()
+$cmVer  = $lock['cmake'].version
+$njVer  = $lock['ninja'].version
+$ptVer  = ($lock['picotool'].version -split ' ')[0]
+$sdkVer = $lock['pico-sdk'].version
+
 $arm = Get-Verified 'arm-gnu-toolchain' 'arm.zip'
-Expand-Once $arm (Join-Path $tc 'arm-gnu-toolchain-14.2.rel1') 'bin\arm-none-eabi-gcc.exe'
+Expand-Once $arm (Join-Path $tc "arm-gnu-toolchain-$armVer") 'bin\arm-none-eabi-gcc.exe'
 $cm = Get-Verified 'cmake' 'cmake.zip'
-Expand-Once $cm (Join-Path $tc 'cmake-3.31.6') 'cmake-3.31.6-windows-x86_64\bin\cmake.exe'
+Expand-Once $cm (Join-Path $tc "cmake-$cmVer") "cmake-$cmVer-windows-x86_64\bin\cmake.exe"
 $nj = Get-Verified 'ninja' 'ninja.zip'
-Expand-Once $nj (Join-Path $tc 'ninja-1.12.1') 'ninja.exe'
+Expand-Once $nj (Join-Path $tc "ninja-$njVer") 'ninja.exe'
 $pt = Get-Verified 'picotool' 'picotool.zip'
-Expand-Once $pt (Join-Path $tc 'picotool-2.1.1') 'picotool\picotool.exe'
+Expand-Once $pt (Join-Path $tc "picotool-$ptVer") 'picotool\picotool.exe'
 $wd = Get-Verified 'w64devkit' 'w64devkit.7z.exe'
 if (-not (Test-Path (Join-Path $tc 'w64devkit\bin\gcc.exe'))) {
     Write-Host 'extract w64devkit (7z self-extractor)'
     & $wd -y "-o$tc" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "w64devkit extraction failed (exit $LASTEXITCODE)" }
 }
 
 # Pico SDK at the pinned commit, with only the TinyUSB submodule
-$sdk = Join-Path $tc 'pico-sdk-2.1.1'
+$sdk = Join-Path $tc "pico-sdk-$sdkVer"
 $commit = $lock['pico-sdk'].sha
 if (-not (Test-Path (Join-Path $sdk '.git'))) {
-    git clone --quiet --branch 2.1.1 --depth 1 $lock['pico-sdk'].url $sdk
+    git clone --quiet --branch $sdkVer --depth 1 $lock['pico-sdk'].url $sdk
+    if ($LASTEXITCODE -ne 0) { throw "git clone pico-sdk failed (exit $LASTEXITCODE)" }
 }
 $head = (git -C $sdk rev-parse HEAD).Trim()
-if ($head -ne $commit) { throw "pico-sdk HEAD $head != pinned $commit" }
+if ($LASTEXITCODE -ne 0 -or $head -ne $commit) { throw "pico-sdk HEAD $head != pinned $commit" }
 git -C $sdk submodule update --init --depth 1 lib/tinyusb | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "git submodule update lib/tinyusb failed (exit $LASTEXITCODE)" }
 
 Write-Host ''
 Write-Host 'toolchain ready:'
-Write-Host ('  ' + (& (Join-Path $tc 'arm-gnu-toolchain-14.2.rel1\bin\arm-none-eabi-gcc.exe') --version | Select-Object -First 1))
-Write-Host ('  ' + (& (Join-Path $tc 'cmake-3.31.6\cmake-3.31.6-windows-x86_64\bin\cmake.exe') --version | Select-Object -First 1))
-Write-Host ('  ninja ' + (& (Join-Path $tc 'ninja-1.12.1\ninja.exe') --version))
+Write-Host ('  ' + (& (Join-Path $tc "arm-gnu-toolchain-$armVer\bin\arm-none-eabi-gcc.exe") --version | Select-Object -First 1))
+Write-Host ('  ' + (& (Join-Path $tc "cmake-$cmVer\cmake-$cmVer-windows-x86_64\bin\cmake.exe") --version | Select-Object -First 1))
+Write-Host ('  ninja ' + (& (Join-Path $tc "ninja-$njVer\ninja.exe") --version))
 Write-Host ('  ' + (& (Join-Path $tc 'w64devkit\bin\gcc.exe') --version | Select-Object -First 1))
 Write-Host ('  pico-sdk ' + $head + '  tinyusb ' + (git -C (Join-Path $sdk 'lib\tinyusb') rev-parse HEAD).Trim())

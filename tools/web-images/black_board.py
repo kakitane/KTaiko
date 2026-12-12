@@ -32,7 +32,9 @@ STACKUP = """\t(setup
 
 
 def main(src, dst, models):
-    s = open(src, encoding="utf-8").read()
+    models = models.replace("\\", "/").rstrip("/")
+    with open(src, encoding="utf-8") as f:
+        s = f.read()
     if f'"{JLC_MODELS}' not in s:
         sys.exit(f"black_board.py: no {JLC_MODELS} model in {src}")
     s = s.replace(f'"{JLC_MODELS}', f'"{models}/')
@@ -44,4 +46,6 @@ def main(src, dst, models):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) != 4:
+        sys.exit("Usage: black_board.py <ktaiko.kicad_pcb> <output .kicad_pcb> <hardware/JLCImport.3dshapes>")
     main(*sys.argv[1:4])
