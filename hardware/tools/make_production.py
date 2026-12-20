@@ -8,9 +8,9 @@ Inputs : reports/ktaiko.net (netlist: values, LCSC, MPN, Assembly), build/ktaiko
          ktaiko.kicad_pcb (position of the hand-solder parts, which kicad-cli leaves out of the pos file)
 Outputs: production/ktaiko_bom_jlc.csv   - JLC upload BOM (SMT parts only): Comment, Designator, Footprint, LCSC Part #
          production/ktaiko_cpl_jlc.csv   - JLC upload CPL: Designator, Mid X, Mid Y, Layer, Rotation
-         production/ktaiko_bom_jlc_header.csv, ktaiko_cpl_jlc_header.csv - the same plus the sensor header J1
-                                           (through-hole), for an order where JLC also fits J1
-         production/ktaiko_bom_full.csv  - every part incl. hand-soldered J1, with type / stock / assembly method
+         production/ktaiko_bom_jlc_header.csv, ktaiko_cpl_jlc_header.csv - the same plus the through-hole connectors
+                                           J1 and J3, for an order where JLC also fits them
+         production/ktaiko_bom_full.csv  - every part incl. hand-soldered J1 and J3, with type / stock / assembly method
          reports/production_check.txt    - consistency checks
 """
 import csv
@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from sexp import find, find1, parse  # noqa: E402
 
 HW = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
-DB = os.path.expanduser('~/.kicad-mcp/data/jlcpcb_parts.db')
+DB = os.environ.get('JLC_DB', os.path.expanduser('~/.kicad-mcp/data/jlcpcb_parts.db'))
 
 # JLC places parts with the LCSC footprint of each part number. tools/check_cpl_rotation.py compares
 # those footprints (downloaded from LCSC/EasyEDA) with the KiCad ones and writes reports/cpl_corrections.json:
@@ -34,9 +34,7 @@ DB = os.path.expanduser('~/.kicad-mcp/data/jlcpcb_parts.db')
 CORR_FILE = os.path.join(HW, 'reports', 'cpl_corrections.json')
 FALLBACK_ROT = [
     (r'^SOT-23', 180),
-    (r'^QFN-', 270),
     (r'^SOIC-', 270),
-    (r'^USB_C_Receptacle_HRO_TYPE-C-31-M-12', 180),
 ]
 
 
@@ -46,6 +44,7 @@ FALLBACK_ROT = [
 # showed the pin-1 marker top right, opposite the silkscreen dot; turned 180 deg (a two-pad part) it sits on the dot.
 PREVIEW_ROT = {
     'L_Abracon_AOTA-B201610S3R3|C42411119': 180,   # JLC preview 2026-11-21
+    'R_0805_2012Metric|C313912': 0,                # symmetric 0805, no EasyEDA pad data; JLC preview 2026-12-19
 }
 
 
@@ -86,7 +85,9 @@ def hand_positions(refs):
         if ref in refs:
             at = find1(fp, 'at')
             rot = float(at[3]) % 360 if len(at) > 3 else 0.0
-            pos[ref] = dict(PosX=float(at[1]) - ox, PosY=oy - float(at[2]), Rot=rot, Side='top')
+            layer = (find1(fp, 'layer') or [None, 'F.Cu'])[1]
+            side = 'bottom' if layer == 'B.Cu' else 'top'
+            pos[ref] = dict(PosX=float(at[1]) - ox, PosY=oy - float(at[2]), Rot=rot, Side=side)
     return pos
 
 
@@ -96,10 +97,19 @@ def natkey(ref):
 
 
 def main():
+    if not os.path.exists(DB):
+        raise SystemExit('JLC parts database not found: %s (set JLC_DB to override)' % DB)
     comps = netlist()
     with open(os.path.join(HW, 'build', 'ktaiko-pos.csv'), encoding='utf-8') as f:
         pos = {r['Ref']: r for r in csv.DictReader(f)}
     db = sqlite3.connect(DB)
+    try:
+        return _run(comps, pos, db)
+    finally:
+        db.close()
+
+
+def _run(comps, pos, db):
     out, errors = [], 0
     prod = os.path.join(HW, 'production')
     os.makedirs(prod, exist_ok=True)
@@ -141,7 +151,8 @@ def main():
             corrected.append((r, comps[r]['fp'], krot, phi, jrot, dx, dy, src))
         if src not in ('LCSC footprint', 'JLC preview, set by hand'):
             unverified.append(r)
-        return [r, '%.4fmm' % x, '%.4fmm' % y, 'Top', '%g' % jrot]
+        layer = 'Bottom' if p.get('Side') == 'bottom' else 'Top'
+        return [r, '%.4fmm' % x, '%.4fmm' % y, layer, '%g' % jrot]
 
     hand_pos = hand_positions(set(hand))
     for r in sorted(set(hand) - set(hand_pos), key=natkey):
@@ -160,9 +171,9 @@ def main():
     groups = {}
     for r, c in comps.items():
         if c['asm'] in ('SMT', 'HAND'):
-            groups.setdefault((c['lcsc'], c['asm']), []).append(r)
+            groups.setdefault((c['lcsc'], c['asm'], c['fp']), []).append(r)
     rows = []
-    for (lcsc, asm), refs in groups.items():
+    for (lcsc, asm, _fp), refs in groups.items():
         refs.sort(key=natkey)
         c = comps[refs[0]]
         d = db.execute('select library_type, stock from components where lcsc=?', (lcsc,)).fetchone()

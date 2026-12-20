@@ -8,6 +8,7 @@ Prints track length per layer, signal copper on the bottom (ground-plane) layer,
 and via count of the critical nets, and how much of the board the bottom GND pour covers.
 Usage: python.exe tools/layout_stats.py [board.kicad_pcb] [--out reports/layout_stats.txt]
 """
+import argparse
 import collections
 import os
 import sys
@@ -18,7 +19,11 @@ HW = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
 
 GROUPS = [
     ('USB', ['/UDP', '/UDM', '/USB_DP', '/USB_DM']),
+    ('USB CC', ['/CC1', '/CC2']),
+    ('USB Host', ['/HOST_DP', '/HOST_DM', '/HOST_DP_C', '/HOST_DM_C',
+                  '/HOST_EN', '/HOST_FAULT', '/HOST_ILIM', '/HOST_VBUS']),
     ('BOOT strap', ['/QSPI_SS']),
+    ('Board ID', ['/BOARD_ID']),
     ('Core regulator', ['/VREG_LX', '/VREG_AVDD', '/DVDD']),
     ('Crystal', ['/XIN', '/XOUT', '/XTAL_O']),
     ('Sensor in', ['/SEN0', '/SEN1', '/SEN2', '/SEN3']),
@@ -26,6 +31,7 @@ GROUPS = [
     ('Bias', ['/VBIAS']),
     ('SWD / RUN', ['/SWCLK', '/SWDIO', '/RUN']),
     ('Buttons / LEDs', ['/BOOT_SW', '/MODE_BTN', '/LED_PC', '/LED_PC_A', '/LED_SW', '/LED_SW_A']),
+    ('Macro keys', ['/KEY%d' % i for i in range(12)]),
     ('Power', ['/VBUS', '/VBUS_F', '/+3V3', '/AVDD']),
 ]
 
@@ -39,9 +45,12 @@ def mm2(a):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--out=')]
-    out = next((a[6:] for a in sys.argv[1:] if a.startswith('--out=')), None)
-    path = args[0] if args else os.path.join(HW, 'ktaiko.kicad_pcb')
+    ap = argparse.ArgumentParser(description='Layout metrics of a KTaiko board')
+    ap.add_argument('board', nargs='?', default=os.path.join(HW, 'ktaiko.kicad_pcb'))
+    ap.add_argument('--out', help='write report to this file')
+    ns = ap.parse_args()
+    out = ns.out
+    path = ns.board
     b = pcbnew.LoadBoard(path)
     tracks = [t for t in b.GetTracks() if t.GetClass() in ('PCB_TRACK', 'PCB_ARC')]
     vias = [t for t in b.GetTracks() if t.GetClass() == 'PCB_VIA']
@@ -111,7 +120,8 @@ def main():
         zs = [z for z in b.Zones() if z.GetNetname() == '/GND' and z.GetLayer() == layer]
         if not zs:
             continue
-        fill = zs[0].GetFilledPolysList(layer)
+        # the main pour (the small core-regulator ground zones are GND too)
+        fill = max((z.GetFilledPolysList(layer) for z in zs), key=lambda f: f.Area())
         areas = sorted((mm2(abs(fill.Outline(i).Area())) for i in range(fill.OutlineCount())), reverse=True)
         total = sum(areas) - sum(mm2(abs(fill.Hole(i, h).Area())) for i in range(fill.OutlineCount())
                                  for h in range(fill.HoleCount(i)))

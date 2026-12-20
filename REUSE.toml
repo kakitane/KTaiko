@@ -33,24 +33,35 @@ SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause AND MIT"
 # symbols and footprints copied from the KiCad standard libraries by tools/gen_schematic.py, which modifies some of
 # them: derived symbols are flattened ("extends" expanded), the silkscreen of the USB-C receptacle and of the
 # right-angle header beyond the board edge is removed, the tact switch's pads of the same number are marked
-# as joined inside the part (duplicate_pad_numbers_are_jumpers), and the USB-C receptacle, the tact switch and the
-# QFN-60 point at the JLCPCB 3D models in hardware/JLCImport.3dshapes/ (not in the repository)
+# as joined inside the part (duplicate_pad_numbers_are_jumpers), the QFN-60 exposed pad's paste mask is replaced
+# with four quadrant windows (rev 1.0), and the USB-C/USB-A receptacles, the tact switch and the QFN-60 point at the
+# JLCPCB 3D models in hardware/JLCImport.3dshapes/ (not in the repository)
 [[annotations]]
-path = ["hardware/lib/ktaiko.kicad_sym", "hardware/lib/ktaiko.pretty/**"]
+path = ["hardware/lib/ktaiko.pretty/**",
+        "hardware/archive/rev0.3/lib/ktaiko.kicad_sym", "hardware/archive/rev0.3/lib/ktaiko.pretty/**"]
 SPDX-FileCopyrightText = "KiCad Library Team"
 SPDX-License-Identifier = "CC-BY-SA-4.0 WITH KiCad-libraries-exception"
+
+# rev 1.0 symbol library: KiCad standard library symbols plus TPS25200 written from scratch by tools/gen_schematic.py
+[[annotations]]
+path = "hardware/lib/ktaiko.kicad_sym"
+SPDX-FileCopyrightText = ["2026 kakitane", "KiCad Library Team"]
+SPDX-License-Identifier = "Apache-2.0 AND (CC-BY-SA-4.0 WITH KiCad-libraries-exception)"
 
 # the two footprints that tools/gen_schematic.py writes itself (not from the KiCad libraries): the RP2350 core
 # regulator inductor and its CIN/COUT, with the land patterns of the Raspberry Pi RP2350A Minimal board (MIT)
 [[annotations]]
 path = ["hardware/lib/ktaiko.pretty/L_Abracon_AOTA-B201610S3R3.kicad_mod",
-        "hardware/lib/ktaiko.pretty/C_0402_1005Metric_RP2350.kicad_mod"]
+        "hardware/lib/ktaiko.pretty/C_0402_1005Metric_RP2350.kicad_mod",
+        "hardware/archive/rev0.3/lib/ktaiko.pretty/L_Abracon_AOTA-B201610S3R3.kicad_mod",
+        "hardware/archive/rev0.3/lib/ktaiko.pretty/C_0402_1005Metric_RP2350.kicad_mod"]
 SPDX-FileCopyrightText = ["2026 kakitane", "2026 Raspberry Pi Ltd"]
 SPDX-License-Identifier = "Apache-2.0 AND MIT"
 
-# the board and its manufacturing files contain the core regulator layout of the Raspberry Pi RP2350A Minimal
+# the boards (also the frozen rev 0.3 copy in hardware/archive/rev0.3/) and their manufacturing files contain the core regulator layout of the Raspberry Pi RP2350A Minimal
 # board (MIT)
 [[annotations]]
-path = ["hardware/ktaiko.kicad_pcb", "hardware/production/**"]
+path = ["hardware/ktaiko.kicad_pcb", "hardware/production/**",
+        "hardware/archive/rev0.3/ktaiko.kicad_pcb", "hardware/archive/rev0.3/production/**"]
 SPDX-FileCopyrightText = ["2026 kakitane", "2026 Raspberry Pi Ltd"]
 SPDX-License-Identifier = "Apache-2.0 AND MIT"

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Copy of hardware/ktaiko.kicad_pcb for the home page renders only: a stackup with a black solder mask and white
-silkscreen (render with --use-board-stackup-colors). The JLCImport models (J2, SW1-SW3, U3) are referenced from the
+silkscreen (render with --use-board-stackup-colors). The JLCImport models (J2, J3, SW1-SW3, U3) are referenced from the
 project folder (${KIPRJMOD}), so the copy points at them by absolute path. The board file in hardware/ is not changed.
 
 Usage: black_board.py <ktaiko.kicad_pcb> <output .kicad_pcb> <hardware/JLCImport.3dshapes (absolute)>

@@ -43,7 +43,26 @@ A release is published by pushing the tag `vX.Y.Z` (it must match the version in
 sh firmware/tests/run_tests.sh   # detector, settings store, outputs, protocol, queue; then web/settings/proto.js vs proto.c
 ```
 Without Node.js the web tests are skipped with a note; `REQUIRE_NODE=1` (set in CI) makes that an error. The run
-also regenerates `web/settings/demo_params.js` from the parameter table; CI fails if the committed file differs.
+also regenerates `web/settings/demo_params.js` from the rev 1.0 parameter table and tests the browser demo.
+CI checks the generated file against the committed copy.
+The [USB-A host port tests](tests/test_host_port.c) simulate power and data-line transitions on rev 1.0.
+For a supervised J3 test, run `sh firmware/host/build.sh` and follow the
+[RAM diagnostic guide](host/README.md). This separate target uses Python 3 and fetches
+the pinned Pico-PIO-USB dependency on its first build.
+
+### Analog input and hit detection
+
+On Windows, run the following from the repository root with Python, KiCad 10 and the host toolchain from setup.
+
+```sh
+python -I firmware/tests/afe_replay.py
+python -I firmware/tests/afe_replay.py --tau-ms 30
+```
+
+The replay samples simulated rev 1.0 input voltages at different ADC phases and passes the averaged frames
+to the firmware detector. The paired pulses show how soon a weaker second strike is detected.
+The model includes the shared bias and supply. It uses independent sensor signals with no mechanical
+coupling or noise. The optional decay time applies only to the replay.
 
 ## 4. Flash a board
 - **End users / no tools:** hold BOOT and press RESET (or plug in with BOOT held, or use "ファームウェア更新モードへ"
@@ -54,7 +73,8 @@ also regenerates `web/settings/demo_params.js` from the parameter table; CI fail
 
 ## Files
 - `CMakeLists.txt`, `pico_sdk_import.cmake` (copied from the SDK), `boards/ktaiko.h` (board definition: RP2354A,
-  board rev 0.3; the last firmware for the RP2040 boards rev 0.1/0.2, which were never built, is release 0.3.2)
+  supporting both rev 0.3 and rev 1.0 via GPIO3 board ID strap; the last firmware for the RP2040 boards rev 0.1/0.2,
+  which were never built, is release 0.3.2)
 - `src/` firmware sources; `tests/` host tests. The build and test logs of every push are kept by CI
   (GitHub Actions, workflow `ci`, artifact `firmware`).
 - `release/` the released UF2 files; `THIRD-PARTY.md` the copyright notices of the SDK / TinyUSB code in them

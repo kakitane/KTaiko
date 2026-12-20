@@ -39,3 +39,13 @@ host-tests.log
 hardware/.history/
 hardware/en/
 .wrangler/
+
+# AI assistant instructions, memory, and handoff notes (local only)
+AGENTS.md
+AGENTS.local.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+COPILOT.md
+HANDOFF.md
+MEMORY.md

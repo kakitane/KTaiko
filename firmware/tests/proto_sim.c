@@ -46,19 +46,23 @@ static void record(void) {
 static int save(void) { return settings_save(&store, &set); }
 static void mon(int on) { monitor_on = on; }
 
-int main(void) {
+int main(int argc, char **argv) {
+    int rev = KT_BOARD_REV03;
+    if (argc == 2 && strcmp(argv[1], "--rev10") == 0) rev = KT_BOARD_REV10;
+    else if (argc != 1) return 2;
+    params_set_board_rev(rev);
     memset(flash, 0xFF, sizeof(flash));
     settings_load(&store, &OPS, &set);
     capture_init(&cap);
-    proto_ctx_t ctx = {.settings = &set, .save = save, .monitor = mon, .cap = &cap, .running_mode = 0, .board_rev = 1, .fw_version = {KTAIKO_VERSION_MAJOR, KTAIKO_VERSION_MINOR, KTAIKO_VERSION_PATCH},
-                       .uid = {1, 2, 3, 4, 5, 6, 7, 8}};
+    proto_ctx_t ctx = {.settings = &set, .save = save, .monitor = mon, .cap = &cap, .running_mode = 0, .board_rev = rev, .fw_version = {KTAIKO_VERSION_MAJOR, KTAIKO_VERSION_MINOR, KTAIKO_VERSION_PATCH},
+                       .chip_rev = 2, .uid = {1, 2, 3, 4, 5, 6, 7, 8}};
     char line[512];
     setvbuf(stdout, NULL, _IONBF, 0);
     while (fgets(line, sizeof(line), stdin)) {
         uint8_t in[64] = {0}, out[64];
-        for (int i = 0; i < 64 && line[2 * i] && line[2 * i] != '\n'; i++) {
-            unsigned v;
-            sscanf(line + 2 * i, "%2x", &v);
+        for (int i = 0; i < 64 && line[2 * i] && line[2 * i] != '\n' && line[2 * i] != '\r'; i++) {
+            unsigned v = 0;
+            if (sscanf(line + 2 * i, "%2x", &v) != 1) break;
             in[i] = (uint8_t)v;
         }
         int after;
@@ -75,11 +79,12 @@ int main(void) {
         }
         if (monitor_on) {   // one sample of each stream report after enabling the monitor
             uint16_t lv[KT_NCH] = {11, 22, 33, 44}, base[KT_NCH] = {2048, 1990, 2105, 4095};
-            proto_levels(out, 1234, lv, 0, 0x05, base, 3);
+            proto_levels(out, 1234, lv, 0, 0x05, base, 3, 2, 0x801);
             for (int i = 0; i < 64; i++) printf("%02x", out[i]);
             printf("\n");
             det_event_t e = {.t_us = 5678, .peak = 999, .ch = 3, .role = 3, .flags = DET_ACCEPTED};
-            proto_hit(out, &e);
+            monitor_hit_t h = {.event = e, .decided_us = 9000, .wait_us = 1234, .result = KEY_QUEUED, .key = 14};
+            proto_hit(out, &h, 10500);
             for (int i = 0; i < 64; i++) printf("%02x", out[i]);
             printf("\n");
             monitor_on = 0;

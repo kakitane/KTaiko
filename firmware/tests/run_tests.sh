@@ -13,9 +13,14 @@ CC="${CC:-gcc}"
 mkdir -p ../build-host
 "$CC" --version | head -1
 "$CC" -std=c11 -O2 -Wall -Wextra -Werror -D_USE_MATH_DEFINES -D_DEFAULT_SOURCE -I../src \
-  ../src/params.c ../src/detector.c ../src/settings_store.c ../src/outputs.c ../src/proto.c ../src/capture.c \
+  ../src/params.c ../src/detector.c ../src/settings_store.c ../src/outputs.c ../src/controls.c ../src/monitor.c ../src/proto.c ../src/capture.c \
   test_all.c -lm -o ../build-host/test_all.exe
 ../build-host/test_all.exe
+
+# Exercise J3 with simulated power and bus callbacks only.
+"$CC" -std=c11 -O2 -Wall -Wextra -Werror -I../src -I../host \
+  ../host/port.c ../host/commands.c test_host_port.c -o ../build-host/test_host_port.exe
+../build-host/test_host_port.exe
 
 # web/settings/proto.js <-> firmware protocol (needs Node.js; skipped with a note if it is missing)
 # the simulator reports the firmware version from CMakeLists.txt, so the version is defined in one place
@@ -38,10 +43,14 @@ else
 fi
 if command -v node >/dev/null 2>&1; then
   node gen_demo_params.js ../build-host/proto_sim.exe     # keep the demo table in sync with params.c
+  node gen_demo_waves.js                                  # keep the real-wave demo asset in sync
+  node web_demo_test.js
 fi
 if command -v node >/dev/null 2>&1; then
   echo; echo "web/settings/calib.js (auto-calibration):"
   node web_calib_test.js
   echo; echo "web/settings/presets.js (presets kept in the browser):"
   node web_presets_test.js
+  echo; echo "web/settings/simple.js (simple mode):"
+  node web_simple_test.js
 fi

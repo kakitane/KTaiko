@@ -13,6 +13,9 @@
 void capture_init(capture_t *c) { memset(c, 0, sizeof(*c)); }
 
 void capture_request(capture_t *c, uint8_t op, uint16_t pre, uint8_t chmask, uint8_t flagmask) {
+    // Seqlock: req_seq is odd while core0 updates the fields, even when stable for core1 to read.
+    c->req_seq++;
+    BARRIER();
     c->req_op = op;
     c->req_pre = pre;
     c->req_chmask = chmask;
@@ -26,12 +29,13 @@ capture_status_t capture_status(const capture_t *c) {
     uint32_t seq = c->req_seq;
     BARRIER();
     if (seq != c->ack_seq) {   // core1 has not picked it up yet: report what it will be
-        s.state = c->req_op == CAP_OP_ARM ? CAP_FILLING : CAP_IDLE;
+        s.state = c->req_op == CAP_OP_ARM ? (c->req_pre ? CAP_FILLING : CAP_WAITING) : CAP_IDLE;
         s.flags = 0;
         s.pre = c->req_op == CAP_OP_ARM ? c->req_pre : 0;
         s.count = 0;
         return s;
     }
+    BARRIER();
     s.state = c->state;
     s.flags = c->flags;
     s.pre = c->pre;
@@ -52,6 +56,7 @@ static void restart(capture_t *c) {
     c->count = 0;
     c->n_ev = 0;
     c->flags = 0;
+    c->pre_filled = 0;
     c->state = c->pre ? CAP_FILLING : CAP_WAITING;
 }
 
@@ -70,23 +75,29 @@ static void trigger(capture_t *c, uint32_t at, const det_event_t *e, const detec
         c->role[ch] = d->role[ch];
     }
     // `pre` frames (up to CAP_TRACE_DIV - 1 more) before the crossing, the rest after it; the window starts on
-    // a trace step so the trace lines up with the frames. at >= pre: every frame of it was recorded after arming.
-    c->end_count = (at - c->pre) / CAP_TRACE_DIV * CAP_TRACE_DIV + CAP_FRAMES;
+    // a trace step so the trace lines up with the frames. Bitmask aligns wrap-safely (CAP_TRACE_DIV = 16).
+    c->end_count = ((at - c->pre) & ~(CAP_TRACE_DIV - 1u)) + CAP_FRAMES;
     c->state = CAP_POST;
 }
 
 void capture_frame(capture_t *c, const uint16_t x[KT_NCH], const det_event_t *ev, int n, const detector_t *d) {
     uint32_t seq = c->req_seq;
-    if (seq != c->ack_seq) {
+    if (!(seq & 1u) && seq != c->ack_seq) {
         BARRIER();
         uint8_t op = c->req_op;
-        c->pre = c->req_pre;
-        c->chmask = c->req_chmask;
-        c->flagmask = c->req_flagmask;
-        if (op == CAP_OP_ARM) restart(c);
-        else c->state = CAP_IDLE;
+        uint16_t pre = c->req_pre;
+        uint8_t chm = c->req_chmask;
+        uint8_t flm = c->req_flagmask;
         BARRIER();
-        c->ack_seq = seq;
+        if (c->req_seq == seq) {
+            c->pre = pre;
+            c->chmask = chm;
+            c->flagmask = flm;
+            if (op == CAP_OP_ARM) restart(c);
+            else c->state = CAP_IDLE;
+            BARRIER();
+            c->ack_seq = seq;
+        }
     }
     uint8_t st = c->state;
     if (st == CAP_IDLE || st == CAP_DONE) return;
@@ -101,6 +112,9 @@ void capture_frame(capture_t *c, const uint16_t x[KT_NCH], const det_event_t *ev
         c->refr[t] = det_refractory_mask(d);
     }
     c->count = ++k;
+    // Once k passes pre + 256 (well past any scan_us <= 63 frames), pre-trigger history is permanently full
+    // even if the arm waits past a 32-bit count wrap (76.3 h).
+    if (!c->pre_filled && k >= (uint32_t)c->pre + 256u) c->pre_filled = 1;
 
     // the events of one decision share their first crossing; the trigger is the accepted one among those
     // that match, else the strongest
@@ -110,13 +124,14 @@ void capture_frame(capture_t *c, const uint16_t x[KT_NCH], const det_event_t *ev
         // decide() reports the time from the first crossing to this frame, both included
         uint32_t back = ev[i].delay_us / DET_FRAME_US;
         if (back < 1) back = 1;
-        if (back > k) back = k;
+        if (!c->pre_filled && back > k) back = k;
         cap_event_t *e = &c->ev[c->n_ev % CAP_EVENTS];
         e->at = k - back;
         e->e = ev[i];
         c->n_ev++;
+        int has_pre = c->pre_filled || e->at >= c->pre;
         if ((st == CAP_FILLING || st == CAP_WAITING) && c->flagmask && (c->chmask >> ev[i].ch & 1) &&
-            (ev[i].flags & c->flagmask) && e->at >= c->pre &&
+            (ev[i].flags & c->flagmask) && has_pre &&
             (best < 0 || ((ev[i].flags & DET_ACCEPTED) && !(ev[best].flags & DET_ACCEPTED)) ||
              ((ev[i].flags & DET_ACCEPTED) == (ev[best].flags & DET_ACCEPTED) && ev[i].peak > ev[best].peak))) {
             best = i;
@@ -127,12 +142,12 @@ void capture_frame(capture_t *c, const uint16_t x[KT_NCH], const det_event_t *ev
         trigger(c, best_at, &ev[best], d);
         st = CAP_POST;
     }
-    if (st == CAP_FILLING && k >= c->pre) c->state = st = CAP_WAITING;
-    if (st == CAP_WAITING && !c->flagmask && k > c->pre) {   // immediate: the frame just recorded
+    if (st == CAP_FILLING && (c->pre_filled || k >= c->pre)) c->state = st = CAP_WAITING;
+    if (st == CAP_WAITING && !c->flagmask && (c->pre_filled || k > c->pre)) {   // immediate: the frame just recorded
         trigger(c, k - 1, NULL, d);
         st = CAP_POST;
     }
-    if (st == CAP_POST && k >= c->end_count) {
+    if (st == CAP_POST && (int32_t)(k - c->end_count) >= 0) {
         BARRIER();   // the frames are in memory before core0 can see DONE
         c->state = CAP_DONE;
     }
@@ -148,13 +163,14 @@ void capture_gap(capture_t *c) {
 // ------------------------------------------------------------------ core0: the recording image
 static void put16(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
 
-// events whose first crossing lies inside the window, oldest first
+// events whose first crossing lies inside the window, oldest first (wrap-safe)
 static int window_events(const capture_t *c, const cap_event_t *out[CAP_EVENTS]) {
     uint32_t start = c->end_count - CAP_FRAMES, n = 0;
-    uint32_t first = c->n_ev > CAP_EVENTS ? c->n_ev - CAP_EVENTS : 0;
-    for (uint32_t i = first; i < c->n_ev; i++) {
-        const cap_event_t *e = &c->ev[i % CAP_EVENTS];
-        if (e->at >= start && e->at < c->end_count) out[n++] = e;
+    uint32_t keep = c->n_ev > CAP_EVENTS ? CAP_EVENTS : c->n_ev;
+    uint32_t first = c->n_ev - keep;
+    for (uint32_t j = 0; j < keep; j++) {
+        const cap_event_t *e = &c->ev[(first + j) % CAP_EVENTS];
+        if ((int32_t)(e->at - start) >= 0 && (int32_t)(e->at - c->end_count) < 0) out[n++] = e;
     }
     return (int)n;
 }

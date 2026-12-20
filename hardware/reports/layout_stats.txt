@@ -1,49 +1,72 @@
 Layout metrics of ktaiko.kicad_pcb
 
-track length top (F.Cu)       631.4 mm
-track length bottom (B.Cu)     51.4 mm
-signal copper on the bottom layer   50.2 mm (everything except GND)
-  +3V3 24.6, VBUS 17.4, SWCLK 2.5, SWDIO 1.9, VBIAS 1.5, RUN 1.3, UDM 1.0
-right-angle track corners: 2
-  GND 2
+track length top (F.Cu)      1212.0 mm
+track length bottom (B.Cu)    692.2 mm
+signal copper on the bottom layer  675.3 mm (everything except GND)
+  HOST_FAULT 66.7, HOST_EN 62.6, +3V3 54.8, HOST_DP 48.0, VBUS 47.9, HOST_DM 46.9, KEY6 38.6, KEY10 37.6, KEY7 24.5, KEY11 23.5, KEY5 23.3, KEY3 21.2, KEY9 21.0, MODE_BTN 20.6, KEY1 17.2, HOST_VBUS 16.3, KEY0 14.9, LED_SW 14.6, KEY8 14.6, KEY2 13.1, KEY4 11.1, LED_PC 7.2, VBUS_F 5.3, VBUS_ILIM 5.3, BOARD_ID 4.6, VBIAS 4.5, SWCLK 3.3, SWDIO 2.8, RUN 2.2, UDM 1.0
+right-angle track corners: 8
+  +3V3 3, GND 1, KEY0 1, KEY2 1, VBUS 1, VBUS_F 1
 
-vias: 136 GND, 15 other (14 of them fixed hand-placed, 1 from the autorouter)
-  +3V3 5, VBUS 4, UDM 2, RUN 1, SWCLK 1, SWDIO 1, VBIAS 1
+vias: 162 GND, 69 other (42 of them fixed hand-placed, 27 from the autorouter)
+  +3V3 11, KEY1 4, VBUS 4, BOARD_ID 2, HOST_DM 2, HOST_DP 2, HOST_EN 2, HOST_FAULT 2, HOST_VBUS 2, KEY0 2, KEY10 2, KEY11 2, KEY2 2, KEY3 2, KEY4 2, KEY5 2, KEY6 2, KEY7 2, KEY8 2, KEY9 2, LED_PC 2, LED_SW 2, MODE_BTN 2, UDM 2, VBUS_F 2, VBUS_ILIM 2, RUN 1, SWCLK 1, SWDIO 1, VBIAS 1
 
 group            net           top mm   bot mm  vias
-USB              UDP             11.5      0.0     0
-                 UDM             12.7      1.0     2
-                 USB_DP           4.5      0.0     0
-                 USB_DM           4.2      0.0     0
-BOOT strap       QSPI_SS         18.2      0.0     0
+USB              UDP             11.8      0.0     0
+                 UDM             13.3      1.0     2
+                 USB_DP           4.6      0.0     0
+                 USB_DM           4.1      0.0     0
+USB CC           CC1              3.3      0.0     0
+                 CC2              2.7      0.0     0
+USB Host         HOST_DP         11.6     48.0     2
+                 HOST_DM          6.4     46.9     2
+                 HOST_DP_C        7.8      0.0     0
+                 HOST_DM_C       12.0      0.0     0
+                 HOST_EN          4.4     62.6     2
+                 HOST_FAULT       3.6     66.7     2
+                 HOST_ILIM        1.3      0.0     0
+                 HOST_VBUS        4.6     16.3     2
+BOOT strap       QSPI_SS         11.4      0.0     0
+Board ID         BOARD_ID         6.7      4.6     2
 Core regulator   VREG_LX          4.0      0.0     0
                  VREG_AVDD        3.5      0.0     0
-                 DVDD            29.6      0.0     0
-Crystal          XIN              6.7      0.0     0
-                 XOUT             2.5      0.0     0
+                 DVDD            34.3      0.0     0
+Crystal          XIN              8.1      0.0     0
+                 XOUT             3.9      0.0     0
                  XTAL_O           3.3      0.0     0
-Sensor in        SEN0            17.5      0.0     0
-                 SEN1            18.2      0.0     0
-                 SEN2            20.0      0.0     0
-                 SEN3            21.2      0.0     0
-ADC in           AIN0            10.8      0.0     0
-                 AIN1            15.8      0.0     0
-                 AIN2            20.3      0.0     0
-                 AIN3            24.8      0.0     0
-Bias             VBIAS           25.6      1.5     1
-SWD / RUN        SWCLK           11.4      2.5     1
-                 SWDIO           14.8      1.9     1
-                 RUN             22.4      1.3     1
-Buttons / LEDs   BOOT_SW          4.5      0.0     0
-                 MODE_BTN        17.6      0.0     0
-                 LED_PC          37.5      0.0     0
-                 LED_PC_A         2.2      0.0     0
-                 LED_SW          28.2      0.0     0
-                 LED_SW_A         2.0      0.0     0
-Power            VBUS             4.9     17.4     4
-                 VBUS_F           8.9      0.0     0
-                 +3V3           124.8     24.6     5
-                 AVDD             9.1      0.0     0
+Sensor in        SEN0            11.8      0.0     0
+                 SEN1            10.9      0.0     0
+                 SEN2            10.8      0.0     0
+                 SEN3            11.5      0.0     0
+ADC in           AIN0            40.1      0.0     0
+                 AIN1            35.6      0.0     0
+                 AIN2            31.1      0.0     0
+                 AIN3            26.6      0.0     0
+Bias             VBIAS           26.1      4.5     1
+SWD / RUN        SWCLK           12.6      3.3     1
+                 SWDIO           15.3      2.8     1
+                 RUN             57.1      2.2     1
+Buttons / LEDs   BOOT_SW          5.1      0.0     0
+                 MODE_BTN        42.8     20.6     2
+                 LED_PC          34.3      7.2     2
+                 LED_PC_A         2.3      0.0     0
+                 LED_SW          31.7     14.6     2
+                 LED_SW_A         2.3      0.0     0
+Macro keys       KEY0             9.7     14.9     2
+                 KEY1            31.3     17.2     4
+                 KEY2            43.3     13.1     2
+                 KEY3            59.2     21.2     2
+                 KEY4            28.0     11.1     2
+                 KEY5            33.8     23.3     2
+                 KEY6             3.3     38.6     2
+                 KEY7            12.2     24.5     2
+                 KEY8            51.2     14.6     2
+                 KEY9            62.6     21.0     2
+                 KEY10           30.1     37.6     2
+                 KEY11           32.1     23.5     2
+Power            VBUS            13.5     47.9     4
+                 VBUS_F           4.5      5.3     2
+                 +3V3            92.3     54.8    11
+                 AVDD             8.0      0.0     0
 
-GND pour bottom 1806.5 mm2 = 90.7 % of the board (1991.1 mm2), 1 piece(s), largest 1806.5 mm2
-GND pour top    1341.3 mm2 = 67.4 % of the board (1991.1 mm2), 10 piece(s), largest 1158.5 mm2
+GND pour bottom 4322.9 mm2 = 85.9 % of the board (5031.1 mm2), 2 piece(s), largest 4310.7 mm2
+GND pour top    3871.4 mm2 = 76.9 % of the board (5031.1 mm2), 16 piece(s), largest 3446.3 mm2

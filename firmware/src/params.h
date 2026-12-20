@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #define KT_NCH 4
+#define KT_AUX_KEYS 12
 
 enum {   // drum zone a channel is assigned to
     ROLE_L_RIM = 0, ROLE_L_FACE = 1, ROLE_R_FACE = 2, ROLE_R_RIM = 3, ROLE_COUNT = 4
@@ -24,6 +25,11 @@ enum {
     SWB_Y = 0, SWB_B, SWB_A, SWB_X, SWB_L, SWB_R, SWB_ZL, SWB_ZR, SWB_MINUS, SWB_PLUS,
     SWB_LS, SWB_RS, SWB_HOME, SWB_CAPTURE,
     SWB_UP = 16, SWB_RIGHT, SWB_DOWN, SWB_LEFT, SWB_NONE = 255
+};
+
+enum {   // Switch mode controller type (P_SW_TYPE)
+    SW_TYPE_HORIPAD = 0,   // HORI 0F0D:0092 "HORIPAD S" (customisable buttons & roll spread)
+    SW_TYPE_TATACON = 1,   // HORI 0F0D:00F0 "Taiko Controller" (fixed ZL / LS / RS / ZR)
 };
 
 enum {
@@ -62,7 +68,13 @@ enum {
     P_FACE_TO_RIM_R = 55, // right face -> right rim
     P_RIM_TO_FACE_R = 56, // right rim -> right face
     P_FACE_RIM_LOCK_MS = 57, // after a face hit no rim for this long, and no face after a rim (1.2.0)
-    P_COUNT = 58
+    P_SW_TYPE = 58,      // Switch controller type: 0 = HORIPAD S (0F0D:0092), 1 = Taiko Controller (0F0D:00F0)
+    P_DROP_HELD = 59,    // 0 = queue repeated hits, 1 = discard when all mapped outputs are held
+    P_AUX_KEY = 60,      // [12] rev 1.0 K1..K12 keyboard usages, 0 = none
+    P_AUX_SW = 72,       // [12] rev 1.0 K1..K12 Switch buttons, SWB_NONE = none
+    P_FACE_LOCK_MS = 84, // after a face hit no other face for this long, 0 = off (1.6.0)
+    P_RIM_LOCK_MS = 85,  // after a rim hit no other rim for this long, 0 = off (1.6.0)
+    P_COUNT = 86
 };
 
 typedef struct {
@@ -75,6 +87,13 @@ extern const param_info_t PARAM_INFO[P_COUNT];
 typedef struct {
     int32_t v[P_COUNT];
 } kt_settings_t;
+
+// Board revisions (CMD_INFO board_rev): 1 = rev 0.1/0.2 (RP2040, never built), 2 = rev 0.3, 3 = rev 1.0.
+enum { KT_BOARD_REV03 = 2, KT_BOARD_REV10 = 3 };
+// The board the defaults are for, set once at start-up before the settings are loaded (default: rev 0.3).
+void params_set_board_rev(int rev);
+// Default of parameter id on that board: PARAM_INFO[id].def, except for the few that differ on rev 1.0.
+int32_t param_default(int id);
 
 void settings_defaults(kt_settings_t *s);
 // Returns 1 if id is valid and value within range (then stores it), 0 otherwise.

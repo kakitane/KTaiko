@@ -4,7 +4,8 @@
 
 // KTaiko settings page (WebUSB; WebHID with ?hid). Parameter ranges come from the device (PARAM_INFO), labels from below.
 'use strict';
-const { Client, FLAGS, CAP_STATE, PROTO_VERSION, fwOlder } = window.KTaikoProto;
+const { Client, FLAGS, OUTPUT, CAP_STATE, PROTO_VERSION, fwOlder } = window.KTaikoProto;
+const Simple = window.KTaikoSimple;
 // PC mode USB IDs: 1209:D0CA from firmware 1.0.0, 1209:0001 (pid.codes test ID) up to 0.5.2
 const VID = 0x1209, PIDS = [0xD0CA, 0x0001];
 
@@ -14,7 +15,7 @@ const ROLE_KEYS = ['l_rim', 'l_face', 'r_face', 'r_rim'];
 const LABELS = {
   refractory_ms: ['多重防止期間', 'ms', '叩いた後、同じセンサーで次の打撃を受け付けない期間です。二度打ち（多重反応）が起きる場合は上げてください。上げすぎると連打が反応しなくなります'],
   dyn_start_pct: ['多重防止しきい値', '%', '叩いた後、そのセンサーのしきい値を打撃の強さのこの % まで引き上げます（残響による二度打ちを防ぎます）。1 回叩いて 2 回以上反応する場合は上げてください。上げすぎると連打が反応しなくなります'],
-  dyn_tau_ms: ['しきい値減衰時間', 'ms', '引き上げたしきい値が元に戻るまでの時間です。残響が長い太鼓では長くしてください'],
+  dyn_tau_ms: ['しきい値減衰時間', 'ms', '打撃後に上がったしきい値が下がる速さを調整します。強打の後に弱い打撃が抜ける場合は短く、残響で二度打ちになる場合は長くしてください'],
   face_to_rim_pct: ['面→ふちのクロストーク', '%', '面を叩いたとき、同じ側のふちの反応がこの % 未満なら振動の漏れとして除外します。面を叩いてふちも反応する場合は上げてください'],
   rim_to_face_pct: ['ふち→面のクロストーク', '%', 'ふちを叩いたとき、同じ側の面の反応がこの % 未満なら振動の漏れとして除外します。ふちを叩いて面も反応する場合は上げてください'],
   face_to_rim_l_pct: ['左面→左ふちのクロストーク', '%', '左面を叩いたとき、左ふちの反応がこの % 未満なら除外します。左面を叩いて左ふちも反応する場合は上げてください'],
@@ -24,21 +25,25 @@ const LABELS = {
   xtalk_l2r_pct: ['左→右のクロストーク', '%', '左側を叩いたとき、右側の反応がこの % 未満なら除外します。左を叩いて右も反応する場合は上げ、左右同時の大音符で右が抜ける場合は下げてください'],
   xtalk_r2l_pct: ['右→左のクロストーク', '%', '右側を叩いたとき、左側の反応がこの % 未満なら除外します。右を叩いて左も反応する場合は上げ、左右同時の大音符で左が抜ける場合は下げてください'],
   face_rim_lock_ms: ['面⇔ふち排他期間', 'ms', '面の打撃を受け付けたあと、この時間はふちを受け付けません（ふちのあとの面も同じです）。面とふちが同時に反応する場合は上げてください。上げすぎると、面とふちを素早く続けて叩いたときに後の打撃が反応しなくなります。0 で無効になります（変更した場合は自動調整をやり直してください）'],
+  face_lock_ms: ['面同士の排他期間', 'ms', '片方の面を受け付けたあと、この時間はもう一方の面を受け付けません。左面と右面の誤反応を防ぎます。0 で無効（大音符の両手同時押しを優先する場合は 0 にしてください）'],
+  rim_lock_ms: ['ふち同士の排他期間', 'ms', '片方のふちを受け付けたあと、この時間はもう一方のふちを受け付けません。左ふちと右ふちの誤反応を防ぎます。0 で無効（大音符の両手同時押しを優先する場合は 0 にしてください）'],
   cross_mask_pct: ['クロストークマスク', '%', '打撃のあと、ほかのセンサーのしきい値を一時的に打撃の強さのこの % まで引き上げます（遅れて届く振動の誤検出を防ぎます）'],
   scan_us: ['判定期間', 'µs', '最初に反応してから各センサーの強さを比較する時間です。長いほど誤判定しにくくなりますが、遅延が増えます'],
   early_decide: ['早期確定', '', '最も強いセンサーが確定した時点で、判定期間の終了を待たずに判定して遅延を減らします'],
   led_hit: ['LED 点滅', '', '受け付けた打撃ごとにモード LED を一瞬消灯させます'],
+  drop_held: ['キー入力のスタック', '', 'キー/ボタン押下時間が終わらないうちに再入力された場合の処理方法です。スタックの場合は現在の入力が終わり次第保留されていた入力を処理し、スキップの場合はその入力は無かったものとして破棄します。AC挙動はスキップです。'],
   key_hold_ms: ['キー押下時間', 'ms', 'PC モードで 1 打あたりキーを押す時間です。メモ帳では入力されるのにゲームで反応しない場合は長くしてください'],
   sw_hold_ms: ['ボタン押下時間', 'ms', 'Switch モードで 1 打あたりボタンを押す時間です。ゲームで反応しない打撃がある場合は長くしてください'],
   sw_spread: ['連打用ボタン数', '個', '連打のとき、部位ごとのボタンを何個まで使い分けるかを指定します'],
+  sw_type: ['Switch コントローラー種別', '', 'Switch モードで認識させる HORI コントローラーの種類を選びます'],
 };
 const labelOf = (name) => (LABELS[name] || [name])[0];
 const DET_GROUPS = [
   ['多重防止', ['refractory_ms', 'dyn_start_pct', 'dyn_tau_ms']],
-  ['クロストーク', ['face_rim_lock_ms', 'face_to_rim_l_pct', 'rim_to_face_l_pct', 'face_to_rim_r_pct', 'rim_to_face_r_pct', 'face_to_rim_pct',
+  ['クロストーク', ['face_rim_lock_ms', 'face_lock_ms', 'rim_lock_ms', 'face_to_rim_l_pct', 'rim_to_face_l_pct', 'face_to_rim_r_pct', 'rim_to_face_r_pct', 'face_to_rim_pct',
     'rim_to_face_pct', 'xtalk_l2r_pct', 'xtalk_r2l_pct', 'cross_mask_pct']],   // per side from 1.1.0, one pair before
   ['判定速度', ['scan_us', 'early_decide']],
-  ['その他', ['led_hit']],
+  ['出力', ['drop_held', 'led_hit']],
 ];
 const SW_BUTTONS = [[0, 'Y'], [1, 'B'], [2, 'A'], [3, 'X'], [4, 'L'], [5, 'R'], [6, 'ZL'], [7, 'ZR'], [8, '−'], [9, '+'],
                     [10, 'Lスティック押し'], [11, 'Rスティック押し'], [12, 'HOME'], [13, 'キャプチャー'],
@@ -70,12 +75,16 @@ const $ = (id) => document.getElementById(id);
 let transportRef = null;
 let client = null, device = null, infos = [], values = [], byName = {};
 let runningMode = 0;   // INFO.mode of the active session (always 0 in PC mode)
+let uiMode = 'simple';
+const isSimple = () => uiMode === 'simple';
 let connSeq = 0;       // incremented on every connection/demo attempt to cancel superseded ones
 let busyOp = false;    // serialises bulk save / defaults / preset operations
 // parameter by name; undefined when the connected firmware does not have it (older firmware has fewer)
 const param = (name) => infos[byName[name]];
-const isReserved = (p) => (p.min === 0 && p.max === 0) || /^reserved\d+$/.test(p.name);
-const hitReasonJa = (flags) => (flags & FLAGS.ACCEPTED ? '受付' : flags & FLAGS.REJ_LOCK ? '面⇔ふち排他期間で除外' : 'クロストークとして除外');
+let hasAux = false;
+const isReserved = (p) => (p.min === 0 && p.max === 0) || /^reserved\d+$/.test(p.name) ||
+  (!hasAux && /^aux_(key|sw)\d+$/.test(p.name));
+const hitReasonJa = (flags) => (flags & FLAGS.ACCEPTED ? '受付' : flags & FLAGS.REJ_LOCK ? '排他期間で除外' : 'クロストークとして除外');
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -100,6 +109,7 @@ async function setValue(id, v) {
   values[id] = await client.set(id, v);
   setUnsaved(true);
   renderPresets();   // the 「今の設定」 mark follows every change
+  syncSimpleControls();
   return values[id];
 }
 
@@ -228,6 +238,155 @@ async function startDemo() {
 
 // End everything that belongs to the previous connection: after a reboot or an update the board starts
 // with its monitor off, so the page must not think it is still on.
+function setMonitorChecked(on) {
+  $('monOn').checked = $('monOnSimple').checked = on;
+}
+
+function syncSwTypeUi() {
+  const swTypeParam = param('sw_type');
+  const isTatacon = !!swTypeParam && values[swTypeParam.id] === 1;
+  if (swTypeParam) {
+    if (isSimple()) {
+      $('swTypeNote').textContent = isTatacon
+        ? 'タタコンとして認識されます。保存して Switch モードで起動すると反映されます。'
+        : 'USBコントローラーとして認識されます。保存して Switch モードで起動すると反映されます。';
+    } else {
+      $('swTypeNote').textContent = isTatacon
+        ? 'タタコン（0F0D:00F0 / Taiko Controller）として認識されます。ボタンはタタコン標準（左ふち = ZL、左面 = Lスティック押し、右面 = Rスティック押し、右ふち = ZR）に固定され、下のボタン割り当てと連打用ボタン数は使われません。変更は「保存」して Switch モードで起動すると反映されます。'
+        : 'USBコントローラー（0F0D:0092 / USB Controller）として認識されます。部位ごとのボタン割り当てと連打用ボタン数が使えます。変更は「保存」して Switch モードで起動すると反映されます。';
+    }
+  }
+  $('swHoripadBtns').classList.toggle('sw-disabled', isTatacon);
+  const resetPad = $('btnSwDefaults');
+  if (resetPad) resetPad.disabled = isTatacon;
+  $('swTable').querySelectorAll('select').forEach((el) => { el.disabled = isTatacon; });
+  const spreadEl = $('p-sw_spread');
+  if (spreadEl) {
+    spreadEl.disabled = isTatacon;
+    spreadEl.closest('.param').classList.toggle('sw-disabled', isTatacon);
+  }
+}
+
+function buildSimpleDet() {
+  const root = $('detSimple');
+  root.replaceChildren();
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  const refP = param('refractory_ms');
+  if (refP) {
+    const div = document.createElement('div');
+    div.className = 'param';
+    const lab = document.createElement('label');
+    lab.htmlFor = 's-refractory_ms';
+    lab.textContent = LABELS.refractory_ms[0];
+    const el = document.createElement('input');
+    el.type = 'number'; el.id = 's-refractory_ms'; el.min = refP.min; el.max = refP.max; el.value = values[refP.id];
+    el.addEventListener('change', async () => {
+      if (el.value.trim() === '') { el.value = values[refP.id]; return; }
+      const v = Math.round(Number(el.value));
+      if (!(v >= refP.min && v <= refP.max)) {
+        status(`${labelOf(refP.name)}: ${refP.min}〜${refP.max} の範囲で入力してください`, true);
+        el.value = values[refP.id];
+        return;
+      }
+      try { await setValue(refP.id, v); el.value = values[refP.id]; status('変更しました（未保存）'); if (chart) chart.redraw(); }
+      catch (e) { status(formatError(e), true); el.value = values[refP.id]; }
+    });
+    const unit = document.createElement('span');
+    unit.className = 'unit'; unit.textContent = LABELS.refractory_ms[1];
+    const help = document.createElement('small');
+    help.id = 'sh-refractory_ms';
+    help.textContent = `${LABELS.refractory_ms[2]}（${refP.min}〜${refP.max}、既定 ${refP.def}）`;
+    el.setAttribute('aria-describedby', help.id);
+    div.append(lab, el, unit, help);
+    grid.appendChild(div);
+  }
+
+  const xt = Simple.xtalkSummary(param, values);
+  if (xt) {
+    const div = document.createElement('div');
+    div.className = 'param';
+    const lab = document.createElement('label');
+    lab.htmlFor = 's-xtalk';
+    lab.textContent = 'クロストーク';
+    const el = document.createElement('input');
+    el.type = 'number'; el.id = 's-xtalk'; el.min = xt.lo; el.max = xt.hi; el.value = xt.value;
+    el.addEventListener('change', async () => {
+      const cur = Simple.xtalkSummary(param, values);
+      if (!cur) return;
+      if (el.value.trim() === '') { el.value = cur.value; return; }
+      const v = Math.round(Number(el.value));
+      const writes = Simple.xtalkWrites(v, param, values);
+      if (!writes) {
+        status(`クロストーク: ${cur.lo}〜${cur.hi} の範囲で入力してください`, true);
+        el.value = cur.value;
+        return;
+      }
+      await runBulk(async () => {
+        el.disabled = true;
+        try {
+          for (const [name, val] of writes) await setValue(byName[name], val);
+          status('クロストークを全方向に変更しました（未保存）');
+        } finally {
+          el.disabled = false;
+          syncSimpleControls();
+          if (chart) chart.redraw();
+        }
+      });
+    });
+    const unit = document.createElement('span');
+    unit.className = 'unit'; unit.textContent = '%';
+    const help = document.createElement('small');
+    help.id = 'sh-xtalk';
+    const note = document.createElement('span');
+    note.id = 's-xtalk-note';
+    help.append('叩いた部位以外のセンサーへの振動漏れを除外する強さです。別の部位が一緒に反応する場合は上げ、左右同時の大音符が抜ける場合は下げてください', note);
+    el.setAttribute('aria-describedby', help.id);
+    div.append(lab, el, unit, help);
+    grid.appendChild(div);
+  }
+
+  root.appendChild(grid);
+}
+
+function syncSimpleControls() {
+  const refP = param('refractory_ms');
+  if (refP) {
+    const sEl = $('s-refractory_ms');
+    const pEl = $('p-refractory_ms');
+    if (sEl && document.activeElement !== sEl && sEl.value !== String(values[refP.id])) sEl.value = values[refP.id];
+    if (pEl && document.activeElement !== pEl && pEl.value !== String(values[refP.id])) pEl.value = values[refP.id];
+  }
+  const xt = Simple.xtalkSummary(param, values);
+  if (xt) {
+    const el = $('s-xtalk');
+    const note = $('s-xtalk-note');
+    if (el && document.activeElement !== el && el.value !== String(xt.value)) el.value = xt.value;
+    if (note) note.textContent = xt.mixed ? `（現在は方向別に ${xt.min}〜${xt.max}%。変更すると全方向に適用します）` : '';
+    for (const name of [...xt.keys, 'cross_mask_pct']) {
+      const p = param(name);
+      const pEl = p && $('p-' + name);
+      if (pEl && document.activeElement !== pEl && pEl.value !== String(values[p.id])) pEl.value = values[p.id];
+    }
+  }
+}
+
+function applyUiMode(mode, persist) {
+  uiMode = mode === 'detail' ? 'detail' : 'simple';
+  document.body.classList.toggle('ui-simple', isSimple());
+  document.querySelectorAll('input[name=uiMode]').forEach((r) => { r.checked = r.value === uiMode; });
+  if (persist) Simple.saveUiMode(presetStore, uiMode);
+  if (isSimple() && waveRun) waveCancel().catch(() => {});
+  const hideSw = isSimple() && infos.length > 0 && !param('sw_type');
+  $('sSw').hidden = $('swLink').hidden = hideSw;
+  if (infos.length) { syncSwTypeUi(); syncSimpleControls(); }
+  if (!isSimple()) {
+    if (chart) chart.redraw();
+    if (wave) wave.redraw();
+  }
+}
+
 function stopSession() {
   if (client) { client.onLevels = null; client.onHit = null; }
   const old = transportRef;
@@ -239,7 +398,8 @@ function stopSession() {
   keyCaptureStop();
   ptReset();
   setUnsaved(false);   // the board starts again from its saved settings
-  $('monOn').checked = false;
+  setMonitorChecked(false);
+  showAuxKeys(0);
   waveStop('');
 }
 
@@ -254,6 +414,7 @@ function showFwNew(fw) {
 
 // Throws on failure (the caller reports it); returns false when the board runs in Switch mode.
 let devProto = 0;   // protocol version of the connected board
+let devBoardRev = 2;
 async function start(transport, demo, seq = ++connSeq) {
   clearLog();
   resetChart();
@@ -283,6 +444,8 @@ async function start(transport, demo, seq = ++connSeq) {
     }
     runningMode = info.mode;
     devProto = info.protoVersion;
+    devBoardRev = info.boardRev;
+    dcWin = DC_WINDOW[info.boardRev] || DC_WINDOW[2];
     await client.monitor(false);   // match the unticked box (the board may still stream from the last connection)
     if (seq !== connSeq) { await closeIfStillOurs(); return false; }
     const nextInfos = [];
@@ -295,9 +458,12 @@ async function start(transport, demo, seq = ++connSeq) {
     infos = nextInfos;
     byName = {};
     infos.forEach((p) => { byName[p.name] = p.id; });
+    // Both boards share a stable settings table. Omit unused physical keys from rev 0.3 backups and presets.
+    hasAux = devBoardRev === 3 && Array.from({ length: 12 }, (_, i) => i + 1)
+      .every((n) => param('aux_key' + n) && param('aux_sw' + n));
     values = nextValues;
-    $('devinfo').textContent = demo ? `デモ表示中（本体なし）— FW ${info.fw} の設定項目`
-      : `接続中 — FW ${info.fw}・ID ${info.uid}` + (info.loadResult === 0 ? '・設定は既定値' : '') +
+    $('devinfo').textContent = demo ? `デモ表示中（本体なし）— 基板 ${BOARD_NAME[info.boardRev]}・FW ${info.fw}`
+      : `接続中 — 基板 ${BOARD_NAME[info.boardRev] || '不明'}・FW ${info.fw}・ID ${info.uid}` + (info.loadResult === 0 ? '・設定は既定値' : '') +
       (info.resetByWatchdog ? '・前回はウォッチドッグにより再起動（応答停止を検出）' : '');
     build();
     showFwNew(demo ? '' : info.fw);
@@ -370,7 +536,11 @@ function paramRow(container, name) {
   lab.textContent = label;   // may be the name the board reports: text, never markup
   div.appendChild(lab);
   let el;
-  if (isBool(p)) {
+  if (name === 'drop_held') {
+    const choices = [[0, 'スタック'], [1, 'スキップ']];
+    el = div.appendChild(selectInput(p, choices));
+    div.insertAdjacentHTML('beforeend', `<span class="unit"></span><small>${help}（既定: ${choices[p.def]?.[1] ?? '—'}）</small>`);
+  } else if (isBool(p)) {
     div.appendChild(boolInput(p));
     el = div.querySelector('input');
     div.insertAdjacentHTML('beforeend', `<span class="unit"></span><small>${help}（既定: ${p.def ? '有効' : '無効'}）</small>`);
@@ -424,14 +594,14 @@ function keyCapture(p) {
   });
   return b;
 }
-// Zones set to the same key send that key for each of them (one press per hit).
+// Zones set to the same key share its hold interval.
 function keyDupNote() {
   const el = $('keyDup');
   if (!el) return;
   const by = {};
   ROLE_KEYS.forEach((rk, i) => { const p = param('key_' + rk); if (p) (by[values[p.id]] = by[values[p.id]] || []).push(ROLES[i]); });
   const dup = Object.entries(by).filter(([, zs]) => zs.length > 1).map(([v, zs]) => `${zs.join('・')} = ${keyName(Number(v))}`);
-  el.textContent = dup.length ? `同じキーが割り当てられている部位があります（${dup.join('、')}）。重複している部位を叩くと同じキーが入力されます。` : '';
+  el.textContent = dup.length ? `同じキーが割り当てられている部位があります（${dup.join('、')}）。` : '';
   el.hidden = !dup.length;
 }
 
@@ -442,6 +612,56 @@ function cell(name, label, make) {
   const p = param(name);
   if (p) td.appendChild(make(p)).setAttribute('aria-label', label); else td.textContent = '—';
   return td;
+}
+
+function resetMapping(params, title) {
+  return runBulk(async () => {
+    const changed = params.filter((p) => values[p.id] !== p.def);
+    if (!changed.length) { status(title + 'は既定値です'); return; }
+    if (!confirm(title + 'だけを既定に戻しますか？')) return;
+    try {
+      for (const p of changed) await setValue(p.id, p.def);
+      status(title + 'を既定に戻しました（未保存）');
+    } finally {
+      build();
+    }
+  });
+}
+
+const auxLabels = [];
+let auxHeld = 0;
+function showAuxKeys(mask, force = false) {
+  if (!force && mask === auxHeld) return;
+  auxHeld = mask;
+  auxLabels.forEach((label, i) => {
+    const held = !!(mask & (1 << i));
+    label.classList.toggle('held', held);
+    label.firstChild.textContent = 'K' + (i + 1) + (held ? ' 押下中' : '');
+  });
+}
+
+function buildAux() {
+  $('sAux').hidden = $('auxLink').hidden = !hasAux;
+  const groups = [$('auxTop'), $('auxLeft'), $('auxRight')];
+  groups.forEach((el) => el.replaceChildren());
+  auxLabels.length = 0;
+  if (!hasAux) return;
+  const sw = document.querySelector('input[name=auxMode]:checked').value === 'sw';
+  const names = sw ? SW_BUTTONS : [[0, 'なし'], ...Object.entries(KEY_NAME)];
+  const params = [];
+  for (let i = 0; i < 12; i++) {
+    const p = param((sw ? 'aux_sw' : 'aux_key') + (i + 1));
+    params.push(p);
+    const label = document.createElement('label');
+    const code = values[p.id];
+    const options = sw || !code || KEY_NAME[code] ? names : [...names, [code, keyName(code)]];
+    label.append('K' + (i + 1), selectInput(p, options));
+    groups[Math.floor(i / 4)].append(label);
+    auxLabels.push(label);
+  }
+  showAuxKeys(auxHeld, true);
+  document.querySelectorAll('input[name=auxMode]').forEach((r) => { r.onchange = buildAux; });
+  $('btnAuxDefaults').onclick = () => resetMapping(params, (sw ? 'Switch' : 'PC') + ' の本体キー配置');
 }
 
 const meters = [];
@@ -471,6 +691,7 @@ function build() {
     td4.append(m, dc); tr.appendChild(td4); tb.appendChild(tr);
     meters.push({ el: m, bar: m.querySelector('.bar'), thr: m.querySelector('.thr'), peak: m.querySelector('.peak'), dc, hold: 0, satUntil: 0 });
   }
+  buildSimpleDet();
   const det = $('detParams'); det.innerHTML = '';
   DET_GROUPS.forEach(([title, names]) => {
     if (!names.some(param)) return;   // none of them in this firmware
@@ -497,6 +718,8 @@ function build() {
   kp.appendChild(dup);
   keyDupNote();
   paramRow(kp, 'key_hold_ms');
+  const kh = $('p-key_hold_ms');
+  if (kh) kh.closest('.param').classList.add('detail-only');
   const sb = $('swTable').querySelector('tbody'); sb.innerHTML = '';
   ROLE_KEYS.forEach((rk, i) => {
     const tr = document.createElement('tr');
@@ -504,11 +727,40 @@ function build() {
     for (let k = 0; k < 4; k++) tr.appendChild(cell(`sw_${rk}_${k}`, `${ROLES[i]}のボタン ${k + 1}`, (p) => selectInput(p, SW_BUTTONS)));
     sb.appendChild(tr);
   });
+  const resetPad = $('btnSwDefaults');
+  const padButtons = infos.filter((p) => /^sw_[lr]_(rim|face)_[0-3]$/.test(p.name));
+  resetPad.hidden = padButtons.length !== 16;
+  resetPad.onclick = () => resetMapping(padButtons, 'Switch のボタン配置');
   const sp = $('swParams'); sp.innerHTML = '';
   paramRow(sp, 'sw_hold_ms');
   paramRow(sp, 'sw_spread');
+  const swTypeParam = param('sw_type');
+  const swTypeWrap = $('swTypeWrap');
+  swTypeWrap.hidden = !swTypeParam;
+  if (swTypeParam) {
+    const swTypeRadios = document.querySelectorAll('input[name=sw_type]');
+    const syncSwTypeRadios = () => swTypeRadios.forEach((x) => { x.checked = Number(x.value) === values[swTypeParam.id]; });
+    syncSwTypeRadios();
+    swTypeRadios.forEach((r) => {
+      r.onchange = async () => {
+        try {
+          await setValue(swTypeParam.id, Number(r.value));
+          syncSwTypeUi();
+          status('Switch コントローラー種別を変更しました（未保存）。保存して Switch モードで起動すると反映されます');
+        } catch (e) {
+          syncSwTypeRadios();
+          status(formatError(e), true);
+        }
+      };
+    });
+  }
+  const hideSw = isSimple() && !swTypeParam;
+  $('sSw').hidden = $('swLink').hidden = hideSw;
+  syncSwTypeUi();
+  buildAux();
   buildLegend();
   renderPresets();
+  syncSimpleControls();
 }
 
 const FULL = 2048;
@@ -657,7 +909,7 @@ function waveShow(cap) {
   });
   $('waveTable').hidden = false;
   const t = cap.trigger;
-  const trigWhy = t ? (t.flags & FLAGS.ACCEPTED ? '受け付けた打撃' : t.flags & FLAGS.REJ_LOCK ? '面⇔ふち排他期間で除外した反応' : 'クロストークとして除外した反応') : '';
+  const trigWhy = t ? (t.flags & FLAGS.ACCEPTED ? '受け付けた打撃' : t.flags & FLAGS.REJ_LOCK ? '排他期間で除外した反応' : 'クロストークとして除外した反応') : '';
   const notes = [t ? `トリガー: CH${t.ch} の${trigWhy}（強さ ${t.peak}、確定まで ${(t.delayUs / 1000).toFixed(2)} ms）`
                    : 'トリガー: なし（即時記録）'];
   if (cap.broken) notes.push('記録の途中で処理が一時停止したため（設定の保存など）、波形の一部が欠けています。');
@@ -666,6 +918,7 @@ function waveShow(cap) {
 }
 
 function showLevels(l) {
+  if (hasAux && $('monOn').checked) showAuxKeys(l.keys);
   // the least delayed report gives the offset; it may creep up by 0.2 ms/s (200 ppm), so a board clock that
   // runs slower than the page's does not move the hit markers away from their peaks over a long session.
   // A large forward jump (e.g. PC sleep/resume) resets the offset immediately.
@@ -673,12 +926,24 @@ function showLevels(l) {
   devOffset = !Number.isFinite(devOffset) || off - devOffset > 500 ? off : Math.min(off, devOffset + 0.002);
   if (chart) chart.addLevels(l.tMs, l.level, l.sat);
   if (calib) calibFrame(l);
-  $('dropped').textContent = `取りこぼし: ${l.dropped}` + (l.dropped ? '（0 でない場合はご連絡ください）' : '') +
-    (l.monDropped ? `　モニターに表示しきれなかった打撃: ${l.monDropped}（演奏には影響なし）` : '');
+  $('dropped').textContent = [l.pending && `保留中 ${l.pending}`, l.dropped && `取りこぼし ${l.dropped}`,
+    l.monDropped && `表示漏れ ${l.monDropped}`].filter(Boolean).join('　');
   const now = performance.now();
   const hasBase = devProto >= 2;   // older firmware does not send the baselines
   if (pt && hasBase) {
     pt.base = l.base.slice();
+    if (pt.keys && pt.keys.down !== l.keys) {
+      // Count one complete press from neutral. A short between neighbours must not pass as two keys.
+      const keys = pt.keys;
+      if (!l.keys) {
+        keys.done |= keys.single;
+        keys.single = 0;
+      } else {
+        keys.single = keys.down === 0 && !(l.keys & (l.keys - 1)) ? l.keys : 0;
+      }
+      keys.down = l.keys;
+      pt.baseShownAt = 0;
+    }
     if (!(pt.baseShownAt > now - 250)) { pt.baseShownAt = now; ptEval(); }
   }
   const markLeft = (pct) => `calc(${pct}% - ${(2 * pct / 100).toFixed(2)}px)`;   // keeps 2 px marker inside overflow:hidden
@@ -703,33 +968,47 @@ function showLevels(l) {
   });
 }
 
-// Input DC level (baseline): on rev 0.3 the 1.65 V bias reads about 1812 counts (1.46 V), not 2048, because
-// the 1 MOhm bias resistor is loaded by the ADC's sampling capacitor (~125 kHz per channel, ~8 MOhm to
-// ground). Measured on a rev 0.3 board; 1/10 of the ADC rate gave 2008. Accepted: 1812 +/- 200 counts (about
-// 1.30..1.62 V); wide enough for component tolerances, narrow enough to catch a bias resistor on a sensor
-// or a short.
-const DC_MIN = 1612, DC_MAX = 2012;
-const dcOk = (b) => b >= DC_MIN && b <= DC_MAX;
+// Input DC level (baseline), per board (INFO boardRev). Rev 0.3: the 1.65 V bias reads about 1812 counts (1.46 V),
+// not 2048: every ADC conversion takes charge from the input through the 1 MOhm bias resistor (about 1 pF at 125 ksps
+// per channel, ~8 MOhm to ground). Measured on a rev 0.3 board; 1/10 of the ADC rate gave 2008. Rev 1.0 (100 kOhm
+// bias): about 2020, estimated from the same load (not measured yet). Accepted: +/- 200 counts (about 10 % of the
+// bias). Outside it, a sensor or the input circuit leaks current (or is shorted).
+const DC_WINDOW = { 2: [1612, 2012], 3: [1820, 2220] };
+const BOARD_NAME = { 2: 'rev 0.3', 3: 'rev 1.0' };
+let dcWin = DC_WINDOW[2];
+const dcOk = (b) => b >= dcWin[0] && b <= dcWin[1];
 const volts = (counts) => (counts * 3.3 / 4096).toFixed(2);
 
 // ---- production test
-const PT_RANGES = { ptVbus: [4.75, 5.25], pt3v3: [3.23, 3.37], ptBias: [1.55, 1.68] };  // VBIAS with the firmware running: the ADC load lowers it to about 1.61 V
-let pt = null;   // {uid, fw, ch:[bool x4], base:[counts x4] | null}
+// VBIAS: rev 0.3 (100k/100k) ~1.61 V under ADC load; rev 1.0 (10k/10k) ~1.65 V (up to ~1.685 V at 3V3 = 3.37 V).
+// TP8 is an optional off-state screen with a local 100 mV tolerance, measured with J3 empty.
+const PT_RANGES = { ptVbus: [4.75, 5.25], pt3v3: [3.23, 3.37], ptBias: [1.55, 1.70], ptHost: [0, 0.1] };
+let pt = null;   // {uid, fw, boardRev, ch:[bool x4], base:[counts x4] | null}
 function ptEval() {
   if (!pt) return;
   const res = { volt: {}, ok: true };
   for (const [id, [lo, hi]] of Object.entries(PT_RANGES)) {
-    const v = parseFloat($(id).value);
+    if (id === 'ptHost' && pt.boardRev !== 3) continue;
+    const input = $(id);
+    const v = input.valueAsNumber;
+    const skipped = id === 'ptHost' && !input.value && !input.validity.badInput;
     const ok = v >= lo && v <= hi;
     res.volt[id] = Number.isFinite(v) ? v : null;
     $(id + 'R').textContent = `${lo}〜${hi} ` + (Number.isFinite(v) ? (ok ? '合格' : '不合格') : '');
-    res.ok = res.ok && ok;
+    res.ok = res.ok && (skipped || ok);
   }
   $('ptCh').textContent = pt.ch.map((v, c) => `CH${c} ${v ? '✔' : '・'}`).join('  ');
   res.ok = res.ok && pt.ch.every(Boolean);
+  if (pt.keys) {
+    const { done, down } = pt.keys;
+    res.keys = Array.from({ length: 12 }, (_, i) => !!(done & (1 << i)));
+    $('ptKeys').textContent = res.keys.map((ok, i) => 'K' + (i + 1) + (down & (1 << i) ? '↓' : ok ? '✓' : '·')).join(' ');
+    $('ptKeysR').textContent = res.keys.filter(Boolean).length + ' / 12';
+    res.ok = res.ok && done === 0xFFF && down === 0;
+  }
   const dcPass = !!pt.base && pt.base.every(dcOk);
   $('ptDc').textContent = pt.base ? pt.base.map((b, c) => `CH${c} ${volts(b)}`).join('  ') : '（モニターの値を待っています）';
-  $('ptDcR').textContent = `${volts(DC_MIN)}〜${volts(DC_MAX)} V ` + (pt.base ? (dcPass ? '合格' : '不合格') : '');
+  $('ptDcR').textContent = `${volts(dcWin[0])}〜${volts(dcWin[1])} V ` + (pt.base ? (dcPass ? '合格' : '不合格') : '');
   res.ok = res.ok && dcPass;
   const vis = {};
   document.querySelectorAll('.ptv').forEach((b) => { vis[b.dataset.k] = b.checked; res.ok = res.ok && b.checked; });
@@ -741,48 +1020,78 @@ function ptEval() {
 // a new board (or the end of the connection) starts with an empty form: nothing of the previous board remains
 function ptReset() {
   pt = null;
-  ['ptVbus', 'pt3v3', 'ptBias'].forEach((id) => { $(id).value = ''; $(id + 'R').textContent = PT_RANGES[id].join('〜'); });
+  Object.keys(PT_RANGES).forEach((id) => { $(id).value = ''; $(id + 'R').textContent = PT_RANGES[id].join('〜'); });
+  $('ptHostRow').hidden = true;
   document.querySelectorAll('.ptv').forEach((b) => { b.checked = false; });
   $('ptId').textContent = '-'; $('ptIdR').textContent = ''; $('ptDc').textContent = '-'; $('ptDcR').textContent = '';
   $('ptCh').textContent = 'CH0 ・ CH1 ・ CH2 ・ CH3';
+  $('ptKeysRow').hidden = true;
   $('ptResult').textContent = '未判定'; $('ptResult').className = '';
 }
 async function ptStart() {
   ptReset();
   const info = await client.info();
-  pt = { uid: info.uid, fw: info.fw, ch: [false, false, false, false], base: null, started: new Date().toISOString() };
-  $('ptId').textContent = `${info.uid} / ${info.fw}`;
+  pt = { uid: info.uid, fw: info.fw, boardRev: info.boardRev, ch: [false, false, false, false], base: null, started: new Date().toISOString() };
+  pt.chipRev = info.chipRev;
+  $('ptHostRow').hidden = info.boardRev !== 3;
+  if (hasAux && info.boardRev === 3) {
+    pt.keys = { down: null, single: 0, done: 0 };
+    $('ptKeysRow').hidden = false;
+  }
+  $('ptId').textContent = `${info.uid} / ${info.fw} (${BOARD_NAME[info.boardRev] || 'rev?'})` +
+    (info.chipRev == null ? '' : ` / RP2354A CHIP_ID.REVISION = ${info.chipRev}`);
   $('ptIdR').textContent = info.resetByWatchdog ? 'ウォッチドッグ再起動あり（要確認）' : '';
   await client.monitor(true);
-  $('monOn').checked = true;
+  setMonitorChecked(true);
   ptEval();
-  status('検査中: 電圧を入力し、各 CH を 1 回ずつ叩いてください');
+  status(pt.keys ? '各 CH を叩き、本体キーを 1 つずつ押して離してください' : '電圧を入力し、各 CH を 1 回ずつ叩いてください');
 }
 function ptSave() {
   const r = ptEval();
   if (!pt || !r) { status('先に「検査を始める」を押してください', true); return; }
-  const rec = { format: 'ktaiko-production-test', version: 1, uid: pt.uid, fw: pt.fw, started: pt.started,
+  const rec = { format: 'ktaiko-production-test', version: 1, uid: pt.uid, fw: pt.fw, boardRev: pt.boardRev, started: pt.started,
     finished: new Date().toISOString(), voltages: r.volt, channels: pt.ch, baseline_counts: pt.base, visual: r.visual, pass: r.ok };
+  if (pt.chipRev != null) rec.chipRev = pt.chipRev;
+  if (pt.keys) { rec.keys = r.keys; rec.keysDown = pt.keys.down; }
   downloadBlob(new Blob([JSON.stringify(rec, null, 1)], { type: 'application/json' }), `ktaiko-test-${pt.uid}.json`);
   status(r.ok ? '合格として記録しました' : '不合格 / 未完了として記録しました', !r.ok);
 }
 
 const counts = [0, 0, 0, 0];
-function clearLog() { $('hitLog').innerHTML = ''; counts.fill(0); $('hitCounts').textContent = ''; $('dropped').textContent = ''; }
+let sent = 0, queued = 0, discarded = 0;
+function clearLog() {
+  $('hitLog').replaceChildren();
+  counts.fill(0);
+  sent = queued = discarded = 0;
+  $('hitCounts').textContent = $('outputCounts').textContent = $('dropped').textContent = '';
+}
 function logHit(h) {
   // on the chart at the first threshold crossing, in the board's clock (the HIT time is the detector's own clock)
-  if (chart && Number.isFinite(devOffset)) chart.addHit(performance.now() - devOffset - h.delayUs / 1000, h.ch, h.role, h.peak, h.flags);
+  const result = h.output;
+  const submitted = result === OUTPUT.DIRECT || result === OUTPUT.QUEUED;
+  const dropped = result === OUTPUT.HELD || result === OUTPUT.FULL || result === OUTPUT.OFFLINE;
+  if (chart && Number.isFinite(devOffset))
+    chart.addHit(performance.now() - devOffset - (h.delayUs + h.ageUs) / 1000, h.ch, h.role, h.peak, h.flags, result, h.key, h.waitUs);
   if (pt && (h.flags & FLAGS.ACCEPTED)) { pt.ch[h.ch] = true; ptEval(); }
   const ok = h.flags & FLAGS.ACCEPTED;
   if (ok) counts[h.ch]++;
-  const why = hitReasonJa(h.flags);
+  let why = hitReasonJa(h.flags);
+  if (submitted) {
+    sent++;
+    if (result === OUTPUT.QUEUED) queued++;
+    why = `${result === OUTPUT.QUEUED ? '保留後に' : ''}${keyName(h.key)} 出力　待ち ${(h.waitUs / 1000).toFixed(2)} ms`;
+  } else if (dropped) {
+    discarded++;
+    why = result === OUTPUT.HELD ? '押下中のため破棄' : result === OUTPUT.FULL ? '保留上限で破棄' : 'USB 停止中';
+  }
   const li = document.createElement('li');
-  li.className = ok ? 'ok' : 'rej';
+  li.className = dropped ? 'bad' : ok ? 'ok' : 'rej';
   li.textContent = `${(h.tUs / 1000).toFixed(1)} ms  CH${h.ch} ${ROLES[h.role]}  強さ ${h.peak}  判定 ${(h.delayUs / 1000).toFixed(2)} ms  ${why}`;
   const log = $('hitLog');
   log.insertBefore(li, log.firstChild);
   while (log.children.length > 200) log.removeChild(log.lastChild);
-  $('hitCounts').textContent = '受付数: ' + counts.map((n, c) => `CH${c}=${n}`).join('  ');
+  $('hitCounts').textContent = '判定受付　' + counts.map((n, c) => `CH${c}=${n}`).join('  ');
+  if (sent || discarded) $('outputCounts').textContent = `キー出力 ${sent}（うち保留 ${queued}）　破棄 ${discarded}`;
 }
 
 const NO_MONITOR_DATA = 'モニターのデータが届きませんでした。本体をつなぎ直し、「接続」からやり直してください';
@@ -790,10 +1099,10 @@ const NO_MONITOR_DATA = 'モニターのデータが届きませんでした。�
 // ---- auto-calibration wizard in a dialog (web/settings/calib.js does the maths)
 // Steps: noise (drum untouched) -> each zone hit softly (the softest hit that should count: thresholds) ->
 // each zone hit normally (zones, gains, crosstalk ratios) -> each face hit near its rim (that side's face->rim
-// ratio) -> result, applied only when the user says so.
-const { detectHits, compute, frameMax, XT_KEYS } = window.KTaikoCalib;
-const CALIB_HITS = { weak: 5, normal: 8, edge: 5 };
-const CALIB_STEP = { noise: 0, weak: 1, normal: 2, edge: 3, result: 4 };
+// ratio) -> both faces together -> result, applied only when the user says so.
+const { detectHits, compute, frameMax, XT_KEYS, PAIR_FRAMES } = window.KTaikoCalib;
+const CALIB_HITS = { weak: 5, normal: 8, edge: 5, pair: 5 };
+const CALIB_STEP = { noise: 0, weak: 1, normal: 2, edge: 3, pair: 4, result: 5 };
 const EDGE_ZONES = [1, 2];   // left face, right face
 const perSideBoard = () => !!param('face_to_rim_l_pct');   // firmware 1.1.0 and later
 // face <-> rim time lock on (firmware 1.2.0): calibration keeps the same-side ratios low and skips the near-rim step
@@ -803,17 +1112,20 @@ let calibRows = null;    // proposal shown in the result: [label, now, proposed,
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const demoFocus = (z, weak) => { if (transportRef && transportRef.setFocus) transportRef.setFocus(z, weak); };
 
-// view: intro | noise | weak | normal | edge | result | stopped (message + retry) | fail (message only)
+// view: intro | noise | weak | normal | edge | pair | result | stopped (message + retry) | fail (message only)
 function calibView(view, msg) {
   const k = view in CALIB_STEP ? CALIB_STEP[view] : -1;
   [...$('calibSteps').children].forEach((li, i) => { li.classList.toggle('now', i === k); li.classList.toggle('done', i < k); });
   $('calibStepEdge').hidden = $('calibIntroEdge').hidden = lockOn();
-  const running = view === 'noise' || view === 'weak' || view === 'normal' || view === 'edge';
+  const running = view === 'noise' || Object.hasOwn(CALIB_HITS, view);
   $('calibIntro').hidden = view !== 'intro';
   $('btnCalibGo').hidden = view !== 'intro';
-  $('btnCalibNext').hidden = !(view === 'weak' || view === 'normal' || view === 'edge');
+  $('btnCalibNext').hidden = !Object.hasOwn(CALIB_HITS, view);
+  $('btnCalibNext').textContent = view === 'pair' ? '両面打ちをスキップ' : 'この部位をスキップして次へ';
   $('btnCalibStop').hidden = !running;
   $('btnCalibApply').hidden = view !== 'result';
+  $('btnCalibPair').hidden = view !== 'result';
+  if (view !== 'result') $('btnCalibPair').onclick = null;
   $('btnCalibRetry').hidden = !(view === 'result' || view === 'stopped');
   $('btnCalibClose').hidden = running;
   $('calibCount').replaceChildren();
@@ -831,6 +1143,7 @@ function calibOpen() {
 function calibFrame(l) {
   const f = l.level.slice();
   f.sat = l.sat;
+  f.tMs = l.tMs;
   if (calib.quiet < 3) {
     calib.quiet = frameMax(f, calib.weight) < calib.thr ? calib.quiet + 1 : 0;
     return;
@@ -840,20 +1153,22 @@ function calibFrame(l) {
 }
 function calibProgress() {
   if (!calib || !(calib.phase in CALIB_HITS)) return;
-  const need = CALIB_HITS[calib.phase], hits = detectHits(calib.frames, calib.thr, 15, calib.weight), n = Math.min(hits.length, need);
+  const pair = calib.phase === 'pair';
+  const need = CALIB_HITS[calib.phase], hits = detectHits(calib.frames, calib.thr, 15, calib.weight, pair), n = Math.min(hits.length, need);
   const edge = calib.phase === 'edge';
-  const stepMsg = edge ? `${ROLES[calib.zone]}のふちに近いところを、普段の強さで ${need} 回叩いてください`
+  const stepMsg = pair ? `左右の面を同時に、1秒間隔で ${need} 回叩いてください`
+    : edge ? `${ROLES[calib.zone]}のふちに近いところを、普段の強さで ${need} 回叩いてください`
     : `${ROLES[calib.zone]}を、` + (calib.phase === 'weak' ? 'ゲームで反応してほしい一番弱い強さで' : '普段の強さで') + ` ${need} 回叩いてください`;
   if ($('calibStep').textContent !== stepMsg) $('calibStep').textContent = stepMsg;
-  const where = edge ? `面 ${EDGE_ZONES.indexOf(calib.zone) + 1} / 2` : `部位 ${calib.zone + 1} / 4`;
+  const where = pair ? '両面打ち' : edge ? `面 ${EDGE_ZONES.indexOf(calib.zone) + 1} / 2` : `部位 ${calib.zone + 1} / 4`;
   const txt = `${n} / ${need}　${where}` + (hits.length ? `　直前の打撃の強さ ${Math.max(...hits[hits.length - 1])}` : '');
   if (calib.lastTxt !== txt) {
     calib.lastTxt = txt;
-    const dots = document.createElement('span'); dots.className = 'dots ' + (ROLE_KEYS[calib.zone].endsWith('rim') ? 'rim' : 'face'); dots.textContent = '●'.repeat(n) + '○'.repeat(need - n);
+    const dots = document.createElement('span'); dots.className = 'dots ' + (!pair && ROLE_KEYS[calib.zone].endsWith('rim') ? 'rim' : 'face'); dots.textContent = '●'.repeat(n) + '○'.repeat(need - n);
     $('calibCount').replaceChildren(dots, txt);
   }
-  // the last hit's sample takes its report and the next two: finish when those have arrived too
-  if (hits.length >= need && calib.until === undefined) calib.until = calib.frames.length + 2;
+  // Finish only after the last sample's entire window has arrived.
+  if (hits.length >= need && calib.until === undefined) calib.until = calib.frames.length + (pair ? PAIR_FRAMES : 3) - 1;
   if (calib.until !== undefined && calib.frames.length >= calib.until && calib.done) calib.done();
 }
 function calibAbort(msg) {
@@ -866,17 +1181,17 @@ function calibWaitStep(run) {
   return new Promise((resolve) => {
     let settled = false;
     let timer = null;
-    const finish = (timedOut) => {
+    const finish = (complete, timedOut = false) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      if (timedOut && calib === run) status('60 秒経過したため次の部位へ進みました', true);
-      resolve();
+      if (timedOut && calib === run) status(run.phase === 'pair' ? '両面打ちをスキップしました' : '60 秒経過したため次の部位へ進みました', true);
+      resolve(complete);
     };
-    run.done = () => finish(false);
+    run.done = () => finish(true);
     run.skip = () => finish(false);
     calibProgress();
-    timer = setTimeout(() => finish(true), 60000);
+    timer = setTimeout(() => finish(false, true), 60000);
   });
 }
 async function calibRun() {
@@ -889,7 +1204,7 @@ async function calibRun() {
   calibView('noise', '太鼓に触れないでください');
   await client.monitor(true);   // also when the box is ticked: the board may have restarted meanwhile
   if (calib !== run) return;
-  $('monOn').checked = true;
+  setMonitorChecked(true);
   demoFocus('quiet');
   for (let s = 5; s > 0 && calib === run; s--) { $('calibStep').textContent = `太鼓に触れないでください。ノイズを測っています…あと ${s} 秒`; await sleep(1000); }
   if (calib !== run) return;
@@ -923,11 +1238,34 @@ async function calibRun() {
     if (calib !== run) return;
     run.edge[side] = detectHits(run.frames, thr.normal, 15, weight).slice(0, CALIB_HITS.edge);
   }
+  const cur = { gain, defThreshold: [0, 1, 2, 3].map((c) => infos[byName['ch_threshold' + c]].def),
+    dynTauMs: values[byName.dyn_tau_ms], crossMaskPct: values[byName.cross_mask_pct] };
+  // Report bad wiring or insufficient single hits before asking for the optional paired hits.
+  const single = compute(noise, run.weak, run.normal, cur, run.edge, perSideBoard(), lockOn());
+  if (!single.ok) {
+    demoFocus(null);
+    calib = null;
+    showCalib(single);
+    return;
+  }
+  return calibPair({ single, noise, cur, weak: run.weak, normal: run.normal, edge: run.edge, weight, thr: thr.normal });
+}
+
+// Retain only the single-hit samples for a retry, never the previous pair frames.
+async function calibPair(data) {
+  calibRows = null;
+  const run = calib = { phase: 'pair', frames: [], quiet: 0, weight: data.weight, thr: data.thr };
+  calibView('pair');
+  demoFocus('pair', false);
+  const complete = await calibWaitStep(run);
+  if (calib !== run) return;
   demoFocus(null);
-  const cur = { gain, defThreshold: [0, 1, 2, 3].map((c) => infos[byName['ch_threshold' + c]].def) };
-  const r = compute(noise, run.weak, run.normal, cur, run.edge, perSideBoard(), lockOn());
   calib = null;
-  showCalib(r);
+  const pairs = complete ? detectHits(run.frames, run.thr, 15, run.weight, true).slice(0, CALIB_HITS.pair) : [];
+  showCalib(complete ? compute(data.noise, data.weak, data.normal, data.cur, data.edge, perSideBoard(), lockOn(), pairs) : data.single);
+  $('btnCalibPair').onclick = () => {
+    if (client && !calib && !busyOp) calibPair(data).catch(calibError);
+  };
 }
 function showCalib(r) {
   const out = $('calibResult');
@@ -961,20 +1299,40 @@ function showCalib(r) {
   });
   const m = r.measured, fmt = (v) => (v == null ? '—' : v);
   calibView('result', '提案内容を確認し、問題なければ「提案を適用する」を押してください');
-  out.replaceChildren(
-    para('note', [`測定結果（CH0〜CH3、調整後の感度換算）: ノイズ最大 ${(m.noiseNew || m.noise).join(' / ')}、弱打の最小値 ${m.weakMin.map(fmt).join(' / ')}、` +
-      'クロストーク最大値 ' + xt.map((n) => `${labelOf(n).replace('のクロストーク', '')} ${Math.round(m.leak[n] * 100)}%`).join('・')]),
-    table,
-    ...(r.notes.length ? [para('note', r.notes)] : []));
+  const pairSummary = m.paired ? [`両面打ち　有効 ${m.paired.used} / ${m.paired.total} 組`,
+    ...m.paired.changes.map(({ key, before, after }) => `${labelOf(key)}　単打のみ ${before}% → 補正後 ${after}%`)] : [];
+  if (m.paired && m.paired.clipped) pairSummary.push(`飽和した ${m.paired.clipped} 組を除外しました。再測定は少し弱めに叩いてください。`);
+  const measNote = para('note', [`測定結果（CH0〜CH3、調整後の感度換算）: ノイズ最大 ${(m.noiseNew || m.noise).join(' / ')}、弱打の最小値 ${m.weakMin.map(fmt).join(' / ')}、` +
+    'クロストーク最大値 ' + xt.map((n) => `${labelOf(n).replace('のクロストーク', '')} ${Math.round(m.leak[n] * 100)}%`).join('・')]);
+  if (isSimple()) {
+    const changed = rows.filter(([, a, b]) => String(a) !== String(b)).length;
+    const summary = para('calib-summary', [changed ? `${changed} 項目を変更する提案を作成しました。` : '現在の設定から変更はありません。']);
+    const details = document.createElement('details');
+    details.className = 'calib-details';
+    const sum = document.createElement('summary');
+    sum.textContent = '詳細を見る';
+    details.append(sum, ...(pairSummary.length ? [para('calib-pairs', pairSummary)] : []), measNote, table);
+    out.replaceChildren(
+      summary,
+      ...(m.paired && m.paired.clipped ? [para('note', [`飽和した ${m.paired.clipped} 組を除外しました。再測定は少し弱めに叩いてください。`])] : []),
+      ...(r.notes.length ? [para('note', r.notes)] : []),
+      details);
+  } else {
+    out.replaceChildren(
+      ...(pairSummary.length ? [para('calib-pairs', pairSummary)] : []),
+      measNote,
+      table,
+      ...(r.notes.length ? [para('note', r.notes)] : []));
+  }
 }
-function calibStart() {
-  calibRun().catch((e) => { calib = null; demoFocus(null); calibView('stopped', formatError(e)); });
-}
+function calibError(e) { calib = null; demoFocus(null); calibView('stopped', formatError(e)); }
+function calibStart() { calibRun().catch(calibError); }
 async function calibApply() {
   const rows = calibRows;
   if (!rows || !client || busyOp) return;
   busyOp = true;
-  ['btnCalibApply', 'btnCalibRetry', 'btnCalibClose'].forEach((id) => { $(id).disabled = true; });
+  const buttons = ['btnCalibApply', 'btnCalibPair', 'btnCalibRetry', 'btnCalibClose'];
+  buttons.forEach((id) => { $(id).disabled = true; });
   try {
     for (const [, , , name, v] of rows) await setValue(byName[name], v);
     build();
@@ -982,10 +1340,12 @@ async function calibApply() {
     $('calibDlg').close();
     status('提案を適用しました（未保存）。叩いて確かめてから「保存」を押してください');
   } catch (e) {
+    // Some gains may already have changed, so the old samples cannot be reused.
+    $('btnCalibPair').hidden = true;
     $('calibStep').textContent = formatError(e);
   } finally {
     busyOp = false;
-    ['btnCalibApply', 'btnCalibRetry', 'btnCalibClose'].forEach((id) => { $(id).disabled = false; });
+    buttons.forEach((id) => { $(id).disabled = false; });
   }
 }
 
@@ -1043,13 +1403,14 @@ let presets = presetStore ? Presets.load(presetStore) : [];
 
 function renderPresets() {
   const ul = $('presetList');
+  const available = infos.filter((p) => !isReserved(p));
   ul.replaceChildren(...presets.map((p) => {
     const li = document.createElement('li');
     const name = document.createElement('span');
     name.className = 'preset-name';
     name.textContent = p.name;   // typed by the user: text, never markup
     li.appendChild(name);
-    if (Presets.matches(p, infos, values)) {
+    if (Presets.matches(p, available, values)) {
       const cur = document.createElement('span');
       cur.className = 'preset-cur';
       cur.textContent = '← 今の設定';
@@ -1082,7 +1443,7 @@ function savePreset() {
   const name = Presets.normalizeName($('presetName').value);
   if (!name) { status(`名前を 1〜${Presets.MAX_NAME} 文字で入力してください`, true); return; }
   if (Presets.find(presets, name) && !confirm(`プリセット「${name}」を今の設定で上書きしますか？`)) return;
-  if (!storePresets(Presets.upsert(presets, name, Presets.paramsFrom(infos, values)))) return;
+  if (!storePresets(Presets.upsert(presets, name, Presets.paramsFrom(infos.filter((p) => !isReserved(p)), values)))) return;
   $('presetName').value = '';
   status(`今の設定をプリセット「${name}」として保存しました`);
 }
@@ -1185,6 +1546,8 @@ window.addEventListener('load', () => {
   const q = new URLSearchParams(location.search);
   if (q.has('dev') || q.has('demo')) $('btnDemo').hidden = false;
   if (q.has('dev')) ['ptestSection', 'chartCsv', 'waveCsv'].forEach((id) => { $(id).hidden = false; });
+  applyUiMode(Simple.loadUiMode(presetStore, location.search), false);
+  document.querySelectorAll('input[name=uiMode]').forEach((r) => { r.onchange = () => applyUiMode(r.value, true); });
   $('btnDemo').onclick = startDemo;
   initChart();
   initWave();
@@ -1204,11 +1567,18 @@ window.addEventListener('load', () => {
   // the guide can be closed and opened again until the board is connected again
   $('bootClose').onclick = () => { $('bootPanel').hidden = true; $('btnBootGuide').hidden = !inUpdate; };
   $('btnBootGuide').onclick = () => { $('bootPanel').hidden = false; $('btnBootGuide').hidden = true; };
-  $('monOn').onchange = async (e) => {
+  const toggleMonitor = async (e) => {
     const want = e.target.checked;
-    try { await client.monitor(want); status(want ? 'モニター表示中' : 'モニター停止'); }
-    catch (err) { e.target.checked = !want; status(formatError(err), true); }
+    setMonitorChecked(want);
+    try {
+      await client.monitor(want);
+      if (!want) { showAuxKeys(0); $('dropped').textContent = ''; }
+      status(want ? 'モニター表示中' : 'モニター停止');
+    }
+    catch (err) { setMonitorChecked(!want); status(formatError(err), true); }
   };
+  $('monOn').onchange = toggleMonitor;
+  $('monOnSimple').onchange = toggleMonitor;
   $('btnExport').onclick = exportSettings;
   $('btnCalib').onclick = calibOpen;
   $('btnCalibGo').onclick = calibStart;
@@ -1218,7 +1588,10 @@ window.addEventListener('load', () => {
   $('btnCalibApply').onclick = calibApply;
   $('btnCalibClose').onclick = () => $('calibDlg').close();
   // Esc or 閉じる while measuring stops the measurement
-  $('calibDlg').addEventListener('close', () => { if (calib) { calibAbort(''); status('自動調整を中止しました'); } });
+  $('calibDlg').addEventListener('close', () => {
+    $('btnCalibPair').onclick = null;
+    if (calib) { calibAbort(''); status('自動調整を中止しました'); }
+  });
   $('btnImport').onclick = () => $('importFile').click();
   $('importFile').onchange = (e) => {
     if (e.target.files[0]) importSettings(e.target.files[0]).catch((err) => status(formatError(err), true));
@@ -1230,7 +1603,7 @@ window.addEventListener('load', () => {
   if (!presetStore) { $('presetNoStore').hidden = false; $('presetName').disabled = true; $('btnPresetSave').disabled = true; }
   $('btnPtStart').onclick = () => ptStart().catch((e) => status(formatError(e), true));
   $('btnPtSave').onclick = ptSave;
-  ['ptVbus', 'pt3v3', 'ptBias'].forEach((id) => { $(id).oninput = ptEval; });
+  Object.keys(PT_RANGES).forEach((id) => { $(id).oninput = ptEval; });
   document.querySelectorAll('.ptv').forEach((b) => { b.onchange = ptEval; });
   $('btnClearLog').onclick = clearLog;
   $('status').onclick = () => { $('status').hidden = true; };

@@ -25,6 +25,10 @@ SPDX-License-Identifier: Apache-2.0
   </div>
   <div id="conn">
     <span id="devinfo">未接続</span>
+    <div id="uiModeWrap" class="segmented ui-mode" role="radiogroup" aria-label="表示モード">
+      <label><input type="radio" name="uiMode" value="simple">簡単</label>
+      <label><input type="radio" name="uiMode" value="detail">詳細</label>
+    </div>
     <button id="btnDemo" hidden>デモ表示（本体なし）</button>   <!-- developer: shown with ?dev -->
     <button id="btnBootGuide" hidden>更新の手順</button>
     <button id="btnConnect" class="primary">接続</button>
@@ -35,7 +39,7 @@ SPDX-License-Identifier: Apache-2.0
   このブラウザでは本体に接続できません。PC の Chrome または Edge で開いてください。
 </div>
 <div id="demoBanner" class="demo" hidden>
-  デモ表示中です。設定変更はこの画面内だけで動作し、モニターにはサンプルデータが表示されます。
+  デモ表示中です。設定変更はこの画面内だけで動作し、モニターには実機で測定した波形データが表示されます。
 </div>
 <div id="fwNew" class="info" hidden>
   新しいファームウェア <b id="fwNewVer"></b> があります（この本体は <span id="fwNewCur"></span>）。<a href="https://github.com/kakitane/KTaiko/tree/master/firmware/release" target="_blank" rel="noopener">ダウンロード</a>
@@ -68,11 +72,12 @@ SPDX-License-Identifier: Apache-2.0
   <a href="#sMode">モード</a>
   <a href="#sCalib">自動調整</a>
   <a href="#sCh">センサー</a>
-  <a href="#sChart">レベルのグラフ</a>
-  <a href="#sWave">打撃の波形</a>
+  <a href="#sChart" class="detail-only">レベルのグラフ</a>
+  <a href="#sWave" class="detail-only">打撃の波形</a>
   <a href="#sDet">判定</a>
   <a href="#sKeys">PC のキー</a>
-  <a href="#sSw">Switch のボタン</a>
+  <a href="#sSw" id="swLink">Switch モード</a>
+  <a href="#sAux" id="auxLink" hidden>本体キー</a>
 </nav>
 
 <div class="col-main">
@@ -94,17 +99,21 @@ SPDX-License-Identifier: Apache-2.0
   </section>
 
   <section id="sCh">
-    <h2>センサー（チャンネル）</h2>
-    <p class="note">CH0〜CH3 はコネクタの接続先（外から見て左から順）、部位はそのセンサーに割り当てる場所です。しきい値未満の反応は無視します。感度はセンサーごとの出力差をそろえる倍率です。</p>
+    <h2>センサー</h2>
+    <p class="note detail-only">CH0〜CH3 はコネクタの接続先、部位はそのセンサーに割り当てる場所です。しきい値未満の反応は無視します。感度はセンサーごとの出力差をそろえる倍率です。</p>
+    <p class="note simple-only">しきい値未満の反応は無視します。反応しにくい場合は下げ、勝手に反応する場合は上げてください。</p>
+    <div class="row simple-only simple-mon">
+      <label class="choice"><input type="checkbox" id="monOnSimple"> 叩いて反応を確認する</label>
+    </div>
     <table id="chTable">
       <thead><tr><th>CH</th><th>部位</th><th>しきい値</th><th>感度 %</th><th>レベル</th></tr></thead>
       <tbody></tbody>
     </table>
   </section>
 
-  <section id="sChart">
+  <section id="sChart" class="detail-only">
     <h2>レベルのグラフ</h2>
-    <p class="note">各 CH の信号レベルの推移を表示します。点線＝しきい値、●＝受付、○＝除外（クロストーク／排他期間）、上端の赤＝飽和。</p>
+    <p class="note">点線＝しきい値、●＝受付、○＝判定除外、×＝出力破棄、上端の赤＝飽和。</p>
     <div class="row chart-controls">
       <span id="chartLegend" class="chart-legend"></span>
       <label>表示 <select id="chartWindow">
@@ -121,7 +130,7 @@ SPDX-License-Identifier: Apache-2.0
     </div>
   </section>
 
-  <section id="sWave">
+  <section id="sWave" class="detail-only">
     <h2>打撃の波形</h2>
     <p class="note">1 回の打撃の波形を表示します。点線＝しきい値（打撃後に上がって元に戻る）、灰色＝多重防止期間、縦の点線＝トリガー位置。● ○ はレベルのグラフと同じです。</p>
     <p id="waveOld" class="note bad" hidden>この本体のファームウェアは波形の記録に対応していません。ファームウェアを更新してください。</p>
@@ -160,7 +169,8 @@ SPDX-License-Identifier: Apache-2.0
 
   <section id="sDet">
     <h2>判定</h2>
-    <div id="detParams"></div>
+    <div id="detSimple" class="simple-only"></div>
+    <div id="detParams" class="detail-only"></div>
   </section>
 
   <section id="sKeys">
@@ -169,22 +179,56 @@ SPDX-License-Identifier: Apache-2.0
   </section>
 
   <section id="sSw">
-    <h2>Switch モードのボタン</h2>
-    <p class="note">部位ごとに使うボタンを左から順に割り当てます。2 番目以降は連打時に使われます。</p>
-    <table id="swTable"><thead><tr><th>部位</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody></tbody></table>
-    <div id="swParams" class="grid"></div>
+    <h2>Switch モード</h2>
+    <div id="swTypeWrap" class="sw-type" hidden>
+      <div class="row">
+        <span id="swTypeTitle" class="sw-type-label">コントローラー種別</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="swTypeTitle">
+          <label><input type="radio" name="sw_type" value="0">USBコントローラー</label>
+          <label><input type="radio" name="sw_type" value="1">タタコン</label>
+        </div>
+      </div>
+      <p id="swTypeNote" class="note"></p>
+    </div>
+    <div id="swHoripadBtns" class="detail-only">
+      <div class="row">
+        <p class="note">左から順に割り当てます。2 番目以降は連打用です。</p>
+        <button id="btnSwDefaults">ボタン配置を既定に戻す</button>
+      </div>
+      <table id="swTable"><thead><tr><th>部位</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div id="swParams" class="grid detail-only"></div>
+  </section>
+
+  <section id="sAux" hidden>
+    <h2>本体キー</h2>
+    <p class="note">モニターを有効にすると、押しているキーが光ります。</p>
+    <div class="row">
+      <div class="segmented" role="radiogroup" aria-label="本体キーの割り当て先">
+        <label><input type="radio" name="auxMode" value="key" checked>PC</label>
+        <label><input type="radio" name="auxMode" value="sw">Switch</label>
+      </div>
+      <button id="btnAuxDefaults">配置を既定に戻す</button>
+    </div>
+    <div id="auxLayout">
+      <div id="auxTop" role="group" aria-label="上段"></div>
+      <div id="auxLeft" class="aux-cross" role="group" aria-label="左側"></div>
+      <div id="auxRight" class="aux-cross" role="group" aria-label="右側"></div>
+    </div>
   </section>
 
   <section id="ptestSection" hidden>   <!-- developer: shown with ?dev -->
     <details id="ptest">
-      <summary><b>出荷検査</b>（販売する基板を 1 枚ずつ確認します）</summary>
+      <summary><b>出荷検査</b></summary>
       <table class="ptest">
         <tr><td>基板 ID / FW</td><td id="ptId">-</td><td id="ptIdR"></td></tr>
         <tr><td>VBUS（TP1）V</td><td><input type="number" step="0.01" id="ptVbus"></td><td id="ptVbusR">4.75〜5.25</td></tr>
         <tr><td>3V3（TP2）V</td><td><input type="number" step="0.01" id="pt3v3"></td><td id="pt3v3R">3.23〜3.37</td></tr>
-        <tr><td>VBIAS（TP4）V</td><td><input type="number" step="0.01" id="ptBias"></td><td id="ptBiasR">1.55〜1.68</td></tr>
+        <tr><td>VBIAS（TP4）V</td><td><input type="number" step="0.01" id="ptBias"></td><td id="ptBiasR">1.55〜1.70</td></tr>
+        <tr id="ptHostRow" hidden><td><label for="ptHost">USB-A 無負荷・給電停止時（TP8）V</label></td><td><input type="number" step="0.01" id="ptHost" placeholder="任意"></td><td id="ptHostR"></td></tr>
         <tr><td>入力の DC（各 CH、自動）V</td><td id="ptDc">-</td><td id="ptDcR"></td></tr>
         <tr><td>センサー（各 CH を 1 回叩く）</td><td id="ptCh">CH0 ・ CH1 ・ CH2 ・ CH3</td><td id="ptChR"></td></tr>
+        <tr id="ptKeysRow" hidden><td>本体キー（順に押して離す）</td><td id="ptKeys"></td><td id="ptKeysR"></td></tr>
         <tr><td>目視</td><td colspan="2">
           <label><input type="checkbox" class="ptv" data-k="led_pc"> 黄 LED 点灯、叩くと一瞬消える</label><br>
           <label><input type="checkbox" class="ptv" data-k="mode_btn"> MODE で赤 LED に切り替わり、もう一度押すと黄に戻る（最後に確認）</label><br>
@@ -206,12 +250,12 @@ SPDX-License-Identifier: Apache-2.0
     <div class="more-row">
       <button id="btnDefaults">既定値に戻す</button>
       <button id="btnBoot">ファームウェア更新モードへ</button>
-      <button id="btnExport">設定をファイルに保存</button>
-      <button id="btnImport">ファイルから読み込む</button>
+      <button id="btnExport" class="detail-only">設定をファイルに保存</button>
+      <button id="btnImport" class="detail-only">ファイルから読み込む</button>
     </div>
     <input type="file" id="importFile" accept=".json,application/json" hidden>
   </section>
-  <section>
+  <section id="sPresets" class="detail-only">
     <h2>プリセット</h2>
     <p class="note">モード以外の全設定に名前を付けて保存できます。切り替えると本体にも書き込まれます。プリセットはこのブラウザ内にのみ保存されます。</p>
     <ul id="presetList" class="preset-list"></ul>
@@ -223,10 +267,10 @@ SPDX-License-Identifier: Apache-2.0
     <p id="presetNoStore" class="note bad" hidden>このブラウザではプリセットを保存できません（シークレットウィンドウや、サイトデータの保存が無効になっている場合など）。</p>
   </section>
 
-  <section>
+  <section id="sMonitor" class="detail-only">
     <h2>モニター</h2>
     <label class="choice"><input type="checkbox" id="monOn"> モニターを有効にする</label>
-    <div class="row mon-row"><span id="hitCounts"></span> <span id="dropped"></span> <button id="btnClearLog">ログを消す</button></div>
+    <div class="row mon-row"><span id="hitCounts"></span><span id="outputCounts"></span><span id="dropped"></span><button id="btnClearLog">ログを消す</button></div>
     <ol id="hitLog"></ol>
   </section>
 </aside>
@@ -235,7 +279,7 @@ SPDX-License-Identifier: Apache-2.0
 <dialog id="calibDlg" aria-labelledby="calibTitle">
   <h2 id="calibTitle">自動調整</h2>
   <ol id="calibSteps" class="steps">
-    <li>ノイズ</li><li>弱く叩く</li><li>普通に叩く</li><li id="calibStepEdge">ふち寄り</li><li>結果</li>
+    <li>ノイズ</li><li>弱打</li><li>通常打</li><li id="calibStepEdge">ふち寄り</li><li>両面打ち</li><li>結果</li>
   </ol>
   <div id="calibIntro">
     <p>次の手順で設定を自動調整します。</p>
@@ -244,6 +288,7 @@ SPDX-License-Identifier: Apache-2.0
       <li><b>弱く叩く</b>: 左ふち → 左面 → 右面 → 右ふちの順に、ゲームで反応してほしい一番弱い強さで 5 回ずつ叩きます。</li>
       <li><b>普通に叩く</b>: 同じ順に、普段の強さで 8 回ずつ叩きます。</li>
       <li id="calibIntroEdge"><b>ふち寄り</b>: 左面 → 右面の順に、ふちに近いところを普段の強さで 5 回ずつ叩きます。</li>
+      <li><b>両面打ち</b>　左右の面を同時に5回叩き、大音符で片方が抜けにくいように調整します。スキップもできます。</li>
     </ol>
     <p class="note">回数がカウントされないときは、少しだけ強く叩いてください。</p>
   </div>
@@ -254,6 +299,7 @@ SPDX-License-Identifier: Apache-2.0
     <button id="btnCalibGo" class="primary">始める</button>
     <button id="btnCalibNext" hidden>この部位をスキップして次へ</button>
     <button id="btnCalibApply" class="primary" hidden>提案を適用する</button>
+    <button id="btnCalibPair" hidden>両面だけ再測定</button>
     <button id="btnCalibRetry" hidden>やり直す</button>
     <button id="btnCalibStop" hidden>中止</button>
     <button id="btnCalibClose">閉じる</button>
@@ -265,11 +311,14 @@ SPDX-License-Identifier: Apache-2.0
 <script src="proto.js"></script>
 <script src="usb.js"></script>
 <script src="demo_params.js"></script>
+<script src="demo_waves.js"></script>
+<script src="demo_detector.js"></script>
 <script src="demo.js"></script>
 <script src="calib.js"></script>
 <script src="presets.js"></script>
 <script src="chart.js"></script>
 <script src="wave.js"></script>
+<script src="simple.js"></script>
 <script src="app.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "257b3e9d8ee64f3493ca8dbea606baf2"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

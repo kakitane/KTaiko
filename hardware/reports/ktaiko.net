@@ -1,18 +1,18 @@
 (export
 	(version "E")
 	(design
-		(source "C:\\dev\\KTaiko\\hardware\\ktaiko.kicad_sch")
-		(date "2026-12-01T21:52:39")
+		(source "ktaiko.kicad_sch")
+		(date "2026-12-19T17:45:31")
 		(tool "Eeschema 10.0.8")
 		(sheet
 			(number "1")
 			(name "/")
 			(tstamps "/")
 			(title_block
-				(title "KTaiko - piezo taiko drum to USB HID")
+				(title "KTaiko - piezo taiko drum + 12-key macropad to USB HID")
 				(company "KTaiko project")
-				(rev "0.3")
-				(date "2026-11-21")
+				(rev "1.0")
+				(date "2026-12-13")
 				(source "ktaiko.kicad_sch")
 				(comment
 					(number "1")
@@ -56,14 +56,14 @@
 	(components
 		(comp
 			(ref "C1")
-			(value "10uF 25V")
+			(value "4.7uF 25V")
 			(footprint "ktaiko:C_0805_2012Metric")
 			(description "Unpolarized capacitor")
 			(fields
 				(field
-					(name "LCSC") "C15850")
+					(name "LCSC") "C1779")
 				(field
-					(name "MPN") "CL21A106KAYNNNE")
+					(name "MPN") "CL21A475KAQNNNE")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -81,11 +81,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C15850")
+				(value "C1779")
 			)
 			(property
 				(name "MPN")
-				(value "CL21A106KAYNNNE")
+				(value "CL21A475KAQNNNE")
 			)
 			(property
 				(name "Assembly")
@@ -993,17 +993,17 @@
 		(comp
 			(ref "C14")
 			(value "1uF")
-			(footprint "ktaiko:C_0603_1608Metric")
+			(footprint "ktaiko:C_0402_1005Metric")
 			(description "Unpolarized capacitor")
 			(fields
 				(field
-					(name "LCSC") "C15849")
+					(name "LCSC") "C52923")
 				(field
-					(name "MPN") "CL10A105KB8NNNC")
+					(name "MPN") "CL05A105KA5NQNC")
 				(field
 					(name "Assembly") "SMT")
 				(field
-					(name "Footprint") "ktaiko:C_0603_1608Metric")
+					(name "Footprint") "ktaiko:C_0402_1005Metric")
 				(field
 					(name "Datasheet")
 				)
@@ -1017,11 +1017,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C15849")
+				(value "C52923")
 			)
 			(property
 				(name "MPN")
-				(value "CL10A105KB8NNNC")
+				(value "CL05A105KA5NQNC")
 			)
 			(property
 				(name "Assembly")
@@ -1424,14 +1424,14 @@
 		)
 		(comp
 			(ref "C20")
-			(value "470pF")
+			(value "100pF")
 			(footprint "ktaiko:C_0603_1608Metric")
 			(description "Unpolarized capacitor")
 			(fields
 				(field
-					(name "LCSC") "C1620")
+					(name "LCSC") "C14858")
 				(field
-					(name "MPN") "0603B471K500NT")
+					(name "MPN") "CL10C101JB8NNNC")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -1449,11 +1449,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C1620")
+				(value "C14858")
 			)
 			(property
 				(name "MPN")
-				(value "0603B471K500NT")
+				(value "CL10C101JB8NNNC")
 			)
 			(property
 				(name "Assembly")
@@ -1496,14 +1496,14 @@
 		)
 		(comp
 			(ref "C21")
-			(value "470pF")
+			(value "100pF")
 			(footprint "ktaiko:C_0603_1608Metric")
 			(description "Unpolarized capacitor")
 			(fields
 				(field
-					(name "LCSC") "C1620")
+					(name "LCSC") "C14858")
 				(field
-					(name "MPN") "0603B471K500NT")
+					(name "MPN") "CL10C101JB8NNNC")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -1521,11 +1521,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C1620")
+				(value "C14858")
 			)
 			(property
 				(name "MPN")
-				(value "0603B471K500NT")
+				(value "CL10C101JB8NNNC")
 			)
 			(property
 				(name "Assembly")
@@ -1568,14 +1568,14 @@
 		)
 		(comp
 			(ref "C22")
-			(value "470pF")
+			(value "100pF")
 			(footprint "ktaiko:C_0603_1608Metric")
 			(description "Unpolarized capacitor")
 			(fields
 				(field
-					(name "LCSC") "C1620")
+					(name "LCSC") "C14858")
 				(field
-					(name "MPN") "0603B471K500NT")
+					(name "MPN") "CL10C101JB8NNNC")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -1593,11 +1593,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C1620")
+				(value "C14858")
 			)
 			(property
 				(name "MPN")
-				(value "0603B471K500NT")
+				(value "CL10C101JB8NNNC")
 			)
 			(property
 				(name "Assembly")
@@ -1640,14 +1640,14 @@
 		)
 		(comp
 			(ref "C23")
-			(value "470pF")
+			(value "100pF")
 			(footprint "ktaiko:C_0603_1608Metric")
 			(description "Unpolarized capacitor")
 			(fields
 				(field
-					(name "LCSC") "C1620")
+					(name "LCSC") "C14858")
 				(field
-					(name "MPN") "0603B471K500NT")
+					(name "MPN") "CL10C101JB8NNNC")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -1665,11 +1665,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C1620")
+				(value "C14858")
 			)
 			(property
 				(name "MPN")
-				(value "0603B471K500NT")
+				(value "CL10C101JB8NNNC")
 			)
 			(property
 				(name "Assembly")
@@ -1912,6 +1912,582 @@
 				(tstamps "/")
 			)
 			(tstamps "44d3f5c0-df5d-5290-b4f2-c3ab1130c60d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C27")
+			(value "47nF 100V")
+			(footprint "ktaiko:C_0805_2012Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C107126")
+				(field
+					(name "MPN") "CC0805KKX7R0BB473")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C107126")
+			)
+			(property
+				(name "MPN")
+				(value "CC0805KKX7R0BB473")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "50ff1cd0-1ae5-5280-883a-d8a03d546893")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C28")
+			(value "47nF 100V")
+			(footprint "ktaiko:C_0805_2012Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C107126")
+				(field
+					(name "MPN") "CC0805KKX7R0BB473")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C107126")
+			)
+			(property
+				(name "MPN")
+				(value "CC0805KKX7R0BB473")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "29f12e5f-a772-5405-aa38-f11318c05eab")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C29")
+			(value "47nF 100V")
+			(footprint "ktaiko:C_0805_2012Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C107126")
+				(field
+					(name "MPN") "CC0805KKX7R0BB473")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C107126")
+			)
+			(property
+				(name "MPN")
+				(value "CC0805KKX7R0BB473")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "dede02cf-d638-539f-a17b-883f1716a9ac")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C30")
+			(value "47nF 100V")
+			(footprint "ktaiko:C_0805_2012Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C107126")
+				(field
+					(name "MPN") "CC0805KKX7R0BB473")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C107126")
+			)
+			(property
+				(name "MPN")
+				(value "CC0805KKX7R0BB473")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "90fdad41-afd2-5c12-8f6e-96b78dcd59ca")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C31")
+			(value "220nF 25V")
+			(footprint "ktaiko:C_0603_1608Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C21120")
+				(field
+					(name "MPN") "CL10B224KA8NNNC")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C21120")
+			)
+			(property
+				(name "MPN")
+				(value "CL10B224KA8NNNC")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "d226e038-c908-5a65-9a80-080c73a24ad4")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C32")
+			(value "22uF 25V")
+			(footprint "ktaiko:C_1206_3216Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C12891")
+				(field
+					(name "MPN") "CL31A226KAHNNNE")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:C_1206_3216Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C12891")
+			)
+			(property
+				(name "MPN")
+				(value "CL31A226KAHNNNE")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "2090903e-724e-5e2c-9adf-c09caa470ce8")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C33")
+			(value "1uF")
+			(footprint "ktaiko:C_0603_1608Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C15849")
+				(field
+					(name "MPN") "CL10A105KB8NNNC")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C15849")
+			)
+			(property
+				(name "MPN")
+				(value "CL10A105KB8NNNC")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "bba0ea4a-086c-5c5b-8e4e-f943e4cf9c3b")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C34")
+			(value "1uF")
+			(footprint "ktaiko:C_0603_1608Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C15849")
+				(field
+					(name "MPN") "CL10A105KB8NNNC")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:C_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C15849")
+			)
+			(property
+				(name "MPN")
+				(value "CL10A105KB8NNNC")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "e2ee9104-14d9-5432-bec9-3cbd55679d0b")
 			(units
 				(unit
 					(name "A")
@@ -2371,6 +2947,294 @@
 			)
 		)
 		(comp
+			(ref "D7")
+			(value "H5VLD3B")
+			(footprint "ktaiko:D_SOD-323")
+			(description "Bidirectional transient-voltage-suppression diode")
+			(fields
+				(field
+					(name "LCSC") "C20615805")
+				(field
+					(name "MPN") "H5VLD3B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Bidirectional transient-voltage-suppression diode")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C20615805")
+			)
+			(property
+				(name "MPN")
+				(value "H5VLD3B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "78003c5d-7df7-5686-a370-32e68d7ab4c8")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D8")
+			(value "H5VLD3B")
+			(footprint "ktaiko:D_SOD-323")
+			(description "Bidirectional transient-voltage-suppression diode")
+			(fields
+				(field
+					(name "LCSC") "C20615805")
+				(field
+					(name "MPN") "H5VLD3B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Bidirectional transient-voltage-suppression diode")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C20615805")
+			)
+			(property
+				(name "MPN")
+				(value "H5VLD3B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "cdcacb2a-074f-5869-b8aa-b6b6b21efc2e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D9")
+			(value "H5VLD3B")
+			(footprint "ktaiko:D_SOD-323")
+			(description "Bidirectional transient-voltage-suppression diode")
+			(fields
+				(field
+					(name "LCSC") "C20615805")
+				(field
+					(name "MPN") "H5VLD3B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Bidirectional transient-voltage-suppression diode")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C20615805")
+			)
+			(property
+				(name "MPN")
+				(value "H5VLD3B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "f9f60ba1-8600-58f8-b7ab-d8da7a8faf2e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D10")
+			(value "H5VLD3B")
+			(footprint "ktaiko:D_SOD-323")
+			(description "Bidirectional transient-voltage-suppression diode")
+			(fields
+				(field
+					(name "LCSC") "C20615805")
+				(field
+					(name "MPN") "H5VLD3B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Bidirectional transient-voltage-suppression diode")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "D_TVS")
+				(description "Bidirectional transient-voltage-suppression diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C20615805")
+			)
+			(property
+				(name "MPN")
+				(value "H5VLD3B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode TVS thyrector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "fd2a656c-a386-5dd1-97fb-78d139332212")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
 			(ref "H1")
 			(value "M3")
 			(footprint "ktaiko:MountingHole_3.2mm_M3")
@@ -2778,6 +3642,903 @@
 			)
 		)
 		(comp
+			(ref "J3")
+			(value "USB-A (host)")
+			(footprint "ktaiko:USB_A_Connfly_DS1095")
+			(description "USB Type A connector")
+			(fields
+				(field
+					(name "LCSC") "C456018")
+				(field
+					(name "MPN") "AF 90 WJDG")
+				(field
+					(name "Assembly") "HAND")
+				(field
+					(name "Footprint") "ktaiko:USB_A_Connfly_DS1095")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "USB Type A connector")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "USB_A")
+				(description "USB Type A connector")
+			)
+			(property
+				(name "LCSC")
+				(value "C456018")
+			)
+			(property
+				(name "MPN")
+				(value "AF 90 WJDG")
+			)
+			(property
+				(name "Assembly")
+				(value "HAND")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "connector USB")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "USB*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "5d34a5ad-47a9-5ca3-9736-2de1f29d9d70")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "SH")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K1")
+			(value "K1")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "ae13ec0c-7275-5399-8a8d-15d5a67673dc")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K2")
+			(value "K2")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "c4bd9d0f-4f7b-544c-a5a4-d57f4aa63742")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K3")
+			(value "K3")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "27fa3f52-1d03-536f-94bb-0db13cdaa8dd")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K4")
+			(value "K4")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "de75e020-3fd5-55fa-bb2c-2ab07caa66a9")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K5")
+			(value "K5")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "cad817e5-4beb-598c-a73d-4b894e307c88")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K6")
+			(value "K6")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "e7094b7b-96f6-5495-afc7-0f28ae655f50")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K7")
+			(value "K7")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "33e4fee7-b060-58cf-8199-2ff0aa9fefd1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K8")
+			(value "K8")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "159a9267-3ebd-568b-9e3f-3adfa1822aee")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K9")
+			(value "K9")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "c51acd62-f070-553b-8720-b53eeab692c4")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K10")
+			(value "K10")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "2654b5d3-4d2c-5ac5-9409-927ecd45e8e1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K11")
+			(value "K11")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "12681392-20e3-5eec-8dd9-330d13c8dec1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K12")
+			(value "K12")
+			(footprint "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "LCSC") "C318884")
+				(field
+					(name "MPN") "TS-1187A-B-A-B")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SW_Push_1P1T_XKB_TS-1187A")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "LCSC")
+				(value "C318884")
+			)
+			(property
+				(name "MPN")
+				(value "TS-1187A-B-A-B")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "c86c75ac-b896-5e66-a0cf-1f7e2f7cadd3")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
 			(ref "L1")
 			(value "3.3uH")
 			(footprint "ktaiko:L_Abracon_AOTA-B201610S3R3")
@@ -2996,17 +4757,17 @@
 		(comp
 			(ref "R3")
 			(value "27R")
-			(footprint "ktaiko:R_0402_1005Metric")
+			(footprint "ktaiko:R_0603_1608Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C138021")
+					(name "LCSC") "C25190")
 				(field
-					(name "MPN") "RC0402FR-0727RL")
+					(name "MPN") "0603WAF270JT5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
-					(name "Footprint") "ktaiko:R_0402_1005Metric")
+					(name "Footprint") "ktaiko:R_0603_1608Metric")
 				(field
 					(name "Datasheet")
 				)
@@ -3020,11 +4781,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C138021")
+				(value "C25190")
 			)
 			(property
 				(name "MPN")
-				(value "RC0402FR-0727RL")
+				(value "0603WAF270JT5E")
 			)
 			(property
 				(name "Assembly")
@@ -3068,17 +4829,17 @@
 		(comp
 			(ref "R4")
 			(value "27R")
-			(footprint "ktaiko:R_0402_1005Metric")
+			(footprint "ktaiko:R_0603_1608Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C138021")
+					(name "LCSC") "C25190")
 				(field
-					(name "MPN") "RC0402FR-0727RL")
+					(name "MPN") "0603WAF270JT5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
-					(name "Footprint") "ktaiko:R_0402_1005Metric")
+					(name "Footprint") "ktaiko:R_0603_1608Metric")
 				(field
 					(name "Datasheet")
 				)
@@ -3092,11 +4853,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C138021")
+				(value "C25190")
 			)
 			(property
 				(name "MPN")
-				(value "RC0402FR-0727RL")
+				(value "0603WAF270JT5E")
 			)
 			(property
 				(name "Assembly")
@@ -3140,17 +4901,17 @@
 		(comp
 			(ref "R5")
 			(value "10R")
-			(footprint "ktaiko:R_0603_1608Metric")
+			(footprint "ktaiko:R_0402_1005Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C22859")
+					(name "LCSC") "C25077")
 				(field
-					(name "MPN") "0603WAF100JT5E")
+					(name "MPN") "0402WGF100JTCE")
 				(field
 					(name "Assembly") "SMT")
 				(field
-					(name "Footprint") "ktaiko:R_0603_1608Metric")
+					(name "Footprint") "ktaiko:R_0402_1005Metric")
 				(field
 					(name "Datasheet")
 				)
@@ -3164,11 +4925,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C22859")
+				(value "C25077")
 			)
 			(property
 				(name "MPN")
-				(value "0603WAF100JT5E")
+				(value "0402WGF100JTCE")
 			)
 			(property
 				(name "Assembly")
@@ -3643,14 +5404,14 @@
 		)
 		(comp
 			(ref "R12")
-			(value "100k")
+			(value "1k")
 			(footprint "ktaiko:R_0603_1608Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C25803")
+					(name "LCSC") "C21190")
 				(field
-					(name "MPN") "0603WAF1003T5E")
+					(name "MPN") "0603WAF1001T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -3668,11 +5429,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C25803")
+				(value "C21190")
 			)
 			(property
 				(name "MPN")
-				(value "0603WAF1003T5E")
+				(value "0603WAF1001T5E")
 			)
 			(property
 				(name "Assembly")
@@ -3715,14 +5476,14 @@
 		)
 		(comp
 			(ref "R13")
-			(value "100k")
+			(value "1k")
 			(footprint "ktaiko:R_0603_1608Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C25803")
+					(name "LCSC") "C21190")
 				(field
-					(name "MPN") "0603WAF1003T5E")
+					(name "MPN") "0603WAF1001T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -3740,11 +5501,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C25803")
+				(value "C21190")
 			)
 			(property
 				(name "MPN")
-				(value "0603WAF1003T5E")
+				(value "0603WAF1001T5E")
 			)
 			(property
 				(name "Assembly")
@@ -3787,14 +5548,14 @@
 		)
 		(comp
 			(ref "R14")
-			(value "1M")
+			(value "100k")
 			(footprint "ktaiko:R_0805_2012Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C17514")
+					(name "LCSC") "C149504")
 				(field
-					(name "MPN") "0805W8F1004T5E")
+					(name "MPN") "0805W8F1003T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -3812,11 +5573,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C17514")
+				(value "C149504")
 			)
 			(property
 				(name "MPN")
-				(value "0805W8F1004T5E")
+				(value "0805W8F1003T5E")
 			)
 			(property
 				(name "Assembly")
@@ -3859,14 +5620,14 @@
 		)
 		(comp
 			(ref "R15")
-			(value "1M")
+			(value "100k")
 			(footprint "ktaiko:R_0805_2012Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C17514")
+					(name "LCSC") "C149504")
 				(field
-					(name "MPN") "0805W8F1004T5E")
+					(name "MPN") "0805W8F1003T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -3884,11 +5645,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C17514")
+				(value "C149504")
 			)
 			(property
 				(name "MPN")
-				(value "0805W8F1004T5E")
+				(value "0805W8F1003T5E")
 			)
 			(property
 				(name "Assembly")
@@ -3931,14 +5692,14 @@
 		)
 		(comp
 			(ref "R16")
-			(value "1M")
+			(value "100k")
 			(footprint "ktaiko:R_0805_2012Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C17514")
+					(name "LCSC") "C149504")
 				(field
-					(name "MPN") "0805W8F1004T5E")
+					(name "MPN") "0805W8F1003T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -3956,11 +5717,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C17514")
+				(value "C149504")
 			)
 			(property
 				(name "MPN")
-				(value "0805W8F1004T5E")
+				(value "0805W8F1003T5E")
 			)
 			(property
 				(name "Assembly")
@@ -4003,14 +5764,14 @@
 		)
 		(comp
 			(ref "R17")
-			(value "1M")
+			(value "100k")
 			(footprint "ktaiko:R_0805_2012Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C17514")
+					(name "LCSC") "C149504")
 				(field
-					(name "MPN") "0805W8F1004T5E")
+					(name "MPN") "0805W8F1003T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -4028,11 +5789,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C17514")
+				(value "C149504")
 			)
 			(property
 				(name "MPN")
-				(value "0805W8F1004T5E")
+				(value "0805W8F1003T5E")
 			)
 			(property
 				(name "Assembly")
@@ -4075,14 +5836,14 @@
 		)
 		(comp
 			(ref "R18")
-			(value "22k")
+			(value "100k")
 			(footprint "ktaiko:R_0805_2012Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C17560")
+					(name "LCSC") "C149504")
 				(field
-					(name "MPN") "0805W8F2202T5E")
+					(name "MPN") "0805W8F1003T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -4100,11 +5861,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C17560")
+				(value "C149504")
 			)
 			(property
 				(name "MPN")
-				(value "0805W8F2202T5E")
+				(value "0805W8F1003T5E")
 			)
 			(property
 				(name "Assembly")
@@ -4147,14 +5908,14 @@
 		)
 		(comp
 			(ref "R19")
-			(value "22k")
+			(value "100k")
 			(footprint "ktaiko:R_0805_2012Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C17560")
+					(name "LCSC") "C149504")
 				(field
-					(name "MPN") "0805W8F2202T5E")
+					(name "MPN") "0805W8F1003T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -4172,11 +5933,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C17560")
+				(value "C149504")
 			)
 			(property
 				(name "MPN")
-				(value "0805W8F2202T5E")
+				(value "0805W8F1003T5E")
 			)
 			(property
 				(name "Assembly")
@@ -4219,14 +5980,14 @@
 		)
 		(comp
 			(ref "R20")
-			(value "22k")
+			(value "100k")
 			(footprint "ktaiko:R_0805_2012Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C17560")
+					(name "LCSC") "C149504")
 				(field
-					(name "MPN") "0805W8F2202T5E")
+					(name "MPN") "0805W8F1003T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -4244,11 +6005,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C17560")
+				(value "C149504")
 			)
 			(property
 				(name "MPN")
-				(value "0805W8F2202T5E")
+				(value "0805W8F1003T5E")
 			)
 			(property
 				(name "Assembly")
@@ -4291,14 +6052,14 @@
 		)
 		(comp
 			(ref "R21")
-			(value "22k")
+			(value "100k")
 			(footprint "ktaiko:R_0805_2012Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C17560")
+					(name "LCSC") "C149504")
 				(field
-					(name "MPN") "0805W8F2202T5E")
+					(name "MPN") "0805W8F1003T5E")
 				(field
 					(name "Assembly") "SMT")
 				(field
@@ -4316,11 +6077,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C17560")
+				(value "C149504")
 			)
 			(property
 				(name "MPN")
-				(value "0805W8F2202T5E")
+				(value "0805W8F1003T5E")
 			)
 			(property
 				(name "Assembly")
@@ -4363,18 +6124,18 @@
 		)
 		(comp
 			(ref "R22")
-			(value "2.2R")
-			(footprint "ktaiko:R_0603_1608Metric")
+			(value "3.3R")
+			(footprint "ktaiko:R_0805_2012Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C22939")
+					(name "LCSC") "C313912")
 				(field
-					(name "MPN") "0603WAF220KT5E")
+					(name "MPN") "CRCW08053R30FKEAHP")
 				(field
 					(name "Assembly") "SMT")
 				(field
-					(name "Footprint") "ktaiko:R_0603_1608Metric")
+					(name "Footprint") "ktaiko:R_0805_2012Metric")
 				(field
 					(name "Datasheet")
 				)
@@ -4388,11 +6149,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C22939")
+				(value "C313912")
 			)
 			(property
 				(name "MPN")
-				(value "0603WAF220KT5E")
+				(value "CRCW08053R30FKEAHP")
 			)
 			(property
 				(name "Assembly")
@@ -4491,6 +6252,726 @@
 				(tstamps "/")
 			)
 			(tstamps "c962b3f7-d1c3-560c-8564-7f15b36bb47a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R24")
+			(value "150k")
+			(footprint "ktaiko:R_0603_1608Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C22807")
+				(field
+					(name "MPN") "0603WAF1503T5E")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C22807")
+			)
+			(property
+				(name "MPN")
+				(value "0603WAF1503T5E")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "813b662f-f456-54f4-a82a-8cfd5261322b")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R25")
+			(value "10k")
+			(footprint "ktaiko:R_0603_1608Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25804")
+				(field
+					(name "MPN") "0603WAF1002T5E")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25804")
+			)
+			(property
+				(name "MPN")
+				(value "0603WAF1002T5E")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "38f4a2ab-45a6-5671-a4a7-a794a395c7df")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R26")
+			(value "27R")
+			(footprint "ktaiko:R_0603_1608Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25190")
+				(field
+					(name "MPN") "0603WAF270JT5E")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25190")
+			)
+			(property
+				(name "MPN")
+				(value "0603WAF270JT5E")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "97a60be1-c855-58fc-94c9-8754986db16b")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R27")
+			(value "27R")
+			(footprint "ktaiko:R_0603_1608Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25190")
+				(field
+					(name "MPN") "0603WAF270JT5E")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25190")
+			)
+			(property
+				(name "MPN")
+				(value "0603WAF270JT5E")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "e1104e5b-a47f-58d6-a359-2494bfaf288a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R28")
+			(value "15k")
+			(footprint "ktaiko:R_0402_1005Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25756")
+				(field
+					(name "MPN") "0402WGF1502TCE")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25756")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1502TCE")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "e78ee2fa-7d09-5a3a-97c9-45cd31e761ae")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R29")
+			(value "15k")
+			(footprint "ktaiko:R_0402_1005Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25756")
+				(field
+					(name "MPN") "0402WGF1502TCE")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25756")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1502TCE")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "bb313e52-9ced-5916-80ce-7580b7d3623f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R30")
+			(value "5.1k")
+			(footprint "ktaiko:R_0603_1608Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C23186")
+				(field
+					(name "MPN") "0603WAF5101T5E")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C23186")
+			)
+			(property
+				(name "MPN")
+				(value "0603WAF5101T5E")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "5520b5b6-76b1-5bb8-a954-6883069a6d68")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R31")
+			(value "3.3R")
+			(footprint "ktaiko:R_0805_2012Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C313912")
+				(field
+					(name "MPN") "CRCW08053R30FKEAHP")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C313912")
+			)
+			(property
+				(name "MPN")
+				(value "CRCW08053R30FKEAHP")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "553d5501-4b9e-57d1-8578-c6a9233b30b9")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R32")
+			(value "300k")
+			(footprint "ktaiko:R_0603_1608Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C23024")
+				(field
+					(name "MPN") "0603WAF3003T5E")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C23024")
+			)
+			(property
+				(name "MPN")
+				(value "0603WAF3003T5E")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "edbb9ebc-aedf-5d70-a2e7-fa00745cff1b")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R33")
+			(value "300k")
+			(footprint "ktaiko:R_0603_1608Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C23024")
+				(field
+					(name "MPN") "0603WAF3003T5E")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C23024")
+			)
+			(property
+				(name "MPN")
+				(value "0603WAF3003T5E")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "1e9a158f-e665-52e6-95c3-7c8797f213f2")
 			(units
 				(unit
 					(name "A")
@@ -5228,37 +7709,111 @@
 			)
 		)
 		(comp
-			(ref "U1")
-			(value "USBLC6-2SC6")
-			(footprint "ktaiko:SOT-23-6")
-			(datasheet "https://www.st.com/resource/en/datasheet/usblc6-2.pdf")
-			(description "Very low capacitance ESD protection diode, 2 data-line, SOT-23-6")
+			(ref "TP8")
+			(value "HOST_VBUS")
+			(footprint "ktaiko:TestPoint_Pad_D1.0mm")
+			(description "test point")
 			(fields
 				(field
-					(name "LCSC") "C7519")
+					(name "LCSC")
+				)
 				(field
-					(name "MPN") "USBLC6-2SC6")
+					(name "MPN")
+				)
+				(field
+					(name "Assembly") "NONE")
+				(field
+					(name "Footprint") "ktaiko:TestPoint_Pad_D1.0mm")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "test point")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "TestPoint")
+				(description "test point")
+			)
+			(property
+				(name "LCSC")
+				(value "")
+			)
+			(property
+				(name "MPN")
+				(value "")
+			)
+			(property
+				(name "Assembly")
+				(value "NONE")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "exclude_from_bom")
+			)
+			(property
+				(name "ki_keywords")
+				(value "test point tp")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Pin* Test*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "ec9753a6-b59d-578e-86c6-ce7a5b6461e3")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U1")
+			(value "SRV05-4")
+			(footprint "ktaiko:SOT-23-6")
+			(datasheet "http://www.onsemi.com/pub/Collateral/SRV05-4-D.PDF")
+			(description "ESD Protection Diodes with Low Clamping Voltage, SOT-23-6")
+			(fields
+				(field
+					(name "LCSC") "C85364")
+				(field
+					(name "MPN") "SRV05-4-P-T7")
 				(field
 					(name "Assembly") "SMT")
 				(field
 					(name "Footprint") "ktaiko:SOT-23-6")
 				(field
-					(name "Datasheet") "https://www.st.com/resource/en/datasheet/usblc6-2.pdf")
+					(name "Datasheet") "http://www.onsemi.com/pub/Collateral/SRV05-4-D.PDF")
 				(field
-					(name "Description") "Very low capacitance ESD protection diode, 2 data-line, SOT-23-6")
+					(name "Description") "ESD Protection Diodes with Low Clamping Voltage, SOT-23-6")
 			)
 			(libsource
 				(lib "ktaiko")
-				(part "USBLC6-2SC6")
-				(description "Very low capacitance ESD protection diode, 2 data-line, SOT-23-6")
+				(part "SRV05-4")
+				(description "ESD Protection Diodes with Low Clamping Voltage, SOT-23-6")
 			)
 			(property
 				(name "LCSC")
-				(value "C7519")
+				(value "C85364")
 			)
 			(property
 				(name "MPN")
-				(value "USBLC6-2SC6")
+				(value "SRV05-4-P-T7")
 			)
 			(property
 				(name "Assembly")
@@ -5274,7 +7829,7 @@
 			)
 			(property
 				(name "ki_keywords")
-				(value "usb ethernet video")
+				(value "ESD protection diodes")
 			)
 			(property
 				(name "ki_fp_filters")
@@ -5302,10 +7857,10 @@
 							(num "2")
 						)
 						(pin
-							(num "6")
+							(num "4")
 						)
 						(pin
-							(num "4")
+							(num "6")
 						)
 					)
 				)
@@ -5313,36 +7868,36 @@
 		)
 		(comp
 			(ref "U2")
-			(value "XC6206P332MR")
-			(footprint "ktaiko:SOT-23-3")
-			(datasheet "https://www.torexsemi.com/file/xc6206/XC6206.pdf")
-			(description "Positive 60-250mA Low Dropout Regulator, Fixed Output, SOT-23")
+			(value "XC6227C331MR")
+			(footprint "ktaiko:SOT-23-5")
+			(datasheet "https://product.torexsemi.com/system/files/series/xc6227.pdf")
+			(description "3.3 V LDO with reverse current protection, SOT-25")
 			(fields
 				(field
-					(name "LCSC") "C5446")
+					(name "LCSC") "C216640")
 				(field
-					(name "MPN") "XC6206P332MR-G")
+					(name "MPN") "XC6227C331MR-G")
 				(field
 					(name "Assembly") "SMT")
 				(field
-					(name "Footprint") "ktaiko:SOT-23-3")
+					(name "Footprint") "ktaiko:SOT-23-5")
 				(field
-					(name "Datasheet") "https://www.torexsemi.com/file/xc6206/XC6206.pdf")
+					(name "Datasheet") "https://product.torexsemi.com/system/files/series/xc6227.pdf")
 				(field
-					(name "Description") "Positive 60-250mA Low Dropout Regulator, Fixed Output, SOT-23")
+					(name "Description") "3.3 V LDO with reverse current protection, SOT-25")
 			)
 			(libsource
 				(lib "ktaiko")
-				(part "XC6206PxxxMR")
-				(description "Positive 60-250mA Low Dropout Regulator, Fixed Output, SOT-23")
+				(part "XC6227C331MR")
+				(description "3.3 V LDO with reverse current protection, SOT-25")
 			)
 			(property
 				(name "LCSC")
-				(value "C5446")
+				(value "C216640")
 			)
 			(property
 				(name "MPN")
-				(value "XC6206P332MR-G")
+				(value "XC6227C331MR-G")
 			)
 			(property
 				(name "Assembly")
@@ -5357,12 +7912,8 @@
 				(value "ktaiko.kicad_sch")
 			)
 			(property
-				(name "ki_keywords")
-				(value "Torex LDO Voltage Regulator Fixed Positive")
-			)
-			(property
 				(name "ki_fp_filters")
-				(value "SOT?23?3*")
+				(value "SOT?23?5*")
 			)
 			(sheetpath
 				(names "/")
@@ -5374,13 +7925,19 @@
 					(name "A")
 					(pins
 						(pin
-							(num "3")
-						)
-						(pin
 							(num "1")
 						)
 						(pin
+							(num "3")
+						)
+						(pin
 							(num "2")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "4")
 						)
 					)
 				)
@@ -5630,6 +8187,256 @@
 						)
 						(pin
 							(num "43")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U4")
+			(value "TPS25200")
+			(footprint "ktaiko:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm")
+			(datasheet "https://www.ti.com/lit/ds/symlink/tps25200.pdf")
+			(description "5 V eFuse / USB power switch, adjustable current limit, input tolerant to 20 V, WSON-6 2x2 mm")
+			(fields
+				(field
+					(name "LCSC") "C128401")
+				(field
+					(name "MPN") "TPS25200DRVR")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm")
+				(field
+					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tps25200.pdf")
+				(field
+					(name "Description") "5 V eFuse / USB power switch, adjustable current limit, input tolerant to 20 V, WSON-6 2x2 mm")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "TPS25200")
+				(description "5 V eFuse / USB power switch, adjustable current limit, input tolerant to 20 V, WSON-6 2x2 mm")
+			)
+			(property
+				(name "LCSC")
+				(value "C128401")
+			)
+			(property
+				(name "MPN")
+				(value "TPS25200DRVR")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "WSON*2x2mm*P0.65mm*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "cd4bdd1e-cbc1-5200-af98-edb2fb1678db")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U5")
+			(value "SRV05-4")
+			(footprint "ktaiko:SOT-23-6")
+			(datasheet "http://www.onsemi.com/pub/Collateral/SRV05-4-D.PDF")
+			(description "ESD Protection Diodes with Low Clamping Voltage, SOT-23-6")
+			(fields
+				(field
+					(name "LCSC") "C85364")
+				(field
+					(name "MPN") "SRV05-4-P-T7")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:SOT-23-6")
+				(field
+					(name "Datasheet") "http://www.onsemi.com/pub/Collateral/SRV05-4-D.PDF")
+				(field
+					(name "Description") "ESD Protection Diodes with Low Clamping Voltage, SOT-23-6")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "SRV05-4")
+				(description "ESD Protection Diodes with Low Clamping Voltage, SOT-23-6")
+			)
+			(property
+				(name "LCSC")
+				(value "C85364")
+			)
+			(property
+				(name "MPN")
+				(value "SRV05-4-P-T7")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "ESD protection diodes")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "SOT?23*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "15111cd6-d289-5430-910f-63bfc84d791a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "6")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U6")
+			(value "TPS25200")
+			(footprint "ktaiko:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm")
+			(datasheet "https://www.ti.com/lit/ds/symlink/tps25200.pdf")
+			(description "5 V eFuse / USB power switch, adjustable current limit, input tolerant to 20 V, WSON-6 2x2 mm")
+			(fields
+				(field
+					(name "LCSC") "C128401")
+				(field
+					(name "MPN") "TPS25200DRVR")
+				(field
+					(name "Assembly") "SMT")
+				(field
+					(name "Footprint") "ktaiko:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm")
+				(field
+					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tps25200.pdf")
+				(field
+					(name "Description") "5 V eFuse / USB power switch, adjustable current limit, input tolerant to 20 V, WSON-6 2x2 mm")
+			)
+			(libsource
+				(lib "ktaiko")
+				(part "TPS25200")
+				(description "5 V eFuse / USB power switch, adjustable current limit, input tolerant to 20 V, WSON-6 2x2 mm")
+			)
+			(property
+				(name "LCSC")
+				(value "C128401")
+			)
+			(property
+				(name "MPN")
+				(value "TPS25200DRVR")
+			)
+			(property
+				(name "Assembly")
+				(value "SMT")
+			)
+			(property
+				(name "Sheetname")
+				(value "ktaiko")
+			)
+			(property
+				(name "Sheetfile")
+				(value "ktaiko.kicad_sch")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "WSON*2x2mm*P0.65mm*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "1acbafd9-5fe1-533f-90f7-ded11573b301")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
 						)
 					)
 				)
@@ -5898,6 +8705,43 @@
 				(pin
 					(num "4")
 					(name "G")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "ktaiko")
+			(part "D_TVS")
+			(description "Bidirectional transient-voltage-suppression diode")
+			(footprints
+				(fp "TO-???*")
+				(fp "*_Diode_*")
+				(fp "*SingleDiode*")
+				(fp "D_*")
+			)
+			(fields
+				(field
+					(name "Reference") "D")
+				(field
+					(name "Value") "D_TVS")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Bidirectional transient-voltage-suppression diode")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "A1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "A2")
 					(type "passive")
 				)
 			)
@@ -6369,6 +9213,59 @@
 		)
 		(libpart
 			(lib "ktaiko")
+			(part "SRV05-4")
+			(description "ESD Protection Diodes with Low Clamping Voltage, SOT-23-6")
+			(docs "http://www.onsemi.com/pub/Collateral/SRV05-4-D.PDF")
+			(footprints
+				(fp "SOT?23*")
+			)
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "SRV05-4")
+				(field
+					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
+				(field
+					(name "Datasheet") "http://www.onsemi.com/pub/Collateral/SRV05-4-D.PDF")
+				(field
+					(name "Description") "ESD Protection Diodes with Low Clamping Voltage, SOT-23-6")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "IO1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "VN")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "IO2")
+					(type "passive")
+				)
+				(pin
+					(num "4")
+					(name "IO3")
+					(type "passive")
+				)
+				(pin
+					(num "5")
+					(name "VP")
+					(type "passive")
+				)
+				(pin
+					(num "6")
+					(name "IO4")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "ktaiko")
 			(part "SW_Push")
 			(description "Push button switch, generic, two pins")
 			(fields
@@ -6394,6 +9291,64 @@
 				(pin
 					(num "2")
 					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "ktaiko")
+			(part "TPS25200")
+			(description "5 V eFuse / USB power switch, adjustable current limit, input tolerant to 20 V, WSON-6 2x2 mm")
+			(docs "https://www.ti.com/lit/ds/symlink/tps25200.pdf")
+			(footprints
+				(fp "WSON*2x2mm*P0.65mm*")
+			)
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "TPS25200")
+				(field
+					(name "Footprint") "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm")
+				(field
+					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tps25200.pdf")
+				(field
+					(name "Description") "5 V eFuse / USB power switch, adjustable current limit, input tolerant to 20 V, WSON-6 2x2 mm")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "OUT")
+					(type "power_out")
+				)
+				(pin
+					(num "2")
+					(name "ILIM")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "~{FAULT}")
+					(type "open_collector")
+				)
+				(pin
+					(num "4")
+					(name "EN")
+					(type "input")
+				)
+				(pin
+					(num "5")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "6")
+					(name "IN")
+					(type "power_in")
+				)
+				(pin
+					(num "7")
+					(name "EP")
 					(type "passive")
 				)
 			)
@@ -6430,53 +9385,49 @@
 		)
 		(libpart
 			(lib "ktaiko")
-			(part "USBLC6-2SC6")
-			(description "Very low capacitance ESD protection diode, 2 data-line, SOT-23-6")
-			(docs "https://www.st.com/resource/en/datasheet/usblc6-2.pdf")
+			(part "USB_A")
+			(description "USB Type A connector")
 			(footprints
-				(fp "SOT?23*")
+				(fp "USB*")
 			)
 			(fields
 				(field
-					(name "Reference") "U")
+					(name "Reference") "J")
 				(field
-					(name "Value") "USBLC6-2SC6")
+					(name "Value") "USB_A")
 				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
+					(name "Footprint")
+				)
 				(field
-					(name "Datasheet") "https://www.st.com/resource/en/datasheet/usblc6-2.pdf")
+					(name "Datasheet")
+				)
 				(field
-					(name "Description") "Very low capacitance ESD protection diode, 2 data-line, SOT-23-6")
+					(name "Description") "USB Type A connector")
 			)
 			(pins
 				(pin
 					(num "1")
-					(name "I/O1")
-					(type "passive")
+					(name "VBUS")
+					(type "power_in")
 				)
 				(pin
 					(num "2")
-					(name "GND")
-					(type "passive")
+					(name "D-")
+					(type "bidirectional")
 				)
 				(pin
 					(num "3")
-					(name "I/O2")
-					(type "passive")
+					(name "D+")
+					(type "bidirectional")
 				)
 				(pin
 					(num "4")
-					(name "I/O2")
-					(type "passive")
+					(name "GND")
+					(type "power_in")
 				)
 				(pin
-					(num "5")
-					(name "VBUS")
-					(type "passive")
-				)
-				(pin
-					(num "6")
-					(name "I/O1")
+					(num "SH")
+					(name "Shield")
 					(type "passive")
 				)
 			)
@@ -6592,39 +9543,49 @@
 		)
 		(libpart
 			(lib "ktaiko")
-			(part "XC6206PxxxMR")
-			(description "Positive 60-250mA Low Dropout Regulator, Fixed Output, SOT-23")
-			(docs "https://www.torexsemi.com/file/xc6206/XC6206.pdf")
+			(part "XC6227C331MR")
+			(description "3.3 V LDO with reverse current protection, SOT-25")
+			(docs "https://product.torexsemi.com/system/files/series/xc6227.pdf")
 			(footprints
-				(fp "SOT?23?3*")
+				(fp "SOT?23?5*")
 			)
 			(fields
 				(field
 					(name "Reference") "U")
 				(field
-					(name "Value") "XC6206PxxxMR")
+					(name "Value") "XC6227C331MR")
 				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-3")
+					(name "Footprint") "Package_TO_SOT_SMD:SOT-23-5")
 				(field
-					(name "Datasheet") "https://www.torexsemi.com/file/xc6206/XC6206.pdf")
+					(name "Datasheet") "https://product.torexsemi.com/system/files/series/xc6227.pdf")
 				(field
-					(name "Description") "Positive 60-250mA Low Dropout Regulator, Fixed Output, SOT-23")
+					(name "Description") "3.3 V LDO with reverse current protection, SOT-25")
 			)
 			(pins
 				(pin
 					(num "1")
-					(name "GND")
+					(name "VIN")
 					(type "power_in")
 				)
 				(pin
 					(num "2")
-					(name "VO")
-					(type "power_out")
+					(name "VSS")
+					(type "power_in")
 				)
 				(pin
 					(num "3")
-					(name "VI")
-					(type "power_in")
+					(name "CE")
+					(type "input")
+				)
+				(pin
+					(num "4")
+					(name "NC")
+					(type "passive")
+				)
+				(pin
+					(num "5")
+					(name "VOUT")
+					(type "power_out")
 				)
 			)
 		)
@@ -6747,8 +9708,8 @@
 			)
 			(node
 				(ref "U2")
-				(pin "2")
-				(pinfunction "VO_2")
+				(pin "5")
+				(pinfunction "VOUT_5")
 				(pintype "power_out")
 			)
 			(node
@@ -6942,6 +9903,22 @@
 		)
 		(net
 			(code "7")
+			(name "/BOARD_ID")
+			(class "Default")
+			(node
+				(ref "R30")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "5")
+				(pinfunction "GPIO3_5")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "8")
 			(name "/BOOT_SW")
 			(class "Default")
 			(node
@@ -6957,7 +9934,7 @@
 			)
 		)
 		(net
-			(code "8")
+			(code "9")
 			(name "/CC1")
 			(class "Default")
 			(node
@@ -6973,7 +9950,7 @@
 			)
 		)
 		(net
-			(code "9")
+			(code "10")
 			(name "/CC2")
 			(class "Default")
 			(node
@@ -6989,7 +9966,7 @@
 			)
 		)
 		(net
-			(code "10")
+			(code "11")
 			(name "/DVDD")
 			(class "Power")
 			(node
@@ -7049,7 +10026,7 @@
 			)
 		)
 		(net
-			(code "11")
+			(code "12")
 			(name "/GND")
 			(class "GND")
 			(node
@@ -7148,7 +10125,47 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "C27")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C28")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C29")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
 				(ref "C3")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C30")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C31")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C32")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C33")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C34")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -7189,6 +10206,12 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "D10")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
 				(ref "D2")
 				(pin "1")
 				(pinfunction "K_1")
@@ -7216,6 +10239,24 @@
 				(ref "D6")
 				(pin "1")
 				(pinfunction "A_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D7")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D8")
+				(pin "2")
+				(pinfunction "A2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D9")
+				(pin "2")
+				(pinfunction "A2_2")
 				(pintype "passive")
 			)
 			(node
@@ -7273,6 +10314,90 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "J3")
+				(pin "4")
+				(pinfunction "GND_4")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J3")
+				(pin "SH")
+				(pinfunction "Shield_SH")
+				(pintype "passive")
+			)
+			(node
+				(ref "K1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K10")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K11")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K12")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K3")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K4")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K5")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K6")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K7")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K8")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "K9")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
 				(ref "R1")
 				(pin "2")
 				(pintype "passive")
@@ -7284,6 +10409,36 @@
 			)
 			(node
 				(ref "R2")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R24")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R25")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R28")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R29")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R30")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R33")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -7314,13 +10469,13 @@
 			(node
 				(ref "U1")
 				(pin "2")
-				(pinfunction "GND_2")
+				(pinfunction "VN_2")
 				(pintype "passive")
 			)
 			(node
 				(ref "U2")
-				(pin "1")
-				(pinfunction "GND_1")
+				(pin "2")
+				(pinfunction "VSS_2")
 				(pintype "power_in")
 			)
 			(node
@@ -7336,6 +10491,36 @@
 				(pintype "power_in")
 			)
 			(node
+				(ref "U4")
+				(pin "5")
+				(pinfunction "GND_5")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U4")
+				(pin "7")
+				(pinfunction "EP_7")
+				(pintype "passive")
+			)
+			(node
+				(ref "U5")
+				(pin "2")
+				(pinfunction "VN_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U6")
+				(pin "5")
+				(pinfunction "GND_5")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U6")
+				(pin "7")
+				(pinfunction "EP_7")
+				(pintype "passive")
+			)
+			(node
 				(ref "Y1")
 				(pin "2")
 				(pinfunction "G_2")
@@ -7349,7 +10534,398 @@
 			)
 		)
 		(net
-			(code "12")
+			(code "13")
+			(name "/HOST_DM")
+			(class "USB")
+			(node
+				(ref "R27")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R29")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "33")
+				(pinfunction "GPIO21_33")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "14")
+			(name "/HOST_DM_C")
+			(class "USB")
+			(node
+				(ref "J3")
+				(pin "2")
+				(pinfunction "D-_2")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R27")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U5")
+				(pin "3")
+				(pinfunction "IO2_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "U5")
+				(pin "4")
+				(pinfunction "IO3_4")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "15")
+			(name "/HOST_DP")
+			(class "USB")
+			(node
+				(ref "R26")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R28")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "34")
+				(pinfunction "GPIO22_34")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "16")
+			(name "/HOST_DP_C")
+			(class "USB")
+			(node
+				(ref "J3")
+				(pin "3")
+				(pinfunction "D+_3")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R26")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U5")
+				(pin "1")
+				(pinfunction "IO1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U5")
+				(pin "6")
+				(pinfunction "IO4_6")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "17")
+			(name "/HOST_EN")
+			(class "Default")
+			(node
+				(ref "R25")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "31")
+				(pinfunction "GPIO19_31")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "U4")
+				(pin "4")
+				(pinfunction "EN_4")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "18")
+			(name "/HOST_FAULT")
+			(class "Default")
+			(node
+				(ref "U3")
+				(pin "32")
+				(pinfunction "GPIO20_32")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "U4")
+				(pin "3")
+				(pinfunction "~{FAULT}_3")
+				(pintype "open_collector")
+			)
+		)
+		(net
+			(code "19")
+			(name "/HOST_ILIM")
+			(class "Default")
+			(node
+				(ref "R24")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U4")
+				(pin "2")
+				(pinfunction "ILIM_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "20")
+			(name "/HOST_VBUS")
+			(class "VBUS")
+			(node
+				(ref "C32")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J3")
+				(pin "1")
+				(pinfunction "VBUS_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "TP8")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U4")
+				(pin "1")
+				(pinfunction "OUT_1")
+				(pintype "power_out")
+			)
+			(node
+				(ref "U5")
+				(pin "5")
+				(pinfunction "VP_5")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "21")
+			(name "/KEY0")
+			(class "Default")
+			(node
+				(ref "K1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "7")
+				(pinfunction "GPIO4_7")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "22")
+			(name "/KEY1")
+			(class "Default")
+			(node
+				(ref "K2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "8")
+				(pinfunction "GPIO5_8")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "23")
+			(name "/KEY2")
+			(class "Default")
+			(node
+				(ref "K3")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "9")
+				(pinfunction "GPIO6_9")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "24")
+			(name "/KEY3")
+			(class "Default")
+			(node
+				(ref "K4")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "10")
+				(pinfunction "GPIO7_10")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "25")
+			(name "/KEY4")
+			(class "Default")
+			(node
+				(ref "K5")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "12")
+				(pinfunction "GPIO8_12")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "26")
+			(name "/KEY5")
+			(class "Default")
+			(node
+				(ref "K6")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "13")
+				(pinfunction "GPIO9_13")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "27")
+			(name "/KEY6")
+			(class "Default")
+			(node
+				(ref "K7")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "14")
+				(pinfunction "GPIO10_14")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "28")
+			(name "/KEY7")
+			(class "Default")
+			(node
+				(ref "K8")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "15")
+				(pinfunction "GPIO11_15")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "29")
+			(name "/KEY8")
+			(class "Default")
+			(node
+				(ref "K9")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "16")
+				(pinfunction "GPIO12_16")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "30")
+			(name "/KEY9")
+			(class "Default")
+			(node
+				(ref "K10")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "17")
+				(pinfunction "GPIO13_17")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "31")
+			(name "/KEY10")
+			(class "Default")
+			(node
+				(ref "K11")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "18")
+				(pinfunction "GPIO14_18")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "32")
+			(name "/KEY11")
+			(class "Default")
+			(node
+				(ref "K12")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U3")
+				(pin "19")
+				(pinfunction "GPIO15_19")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "33")
 			(name "/LED_PC")
 			(class "Default")
 			(node
@@ -7365,7 +10941,7 @@
 			)
 		)
 		(net
-			(code "13")
+			(code "34")
 			(name "/LED_PC_A")
 			(class "Default")
 			(node
@@ -7381,7 +10957,7 @@
 			)
 		)
 		(net
-			(code "14")
+			(code "35")
 			(name "/LED_SW")
 			(class "Default")
 			(node
@@ -7397,7 +10973,7 @@
 			)
 		)
 		(net
-			(code "15")
+			(code "36")
 			(name "/LED_SW_A")
 			(class "Default")
 			(node
@@ -7413,7 +10989,7 @@
 			)
 		)
 		(net
-			(code "16")
+			(code "37")
 			(name "/MODE_BTN")
 			(class "Default")
 			(node
@@ -7430,7 +11006,7 @@
 			)
 		)
 		(net
-			(code "17")
+			(code "38")
 			(name "/QSPI_SS")
 			(class "Default")
 			(node
@@ -7451,7 +11027,22 @@
 			)
 		)
 		(net
-			(code "18")
+			(code "39")
+			(name "/RC_IN")
+			(class "Default")
+			(node
+				(ref "C34")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R31")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "40")
 			(name "/RUN")
 			(class "Default")
 			(node
@@ -7479,9 +11070,20 @@
 			)
 		)
 		(net
-			(code "19")
+			(code "41")
 			(name "/SEN0")
 			(class "Default")
+			(node
+				(ref "C27")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D7")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
 			(node
 				(ref "J1")
 				(pin "7")
@@ -7500,9 +11102,20 @@
 			)
 		)
 		(net
-			(code "20")
+			(code "42")
 			(name "/SEN1")
 			(class "Default")
+			(node
+				(ref "C28")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D8")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
 			(node
 				(ref "J1")
 				(pin "5")
@@ -7521,9 +11134,20 @@
 			)
 		)
 		(net
-			(code "21")
+			(code "43")
 			(name "/SEN2")
 			(class "Default")
+			(node
+				(ref "C29")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D9")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
 			(node
 				(ref "J1")
 				(pin "3")
@@ -7542,9 +11166,20 @@
 			)
 		)
 		(net
-			(code "22")
+			(code "44")
 			(name "/SEN3")
 			(class "Default")
+			(node
+				(ref "C30")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D10")
+				(pin "1")
+				(pinfunction "A1_1")
+				(pintype "passive")
+			)
 			(node
 				(ref "J1")
 				(pin "1")
@@ -7563,7 +11198,7 @@
 			)
 		)
 		(net
-			(code "23")
+			(code "45")
 			(name "/SWCLK")
 			(class "Default")
 			(node
@@ -7580,7 +11215,7 @@
 			)
 		)
 		(net
-			(code "24")
+			(code "46")
 			(name "/SWDIO")
 			(class "Default")
 			(node
@@ -7597,7 +11232,7 @@
 			)
 		)
 		(net
-			(code "25")
+			(code "47")
 			(name "/UDM")
 			(class "USB")
 			(node
@@ -7620,18 +11255,18 @@
 			(node
 				(ref "U1")
 				(pin "3")
-				(pinfunction "I/O2_3")
+				(pinfunction "IO2_3")
 				(pintype "passive")
 			)
 			(node
 				(ref "U1")
 				(pin "4")
-				(pinfunction "I/O2_4")
+				(pinfunction "IO3_4")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "26")
+			(code "48")
 			(name "/UDP")
 			(class "USB")
 			(node
@@ -7654,18 +11289,18 @@
 			(node
 				(ref "U1")
 				(pin "1")
-				(pinfunction "I/O1_1")
+				(pinfunction "IO1_1")
 				(pintype "passive")
 			)
 			(node
 				(ref "U1")
 				(pin "6")
-				(pinfunction "I/O1_6")
+				(pinfunction "IO4_6")
 				(pintype "passive")
 			)
 		)
 		(net
-			(code "27")
+			(code "49")
 			(name "/USB_DM")
 			(class "USB")
 			(node
@@ -7681,7 +11316,7 @@
 			)
 		)
 		(net
-			(code "28")
+			(code "50")
 			(name "/USB_DP")
 			(class "USB")
 			(node
@@ -7697,7 +11332,7 @@
 			)
 		)
 		(net
-			(code "29")
+			(code "51")
 			(name "/VBIAS")
 			(class "Power")
 			(node
@@ -7743,9 +11378,14 @@
 			)
 		)
 		(net
-			(code "30")
+			(code "52")
 			(name "/VBUS")
 			(class "VBUS")
+			(node
+				(ref "C31")
+				(pin "1")
+				(pintype "passive")
+			)
 			(node
 				(ref "J2")
 				(pin "A4")
@@ -7776,6 +11416,11 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "R31")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
 				(ref "TP1")
 				(pin "1")
 				(pinfunction "1_1")
@@ -7784,12 +11429,34 @@
 			(node
 				(ref "U1")
 				(pin "5")
-				(pinfunction "VBUS_5")
+				(pinfunction "VP_5")
 				(pintype "passive")
+			)
+			(node
+				(ref "U4")
+				(pin "6")
+				(pinfunction "IN_6")
+				(pintype "power_in")
 			)
 		)
 		(net
-			(code "31")
+			(code "53")
+			(name "/VBUS_EN")
+			(class "Default")
+			(node
+				(ref "R32")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U6")
+				(pin "4")
+				(pinfunction "EN_4")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "54")
 			(name "/VBUS_F")
 			(class "VBUS")
 			(node
@@ -7803,14 +11470,63 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "U2")
-				(pin "3")
-				(pinfunction "VI_3")
+				(ref "R32")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U6")
+				(pin "6")
+				(pinfunction "IN_6")
 				(pintype "power_in")
 			)
 		)
 		(net
-			(code "32")
+			(code "55")
+			(name "/VBUS_ILIM")
+			(class "Default")
+			(node
+				(ref "R33")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U6")
+				(pin "2")
+				(pinfunction "ILIM_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "56")
+			(name "/VBUS_SW")
+			(class "Default")
+			(node
+				(ref "C33")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U2")
+				(pin "1")
+				(pinfunction "VIN_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U2")
+				(pin "3")
+				(pinfunction "CE_3")
+				(pintype "input")
+			)
+			(node
+				(ref "U6")
+				(pin "1")
+				(pinfunction "OUT_1")
+				(pintype "power_out")
+			)
+		)
+		(net
+			(code "57")
 			(name "/VREG_AVDD")
 			(class "Default")
 			(node
@@ -7831,7 +11547,7 @@
 			)
 		)
 		(net
-			(code "33")
+			(code "58")
 			(name "/VREG_LX")
 			(class "Default")
 			(node
@@ -7848,7 +11564,7 @@
 			)
 		)
 		(net
-			(code "34")
+			(code "59")
 			(name "/XIN")
 			(class "Default")
 			(node
@@ -7870,7 +11586,7 @@
 			)
 		)
 		(net
-			(code "35")
+			(code "60")
 			(name "/XOUT")
 			(class "Default")
 			(node
@@ -7886,7 +11602,7 @@
 			)
 		)
 		(net
-			(code "36")
+			(code "61")
 			(name "/XTAL_O")
 			(class "Default")
 			(node
@@ -7907,7 +11623,7 @@
 			)
 		)
 		(net
-			(code "37")
+			(code "62")
 			(name "unconnected-(J2-SBU1-PadA8)")
 			(class "Default")
 			(node
@@ -7918,7 +11634,7 @@
 			)
 		)
 		(net
-			(code "38")
+			(code "63")
 			(name "unconnected-(J2-SBU2-PadB8)")
 			(class "Default")
 			(node
@@ -7929,150 +11645,18 @@
 			)
 		)
 		(net
-			(code "39")
-			(name "unconnected-(U3-GPIO3-Pad5)")
+			(code "64")
+			(name "unconnected-(U2-NC-Pad4)")
 			(class "Default")
 			(node
-				(ref "U3")
-				(pin "5")
-				(pinfunction "GPIO3_5")
-				(pintype "bidirectional+no_connect")
+				(ref "U2")
+				(pin "4")
+				(pinfunction "NC_4")
+				(pintype "passive+no_connect")
 			)
 		)
 		(net
-			(code "40")
-			(name "unconnected-(U3-GPIO4-Pad7)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "7")
-				(pinfunction "GPIO4_7")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "41")
-			(name "unconnected-(U3-GPIO5-Pad8)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "8")
-				(pinfunction "GPIO5_8")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "42")
-			(name "unconnected-(U3-GPIO6-Pad9)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "9")
-				(pinfunction "GPIO6_9")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "43")
-			(name "unconnected-(U3-GPIO7-Pad10)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "10")
-				(pinfunction "GPIO7_10")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "44")
-			(name "unconnected-(U3-GPIO8-Pad12)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "12")
-				(pinfunction "GPIO8_12")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "45")
-			(name "unconnected-(U3-GPIO9-Pad13)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "13")
-				(pinfunction "GPIO9_13")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "46")
-			(name "unconnected-(U3-GPIO10-Pad14)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "14")
-				(pinfunction "GPIO10_14")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "47")
-			(name "unconnected-(U3-GPIO11-Pad15)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "15")
-				(pinfunction "GPIO11_15")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "48")
-			(name "unconnected-(U3-GPIO12-Pad16)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "16")
-				(pinfunction "GPIO12_16")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "49")
-			(name "unconnected-(U3-GPIO13-Pad17)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "17")
-				(pinfunction "GPIO13_17")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "50")
-			(name "unconnected-(U3-GPIO14-Pad18)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "18")
-				(pinfunction "GPIO14_18")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "51")
-			(name "unconnected-(U3-GPIO15-Pad19)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "19")
-				(pinfunction "GPIO15_19")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "52")
+			(code "65")
 			(name "unconnected-(U3-GPIO16-Pad27)")
 			(class "Default")
 			(node
@@ -8083,7 +11667,7 @@
 			)
 		)
 		(net
-			(code "53")
+			(code "66")
 			(name "unconnected-(U3-GPIO17-Pad28)")
 			(class "Default")
 			(node
@@ -8094,7 +11678,7 @@
 			)
 		)
 		(net
-			(code "54")
+			(code "67")
 			(name "unconnected-(U3-GPIO18-Pad29)")
 			(class "Default")
 			(node
@@ -8105,51 +11689,7 @@
 			)
 		)
 		(net
-			(code "55")
-			(name "unconnected-(U3-GPIO19-Pad31)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "31")
-				(pinfunction "GPIO19_31")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "56")
-			(name "unconnected-(U3-GPIO20-Pad32)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "32")
-				(pinfunction "GPIO20_32")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "57")
-			(name "unconnected-(U3-GPIO21-Pad33)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "33")
-				(pinfunction "GPIO21_33")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "58")
-			(name "unconnected-(U3-GPIO22-Pad34)")
-			(class "Default")
-			(node
-				(ref "U3")
-				(pin "34")
-				(pinfunction "GPIO22_34")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "59")
+			(code "68")
 			(name "unconnected-(U3-GPIO23-Pad35)")
 			(class "Default")
 			(node
@@ -8160,7 +11700,7 @@
 			)
 		)
 		(net
-			(code "60")
+			(code "69")
 			(name "unconnected-(U3-GPIO24-Pad36)")
 			(class "Default")
 			(node
@@ -8171,7 +11711,7 @@
 			)
 		)
 		(net
-			(code "61")
+			(code "70")
 			(name "unconnected-(U3-GPIO25-Pad37)")
 			(class "Default")
 			(node
@@ -8182,7 +11722,7 @@
 			)
 		)
 		(net
-			(code "62")
+			(code "71")
 			(name "unconnected-(U3-QSPI_SCLK-Pad56)")
 			(class "Default")
 			(node
@@ -8193,7 +11733,7 @@
 			)
 		)
 		(net
-			(code "63")
+			(code "72")
 			(name "unconnected-(U3-QSPI_SD0-Pad57)")
 			(class "Default")
 			(node
@@ -8204,7 +11744,7 @@
 			)
 		)
 		(net
-			(code "64")
+			(code "73")
 			(name "unconnected-(U3-QSPI_SD1-Pad59)")
 			(class "Default")
 			(node
@@ -8215,7 +11755,7 @@
 			)
 		)
 		(net
-			(code "65")
+			(code "74")
 			(name "unconnected-(U3-QSPI_SD2-Pad58)")
 			(class "Default")
 			(node
@@ -8226,7 +11766,7 @@
 			)
 		)
 		(net
-			(code "66")
+			(code "75")
 			(name "unconnected-(U3-QSPI_SD3-Pad55)")
 			(class "Default")
 			(node
@@ -8234,6 +11774,17 @@
 				(pin "55")
 				(pinfunction "QSPI_SD3_55")
 				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "76")
+			(name "unconnected-(U6-~{FAULT}-Pad3)")
+			(class "Default")
+			(node
+				(ref "U6")
+				(pin "3")
+				(pinfunction "~{FAULT}_3")
+				(pintype "open_collector+no_connect")
 			)
 		)
 	)

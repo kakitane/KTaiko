@@ -34,8 +34,13 @@ def easyeda_pads(lcsc):
     path = os.path.join(CACHE, lcsc + '.json')
     if not os.path.exists(path):
         req = urllib.request.Request(URL.format(lcsc), headers={'User-Agent': 'KTaiko-cpl-check'})
-        with urllib.request.urlopen(req, timeout=30) as r, open(path, 'wb') as f:
-            f.write(r.read())
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read()
+        json.loads(raw.decode('utf-8'))   # validate before caching so a broken response is never saved
+        tmp = path + '.tmp'
+        with open(tmp, 'wb') as f:
+            f.write(raw)
+        os.replace(tmp, path)
         time.sleep(0.5)
     with open(path, encoding='utf-8') as f:
         d = json.load(f)
@@ -163,8 +168,9 @@ ORIENT_BY_BODY = {'PinHeader_2x04_P2.54mm_Horizontal'}
 
 def easyeda_body_center(lcsc):
     with open(os.path.join(CACHE, lcsc + '.json'), encoding='utf-8') as f:
-        ds = json.load(f)['result']['packageDetail']['dataStr']
-    x0, y0 = float(ds['head']['x']), float(ds['head']['y'])
+        ds = ((json.load(f).get('result') or {}).get('packageDetail') or {}).get('dataStr') or {}
+    head = ds.get('head') or {}
+    x0, y0 = float(head.get('x', 0)), float(head.get('y', 0))
     xs, ys = [], []
     for s in ds.get('shape', []):
         f = s.split('~')
@@ -218,27 +224,32 @@ def fit_body(kp, ep, kb, eb):
 
 def main():
     sys.path.insert(0, os.path.dirname(__file__))
-    from make_production import netlist, natkey   # same BOM source as the production files
+    from make_production import PREVIEW_ROT, netlist, natkey   # same BOM source as the production files
     comps = netlist()
     lines = {}
     for ref, c in comps.items():
-        if c['asm'] in ('SMT', 'HAND'):   # HAND (J1) too: the "with header" files let JLC fit it
+        if c['asm'] in ('SMT', 'HAND'):   # HAND (J1, J3) too: the "with header" files let JLC fit them
             lines.setdefault((c['lcsc'], c['fp']), []).append(ref)
     out = ['CPL rotation check against LCSC/EasyEDA footprints (fetched %s)' % time.strftime('%Y-%m-%d'),
            'phi = rotation to add to the KiCad rotation; t = LCSC origin offset in KiCad footprint coordinates (mm)', '']
     corr = {}
+    issues = 0
     for (lcsc, fp), refs in sorted(lines.items(), key=lambda x: natkey(x[1][0])):
         refs.sort(key=natkey)
+        key = fp + '|' + lcsc
         try:
             title, ep = easyeda_pads(lcsc)
         except Exception as e:  # noqa: BLE001
             out.append('%-10s %-40s CHECK IN PREVIEW (download failed: %s)  %s' % (lcsc, fp, e, ','.join(refs)))
+            issues += 1
             continue
         kp = kicad_pads(fp)
         if fp in ORIENT_BY_BODY:
             b = fit_body(kp, ep, kicad_body_center(fp), easyeda_body_center(lcsc))
             if b is None:
                 out.append('%-10s %-40s CHECK IN PREVIEW (body outline not found)  %s' % (lcsc, fp, ','.join(refs)))
+                if key not in PREVIEW_ROT:
+                    issues += 1
                 continue
             phi, err, t, body_err, margin = b
             ok = margin > 5.0
@@ -248,16 +259,24 @@ def main():
                  'pad numbers ignored)' % (body_err, body_err + margin))
                 if ok else 'CHECK IN PREVIEW (body orientation unclear, margin %.2f mm)' % margin, ','.join(refs)))
             if ok:
-                corr[fp + '|' + lcsc] = {'phi': phi, 'tx': round(t[0], 4), 'ty': round(t[1], 4),
-                                        'symmetric': False, 'by_number': False}
+                corr[key] = {'phi': phi, 'tx': round(t[0], 4), 'ty': round(t[1], 4),
+                             'symmetric': False, 'by_number': False}
+            elif key not in PREVIEW_ROT:
+                issues += 1
             continue
         by_function = ''
-        kpol = kicad_polarity(fp)
+        # The H5VLD3B has two interchangeable terminals. Keep the geometry
+        # fit and pad count checks, including for parts with unnamed EasyEDA pins.
+        bidirectional = (key == 'D_SOD-323|C20615805' and
+                         all(comps[r]['mpn'] == 'H5VLD3B' for r in refs))
+        kpol = None if bidirectional else kicad_polarity(fp)
         if kpol:
             ep_f, func = pads_by_function(kpol, ep, easyeda_pin_names(lcsc))
             if ep_f is None:
                 out.append('%-10s %-40s CHECK IN PREVIEW (polarised part, LCSC pin names not recognised: %s)  %s' % (
                     lcsc, fp, func, ','.join(refs)))
+                if key not in PREVIEW_ROT:
+                    issues += 1
                 continue
             ep = ep_f
             by_function = '; pins matched by function (LCSC pad %s = cathode, KiCad pad %s = cathode)' % (
@@ -266,10 +285,14 @@ def main():
         if r is None:
             out.append('%-10s %-40s CHECK IN PREVIEW (pad numbers do not match: KiCad %s / LCSC %s)  %s' % (
                 lcsc, fp, sorted(kp)[:6], sorted(ep)[:6], ','.join(refs)))
+            if key not in PREVIEW_ROT:
+                issues += 1
             continue
         phi, err, t, n, others, by_number = r
         if err >= TOL:
             status = 'CHECK IN PREVIEW (pad pattern differs, rms %.2f mm)' % err
+            if key not in PREVIEW_ROT:
+                issues += 1
         elif others:
             status = 'OK, symmetric pattern (also fits %s): orientation free or set by the pattern only' % others
         else:
@@ -280,15 +303,17 @@ def main():
         out.append('%-10s %-40s LCSC "%s": phi %3d  t (%+.3f, %+.3f)  rms %.3f  %d pads  %s  %s' % (
             lcsc, fp, title, phi, t[0], t[1], err, n, status, ','.join(refs)))
         if err < TOL:
-            corr[fp + '|' + lcsc] = {'phi': phi, 'tx': round(t[0], 4), 'ty': round(t[1], 4),
-                                    'symmetric': bool(others), 'by_number': by_number}
-    with open(os.path.join(HW, 'reports', 'cpl_corrections.json'), 'w', encoding='utf-8') as f:
+            corr[key] = {'phi': phi, 'tx': round(t[0], 4), 'ty': round(t[1], 4),
+                         'symmetric': bool(others), 'by_number': by_number}
+    with open(os.path.join(HW, 'reports', 'cpl_corrections.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(corr, f, indent=1)
+        f.write('\n')
     text = '\n'.join(out)
     print(text)
     with open(os.path.join(HW, 'reports', 'cpl_rotation_check.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(text + '\n')
+    return issues
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(1 if main() else 0)

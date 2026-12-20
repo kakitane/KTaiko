@@ -309,6 +309,83 @@ const allFinite = (q) => q.ok && [...q.proposal.gain, ...q.proposal.threshold, .
   const quiet = compute(noise, weak, zones, cur, [[], []], true, true);   // 30 % leak: 43 without the lock
   check(quiet.ok && same.every((n) => quiet.proposal[n] === 30), 'lock on, 30 % leak -> 30: ' + (quiet.ok && same.map((n) => quiet.proposal[n]).join(' / ')));
 }
+// Both faces together. This is based on LEVELS, independent of the key events the
+// original settings accepted. Zones are mirrored, with the largest leak on the rims.
+{
+  const single = (z, across) => {
+    const s = [10, 10, 10, 10];
+    s[WIRE[z]] = 1000;
+    s[WIRE[3 - z]] = across;
+    return s;
+  };
+  const quiet = [4, 4, 4, 4];
+  const light = WIRE.map((c) => Array.from({ length: 5 }, () => WIRE.map((_, i) => i === c ? 240 : 8)));
+  const norm = WIRE.map((_, z) => Array.from({ length: 8 }, () => single(z, z === 0 || z === 3 ? 440 : 180)));
+  const pair = (left, right) => [10, right, left, 10];
+  const five = (sample) => Array.from({ length: 5 }, () => sample.slice());
+  const run = (pairs, extra = {}, normal = norm, perSide = true) =>
+    compute(quiet, light, normal, { ...cur, ...extra }, [[], []], perSide, true, pairs);
+  const base = run([]);
+  const same = (r) => JSON.stringify(r.proposal) === JSON.stringify(base.proposal);
+  check(base.ok && !base.measured.paired && base.proposal.xtalk_r2l_pct === 60, 'skipping the double hit step preserves single-hit results');
+  const right = five(pair(460, 1000)), left = five(pair(1000, 460));
+  const adjusted = run(right);
+  check(adjusted.proposal.xtalk_r2l_pct === 45 && adjusted.proposal.xtalk_l2r_pct === 60 &&
+    adjusted.measured.paired.used === 5 && adjusted.measured.paired.changes.length === 1,
+    'right-dominant pairs lower only the right-to-left ratio');
+  check(!adjusted.notes.some((n) => n.includes('右→左') && n.includes('上限')), 'no obsolete cap note after paired adjustment');
+  check(run(left).proposal.xtalk_l2r_pct === 45 && run(left, {}, norm, false).proposal.xtalk_l2r_pct === 45,
+    'opposite direction and firmware with shared face/rim parameters');
+  const both = run([...right.slice(0, 2), ...left.slice(0, 2), pair(1000, 1000)]);
+  check(both.measured.paired.changes.length === 2 && both.proposal.xtalk_l2r_pct === 45 &&
+    both.proposal.xtalk_r2l_pct === 45, 'two observations per direction adjust both');
+  check(same(run([right[0], ...five(pair(800, 840)).slice(1)])) && same(run(right.slice(0, 2))),
+    'one weak hand or fewer than three valid pairs cannot lower ratios');
+  check(run(five(pair(260, 1000))).proposal.xtalk_r2l_pct === 45, 'single rim spill sets the floor');
+  check(run(right, { crossMaskPct: 52 }).proposal.xtalk_r2l_pct === 52 &&
+    same(run(right, { crossMaskPct: 70 })), 'respect the board mask without raising the single-hit estimate');
+  const invalid = [pair(180, 1000), pair(110, 1000), [50, 1000, 500, 700], pair(490, 1000), pair(460, 1000)];
+  invalid[3].sat = 2;
+  invalid[4].gap = true;
+  const rejected = run(invalid);
+  check(same(rejected) && rejected.measured.paired.used === 0 && rejected.measured.paired.clipped === 1,
+    'exclude spill alone, below threshold, rim, clipping and missing reports');
+  const delayed = norm.slice();
+  delayed[3] = norm[3].map((s) => Object.assign(s.slice(), { peakAt: [0, 0, 0, 1] }));
+  check(run(right, { dynTauMs: 40 }, delayed).proposal.xtalk_r2l_pct === 58,
+    'delayed rim spill must still be below the decaying mask');
+  delayed[3][0].gap = true;
+  check(same(run(right, {}, delayed)), 'lost single-hit frame prevents lowering its directional ratio');
+  const edgeOnly = compute(quiet, light, norm, cur, [[], [single(2, 550)]], true, false, right);
+  check(edgeOnly.proposal.xtalk_r2l_pct === 60, 'near-rim single hit cannot be mistaken for both faces');
+  const extraWeak = light.map((samples) => samples.slice());
+  extraWeak[3].push([240, 4, 4, 125]);
+  const weakLeak = compute(quiet, extraWeak, norm, cur, [[], []], true, true, right);
+  check(weakLeak.proposal.xtalk_r2l_pct === 54, 'weak single hits above the proposed threshold protect against leakage');
+  const gap = five(pair(460, 1000));
+  gap.forEach((s) => { s.peakAt = [0, 0, 3, 0]; });
+  check(same(run(gap, { dynTauMs: 40 })) && run(gap, { dynTauMs: 500 }).proposal.xtalk_r2l_pct < 60,
+    'threshold decay protects the later hand, using the actual time constant');
+  gap.forEach((s) => { s.peakAt = [0, 2, 0, 0]; });
+  check(same(run(gap)), 'a strong second hand must not be mistaken for the first hand');
+  const scaled = (s) => s.map((n, i) => n * [0.5, 0.5, 2, 2][i]);
+  const other = compute(scaled(quiet), light.map((a) => a.map(scaled)), norm.map((a) => a.map(scaled)),
+    { gain: [50, 50, 200, 200] }, [[], []], true, true, right.map(scaled));
+  check(JSON.stringify(other.proposal) === JSON.stringify(adjusted.proposal), 'undo current gains before comparing mirrored pairs');
+  const stream = Array.from({ length: 45 }, (_, i) => Object.assign([2, 2, 2, 2], { tMs: (0xFFFFFFEC + i * 10) >>> 0 }));
+  stream[1][1] = 1000; stream[5][2] = 650; stream[6].sat = 4;
+  stream[31][2] = 870; stream[32][1] = 920; stream[32].tMs += 30;
+  const found = detectHits(stream, 40, 15, null, true);
+  check(found.length === 2 && found[0][2] === 650 && found[0].peakAt[2] === 4 && found[0].sat === 4 &&
+    !found[0].gap && found[1].gap, 'pair window covers offset hands, saturation, wrap and missing reports');
+  check(detectHits(stream, 40)[0][2] === 2, 'original single-hit window unchanged');
+  const latePair = five(pair(460, 1000));
+  latePair.forEach((s) => { s.peakAt = [0, 0, 5, 0]; });
+  check(run(latePair).measured.paired.used === 0, 'widely separated face peaks are not simultaneous hits');
+  const stable = [pair(900, 900), ...right.slice(0, 2), pair(5, 1000), Object.assign(pair(460, 1000), { sat: 4 })];
+  check(run(stable).measured.paired.used === 3 && run(stable).proposal.xtalk_r2l_pct === 45,
+    'three valid pairs suffice even if two attempts were invalid');
+}
 // error cases & threshold note edge cases
 const bad = compute(noise, weak, [zones[0], zones[0], zones[2], zones[3]], cur);
 check(!bad.ok && /同じセンサー/.test(bad.errors[0]), 'two zones on one sensor -> error');

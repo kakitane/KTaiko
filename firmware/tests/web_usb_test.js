@@ -161,9 +161,10 @@ async function simTest(simPath) {
   const t = await Usb.open(d);
   const c = new Client(t);
   const info = await c.info();
-  check(info.paramCount === 58 && info.channels === 4 && info.uid === '0102030405060708', 'INFO over WebUSB');
+  check(info.paramCount === 86 && info.channels === 4 && info.uid === '0102030405060708', 'INFO over WebUSB');
   const vals = await c.getAll(info.paramCount);
-  check(vals.length === 58, 'GET all over WebUSB');
+  check(vals.length === 86 && vals[59] === 1 && vals[82] === 1, 'GET all over WebUSB');
+  check(await c.set(59, 0) === 0 && (await c.getAll(info.paramCount))[59] === 0, 'drop_held over WebUSB');
   check(await c.set(21, 250) === 250, 'SET over WebUSB');
   let lv = null, hit = null;
   c.onLevels = (l) => { lv = l; };
@@ -171,6 +172,7 @@ async function simTest(simPath) {
   await c.monitor(true);
   await new Promise((r) => setTimeout(r, 200));
   check(lv && lv.level.join() === '11,22,33,44' && hit && hit.ch === 3 && hit.flags === FLAGS.ACCEPTED, 'monitor stream over WebUSB');
+  check(lv.pending === 2 && lv.keys === 0x801 && hit.output === 2 && hit.waitUs === 1234 && hit.key === 14, 'output monitor over WebUSB');
   await c.captureArm(250, 0x0F, FLAGS.ACCEPTED);
   const st = await c.captureStatus();
   check(st.state === CAP_STATE.DONE, 'recording done');
