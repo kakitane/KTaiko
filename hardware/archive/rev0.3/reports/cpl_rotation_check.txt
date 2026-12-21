@@ -1,0 +1,34 @@
+CPL rotation check against LCSC/EasyEDA footprints (fetched 2026-12-01)
+phi = rotation to add to the KiCad rotation; t = LCSC origin offset in KiCad footprint coordinates (mm)
+
+C15850     C_0805_2012Metric                        LCSC "C0805": phi   0  t (+0.000, +0.000)  rms 0.050  2 pads  OK  C1
+C19702     C_0603_1608Metric                        LCSC "C0603": phi   0  t (+0.000, +0.000)  rms 0.075  2 pads  OK  C2
+C1525      C_0402_1005Metric                        LCSC "C0402": phi   0  t (+0.000, +0.000)  rms 0.060  2 pads  OK  C3,C4,C5,C6,C7,C8,C9,C12,C13,C15,C18,C24
+C23733     C_0402_1005Metric_RP2350                 LCSC "C0402": phi   0  t (+0.000, +0.000)  rms 0.095  2 pads  OK  C10,C11
+C15849     C_0603_1608Metric                        LCSC "C0603": phi   0  t (+0.000, +0.000)  rms 0.075  2 pads  OK  C14,C19
+C1548      C_0402_1005Metric                        LCSC "C0402": phi   0  t (+0.000, +0.000)  rms 0.060  2 pads  OK  C16,C17
+C1620      C_0603_1608Metric                        LCSC "C0603": phi   0  t (+0.000, +0.000)  rms 0.075  2 pads  OK  C20,C21,C22,C23
+C23733     C_0402_1005Metric                        LCSC "C0402": phi   0  t (+0.000, +0.000)  rms 0.060  2 pads  OK  C25,C26
+C89811     LED_0603_1608Metric                      LCSC "LED0603-RD": phi   0  t (+0.000, -0.000)  rms 0.039  2 pads  OK; pins matched by function (LCSC pad 1 = cathode, KiCad pad 1 = cathode)  D1
+C2286      LED_0603_1608Metric                      LCSC "LED-SMD_L1.6-W0.8-R-RD": phi   0  t (-0.000, -0.000)  rms 0.037  2 pads  OK; pins matched by function (LCSC pad 2 = cathode, KiCad pad 1 = cathode)  D2
+C7420333   SOT-23                                   LCSC "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR": phi 180  t (+0.021, +0.000)  rms 0.059  3 pads  OK  D3,D4,D5,D6
+C492432    PinHeader_2x04_P2.54mm_Horizontal        LCSC "HDR-TH_8P-P2.54-H-M-R2-C4-S2.54": phi  90  t (+1.270, +3.810)  rms 0.000  8 pads  OK, oriented by the body outline (body centres 2.19 mm apart, the opposite way 11.91 mm; pad numbers ignored)  J1
+C165948    USB_C_Receptacle_HRO_TYPE-C-31-M-12      LCSC "USB-C_SMD-TYPE-C-31-M-12_1": phi   0  t (+0.000, -1.571)  rms 0.000  8 pads  OK  J2
+C42411119  L_Abracon_AOTA-B201610S3R3               LCSC "IND-SMD_L2.0-W1.6_AOTA-B201610S3R3-101-T": phi   0  t (+0.000, +0.000)  rms 0.300  2 pads  CHECK IN PREVIEW (pad pattern differs, rms 0.30 mm)  L1
+C23186     R_0603_1608Metric                        LCSC "R0603": phi   0  t (+0.000, +0.000)  rms 0.072  2 pads  OK  R1,R2
+C138021    R_0402_1005Metric                        LCSC "R0402": phi   0  t (+0.000, +0.000)  rms 0.077  2 pads  OK  R3,R4
+C22859     R_0603_1608Metric                        LCSC "R0603": phi   0  t (+0.000, +0.000)  rms 0.072  2 pads  OK  R5
+C25804     R_0603_1608Metric                        LCSC "R0603": phi   0  t (+0.000, +0.000)  rms 0.072  2 pads  OK  R6,R8
+C11702     R_0402_1005Metric                        LCSC "R0402": phi   0  t (+0.000, +0.000)  rms 0.077  2 pads  OK  R7
+C21190     R_0603_1608Metric                        LCSC "R0603": phi   0  t (+0.000, +0.000)  rms 0.072  2 pads  OK  R9
+C23179     R_0603_1608Metric                        LCSC "R0603": phi   0  t (+0.000, +0.000)  rms 0.072  2 pads  OK  R10,R11
+C25803     R_0603_1608Metric                        LCSC "R0603": phi   0  t (+0.000, +0.000)  rms 0.072  2 pads  OK  R12,R13
+C17514     R_0805_2012Metric                        LCSC "R0805": phi   0  t (+0.000, +0.000)  rms 0.087  2 pads  OK  R14,R15,R16,R17
+C17560     R_0805_2012Metric                        LCSC "R0805": phi   0  t (+0.000, +0.000)  rms 0.087  2 pads  OK  R18,R19,R20,R21
+C22939     R_0603_1608Metric                        LCSC "R0603": phi   0  t (+0.000, +0.000)  rms 0.072  2 pads  OK  R22
+C25105     R_0402_1005Metric                        LCSC "R0402": phi   0  t (+0.000, +0.000)  rms 0.077  2 pads  OK  R23
+C318884    SW_Push_1P1T_XKB_TS-1187A                LCSC "SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5": phi   0  t (+0.000, +0.000)  rms 0.025  4 pads  OK, symmetric pattern (also fits [180]): orientation free or set by the pattern only; geometry only (pad numbering differs)  SW1,SW2,SW3
+C7519      SOT-23-6                                 LCSC "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL": phi 270  t (+0.000, +0.000)  rms 0.012  6 pads  OK  U1
+C5446      SOT-23-3                                 LCSC "SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR": phi 180  t (+0.033, +0.000)  rms 0.092  3 pads  OK  U2
+C41378174  QFN-60-1EP_7x7mm_P0.4mm_EP3.4x3.4mm      LCSC "QFN-60_L7.0-W7.0-P0.40-TL-EP3.4": phi   0  t (-0.000, -0.000)  rms 0.124  61 pads  OK  U3
+C50430     Crystal_SMD_3225-4Pin_3.2x2.5mm          LCSC "CRYSTAL-SMD_4P-L3.2-W2.5-BL": phi   0  t (+0.000, +0.000)  rms 0.000  4 pads  OK  Y1

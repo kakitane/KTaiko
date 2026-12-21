@@ -8,16 +8,19 @@
 //  PC     : VID/PID from CMake (pid.codes), boot keyboard + vendor HID (64-byte reports) for WebHID + vendor
 //           bulk interface for WebUSB (same 64-byte messages; Windows binds WinUSB to it from the MS OS 2.0
 //           descriptors below, the other two interfaces keep their HID drivers)
-//  Switch : HORI 0F0D:0092 gamepad. Device, report descriptor and strings match the HORI pad that the
-//           Switch recognises; they are compatibility facts and must stay byte-identical.
+//  Switch : HORI 0F0D:0092 ("HORIPAD S") or 0F0D:00F0 ("Taiko Controller") gamepad. Device, report descriptor
+//           and strings match the HORI pads that the Switch recognises; they are compatibility facts and must stay
+//           byte-identical.
 #include "usb_descriptors.h"
 
 #include <string.h>
 
+#include "params.h"
 #include "pico/unique_id.h"
 #include "tusb.h"
 
 uint8_t g_usb_mode;
+uint8_t g_usb_sw_type;
 
 // bcdDevice 0xJJMN: major in BCD, minor and patch one digit each
 _Static_assert(KTAIKO_VERSION_MAJOR < 100 && KTAIKO_VERSION_MINOR < 10 && KTAIKO_VERSION_PATCH < 10,
@@ -60,8 +63,26 @@ static const tusb_desc_device_t desc_device_switch = {
     .bNumConfigurations = 0x01,
 };
 
+static const tusb_desc_device_t desc_device_tatacon = {
+    .bLength = sizeof(tusb_desc_device_t),
+    .bDescriptorType = TUSB_DESC_DEVICE,
+    .bcdUSB = 0x0200,
+    .bDeviceClass = 0x00,
+    .bDeviceSubClass = 0x00,
+    .bDeviceProtocol = 0x00,
+    .bMaxPacketSize0 = 64,
+    .idVendor = 0x0F0D,
+    .idProduct = 0x00F0,
+    .bcdDevice = 0x0100,
+    .iManufacturer = 0x01,
+    .iProduct = 0x02,
+    .iSerialNumber = 0x00,
+    .bNumConfigurations = 0x01,
+};
+
 uint8_t const *tud_descriptor_device_cb(void) {
-    return (uint8_t const *)(g_usb_mode ? &desc_device_switch : &desc_device_pc);
+    if (!g_usb_mode) return (uint8_t const *)&desc_device_pc;
+    return (uint8_t const *)(g_usb_sw_type == SW_TYPE_TATACON ? &desc_device_tatacon : &desc_device_switch);
 }
 
 // ------------------------------------------------------------------ HID report descriptors
@@ -161,8 +182,10 @@ uint8_t const *tud_descriptor_bos_cb(void) { return g_usb_mode ? NULL : desc_bos
 bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb_control_request_t const *request) {
     if (g_usb_mode) return false;
     if (stage != CONTROL_STAGE_SETUP) return true;
-    if (request->bmRequestType_bit.type == TUSB_REQ_TYPE_VENDOR && request->bRequest == VENDOR_REQ_MS_OS_20 &&
-        request->wIndex == 7)
+    if (request->bmRequestType_bit.type == TUSB_REQ_TYPE_VENDOR &&
+        request->bmRequestType_bit.direction == TUSB_DIR_IN &&
+        request->bmRequestType_bit.recipient == TUSB_REQ_RCPT_DEVICE &&
+        request->bRequest == VENDOR_REQ_MS_OS_20 && request->wValue == 0 && request->wIndex == 7)
         return tud_control_xfer(rhport, request, (void *)(uintptr_t)desc_ms_os_20, MS_OS_20_DESC_LEN);
     return false;
 }
@@ -171,6 +194,7 @@ bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb_control_requ
 static const char *const strings_pc[] = {NULL, "KTaiko project", "KTaiko", NULL /* serial */, "KTaiko config",
                                          "KTaiko config (WebUSB)"};
 static const char *const strings_switch[] = {NULL, "HORI CO.,LTD.", "HORIPAD S"};
+static const char *const strings_tatacon[] = {NULL, "HORI CO.,LTD.", "Taiko Controller"};
 
 static uint16_t desc_str[33];
 
@@ -184,8 +208,11 @@ uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
         n = 1;
     } else {
         if (g_usb_mode) {
-            if (index >= sizeof(strings_switch) / sizeof(strings_switch[0])) return NULL;
-            s = strings_switch[index];
+            const char *const *sw = g_usb_sw_type == SW_TYPE_TATACON ? strings_tatacon : strings_switch;
+            size_t count = g_usb_sw_type == SW_TYPE_TATACON ? sizeof(strings_tatacon) / sizeof(strings_tatacon[0])
+                                                            : sizeof(strings_switch) / sizeof(strings_switch[0]);
+            if (index >= count) return NULL;
+            s = sw[index];
         } else {
             if (index >= sizeof(strings_pc) / sizeof(strings_pc[0])) return NULL;
             if (index == 3) {

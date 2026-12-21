@@ -43,17 +43,21 @@ def parse(text):
         if lp:
             stack.append([])
         elif rp:
+            if len(stack) == 1:
+                raise ValueError('unbalanced ) at %d' % pos)
             x = stack.pop()
             stack[-1].append(x)
         elif s is not None:
             stack[-1].append(_unescape(s[1:-1]))
         elif a is not None:
             stack[-1].append(Sym(a))
+    if len(stack) != 1:
+        raise ValueError('unclosed ( (%d remaining)' % (len(stack) - 1))
     return stack[0][0] if len(stack[0]) == 1 else stack[0]
 
 
 def _q(s):
-    s = str(s).replace(BS, BS + BS).replace('"', BS + '"').replace('\n', BS + 'n')
+    s = str(s).replace(BS, BS + BS).replace('"', BS + '"').replace('\n', BS + 'n').replace('\t', BS + 't')
     return '"' + s + '"'
 
 

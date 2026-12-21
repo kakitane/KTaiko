@@ -25,12 +25,16 @@
 //      hit for that long from the hit's first threshold crossing, and no face sensor after a rim hit. If one window
 //      accepts both kinds, the kind that crossed its threshold first stays. A face hit near the rim can make the
 //      rim answer as strongly as the face (or more), which no ratio can tell from a rim hit; time can.
+//   6. same-kind time lock (face_lock_ms / rim_lock_ms, default 0 = off): after an accepted face hit the other
+//      face channel cannot start a hit for that long (and similarly for rim). In one window the first channel
+//      to cross its threshold stays (tie: stronger peak), and the other is rejected with DET_REJ_LOCK.
 #pragma once
 #include <stdint.h>
 #include "params.h"
 
 #define DET_FRAME_US 64u        // 15.625 kHz per channel (500 ksps round-robin, 8-sample average)
-// After power-up the 1.65 V bias (100k||100k x 1 uF = 50 ms) and the piezo capacitances are still
+// After power-up the 1.65 V bias (rev 0.3: 100k||100k x 1 uF = 50 ms, rev 1.0: 10k||10k x 1 uF = 5 ms) and the
+// sensors' capacitances through their bias resistors (rev 0.3: 1M x 36 nF, rev 1.0: 100k x 83 nF) are still
 // charging; the detector only follows the input for this long (det_settle) before it starts to detect.
 #define DET_SETTLE_FRAMES 7813u // 500 ms
 // A channel whose signal stays above its static threshold on the same side of the baseline for this long
@@ -43,7 +47,7 @@ enum {   // det_event_t.flags
     DET_ACCEPTED = 0x01,
     DET_REJ_XTALK = 0x02,
     // 0x04 was the body-shock rejection (removed in 0.4.1)
-    DET_REJ_LOCK = 0x08,     // the other kind (face / rim) was accepted first in the same window
+    DET_REJ_LOCK = 0x08,     // rejected by face <-> rim or same-kind time lock in the same window
 };
 
 typedef struct {
@@ -90,8 +94,12 @@ typedef struct {
     uint8_t lifted[KT_NCH];              // threshold already lifted to the ringing level after the last hit
     uint16_t hit_peak[KT_NCH];           // peak env of the last accepted hit, followed during its refractory time
     uint32_t lock_frames;                // face <-> rim time lock (derived from settings)
+    uint32_t same_lock_frames[2];        // same-kind time lock: [0] face_lock_ms, [1] rim_lock_ms
     uint32_t kind_frame[2];              // first threshold crossing of the last accepted [0] face / [1] rim hit
     uint8_t kind_locks[2];               // that hit still locks out the other kind
+    uint8_t same_locks[2];               // that hit still locks out the other channel of the same kind
+    int8_t same_ch[2];                   // channel of the last accepted [0] face / [1] rim hit
+    uint8_t rej_mask;                    // rejected channels still tracking peak until win_end after early decide
     uint32_t cand_frame[KT_NCH];         // frame at which the channel became a candidate in the open window
 } detector_t;
 

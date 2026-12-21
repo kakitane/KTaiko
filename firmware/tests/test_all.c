@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "capture.h"
+#include "controls.h"
 #include "detector.h"
 #include "hit_queue.h"
 #include "outputs.h"
@@ -700,10 +701,36 @@ static void test_settings(void) {
     CHECK(s.v[P_KEY + 0] == 0x07 && s.v[P_KEY + 1] == 0x09 && s.v[P_KEY + 2] == 0x0D && s.v[P_KEY + 3] == 0x0E,
           "default keys D F J K");
     CHECK(s.v[P_MODE] == 0, "default mode PC");
+    const int32_t pad_defaults[] = {
+        SWB_LEFT, SWB_UP, SWB_L, SWB_ZL, SWB_RIGHT, SWB_DOWN, SWB_NONE, SWB_NONE,
+        SWB_B, SWB_Y, SWB_NONE, SWB_NONE, SWB_A, SWB_X, SWB_R, SWB_ZR,
+    };
+    CHECK(!memcmp(s.v + P_SWBTN, pad_defaults, sizeof(pad_defaults)), "HORIPAD S: four ordered roll slots per zone");
     // defaults converted from a HIDtaiko setting that played stable on the user's drum (1.2.0)
-    CHECK(P_COUNT == 58 && strcmp(PARAM_INFO[P_FACE_RIM_LOCK_MS].name, "face_rim_lock_ms") == 0 &&
+    CHECK(strcmp(PARAM_INFO[P_FACE_RIM_LOCK_MS].name, "face_rim_lock_ms") == 0 &&
               PARAM_INFO[P_FACE_RIM_LOCK_MS].min == 0 && PARAM_INFO[P_FACE_RIM_LOCK_MS].max == 50 && s.v[P_FACE_RIM_LOCK_MS] == 15,
           "face_rim_lock_ms: id 57, 0..50, default 15");
+    CHECK(strcmp(PARAM_INFO[P_FACE_LOCK_MS].name, "face_lock_ms") == 0 &&
+              PARAM_INFO[P_FACE_LOCK_MS].min == 0 && PARAM_INFO[P_FACE_LOCK_MS].max == 50 && s.v[P_FACE_LOCK_MS] == 0 &&
+              strcmp(PARAM_INFO[P_RIM_LOCK_MS].name, "rim_lock_ms") == 0 &&
+              PARAM_INFO[P_RIM_LOCK_MS].min == 0 && PARAM_INFO[P_RIM_LOCK_MS].max == 50 && s.v[P_RIM_LOCK_MS] == 0,
+          "same-kind lock defaults: id 84/85, 0..50, default 0");
+    CHECK(settings_set(&s, P_FACE_LOCK_MS, 15) && !settings_set(&s, P_FACE_LOCK_MS, -1) && !settings_set(&s, P_FACE_LOCK_MS, 51) &&
+              settings_set(&s, P_RIM_LOCK_MS, 12) && !settings_set(&s, P_RIM_LOCK_MS, -1) && !settings_set(&s, P_RIM_LOCK_MS, 51),
+          "same-kind lock range checks");
+    s.v[P_FACE_LOCK_MS] = 0;
+    s.v[P_RIM_LOCK_MS] = 0;
+    CHECK(strcmp(PARAM_INFO[P_SW_TYPE].name, "sw_type") == 0 && PARAM_INFO[P_SW_TYPE].min == 0 &&
+              PARAM_INFO[P_SW_TYPE].max == 1 && s.v[P_SW_TYPE] == SW_TYPE_HORIPAD,
+          "sw_type: id 58, 0..1, default 0 (HORIPAD)");
+    CHECK(settings_set(&s, P_SW_TYPE, SW_TYPE_TATACON) == 1 && s.v[P_SW_TYPE] == SW_TYPE_TATACON, "set sw_type tatacon");
+    CHECK(settings_set(&s, P_SW_TYPE, -1) == 0 && settings_set(&s, P_SW_TYPE, 2) == 0 && s.v[P_SW_TYPE] == SW_TYPE_TATACON,
+          "sw_type out of range refused");
+    s.v[P_SW_TYPE] = SW_TYPE_HORIPAD;
+    CHECK(P_COUNT == 110 && P_DROP_HELD == 59 && s.v[P_DROP_HELD] == 1 && s.v[P_EARLY] == 0,
+          "skip held inputs and disable early_decide by default");
+    CHECK(settings_set(&s, P_DROP_HELD, 0) && !settings_set(&s, P_DROP_HELD, -1) && !settings_set(&s, P_DROP_HELD, 2),
+          "drop_held accepts only 0 and 1");
     CHECK(s.v[P_REFRACTORY_MS] == 10 && s.v[P_KEY_HOLD_MS] == 15 && s.v[P_SW_HOLD_MS] == 25 && s.v[P_SW_SPREAD] == 2,
           "defaults: refractory %d (10), key hold %d (15), Switch hold %d (25), spread %d (2)", (int)s.v[P_REFRACTORY_MS],
           (int)s.v[P_KEY_HOLD_MS], (int)s.v[P_SW_HOLD_MS], (int)s.v[P_SW_SPREAD]);
@@ -719,6 +746,7 @@ static void test_settings(void) {
     CHECK(settings_save(&st, &s) == 0 && st.active == 1 && st.seq == 2, "second save -> sector 1 seq 2");
     CHECK(settings_load(&st, &OPS, &r) == LOAD_OK && r.v[P_MODE] == 1 && r.v[P_CH_THRESHOLD + 2] == 333,
           "reload picks the newest record");
+    CHECK(r.v[P_DROP_HELD] == 0, "drop_held persists across mode changes and reload");
     // power lost while writing sector 0 (third save): torn record -> previous one is used
     s.v[P_CH_THRESHOLD + 2] = 444;
     CHECK(settings_save(&st, &s) == 0 && st.active == 0, "third save -> sector 0");
@@ -781,6 +809,57 @@ static void test_settings(void) {
               r.v[P_FACE_TO_RIM_R] == 77,
           "57-parameter record: lock %d (want 15), scan %d, right face->rim %d", (int)r.v[P_FACE_RIM_LOCK_MS],
           (int)r.v[P_SCAN_US], (int)r.v[P_FACE_TO_RIM_R]);
+    // record of 1.2.0 / 1.2.1 (58 parameters): sw_type gets its default, the rest is kept
+    settings_defaults(&old);
+    old.v[P_SCAN_US] = 1100;
+    old.v[P_FACE_RIM_LOCK_MS] = 20;
+    len = settings_pack(&old, 12, buf, sizeof(buf));
+    buf[6] = 58; buf[7] = 0;
+    size_t len58 = 12 + 4 * 58 + 4;
+    crc = kt_crc32(buf, len58 - 4);
+    buf[len58 - 4] = (uint8_t)crc; buf[len58 - 3] = (uint8_t)(crc >> 8);
+    buf[len58 - 2] = (uint8_t)(crc >> 16); buf[len58 - 1] = (uint8_t)(crc >> 24);
+    CHECK(settings_unpack(buf, len58, &r, &seq, &mig) && mig && r.v[P_SW_TYPE] == SW_TYPE_HORIPAD &&
+              r.v[P_FACE_RIM_LOCK_MS] == 20 && r.v[P_SCAN_US] == 1100,
+          "58-parameter record: sw_type %d (want 0), lock %d, scan %d", (int)r.v[P_SW_TYPE],
+          (int)r.v[P_FACE_RIM_LOCK_MS], (int)r.v[P_SCAN_US]);
+    // 1.3.x: the new parameter is absent. Keep the chosen controller and press lengths.
+    old.v[P_SW_TYPE] = SW_TYPE_TATACON;
+    old.v[P_KEY_HOLD_MS] = 18;
+    old.v[P_SW_HOLD_MS] = 32;
+    len = settings_pack(&old, 13, buf, sizeof(buf));
+    buf[6] = 59;
+    size_t len59 = 12 + 4 * 59 + 4;
+    crc = kt_crc32(buf, len59 - 4);
+    for (int i = 0; i < 4; i++) buf[len59 - 4 + i] = (uint8_t)(crc >> (8 * i));
+    CHECK(len > len59 && settings_unpack(buf, len59, &r, &seq, &mig) && mig && r.v[P_DROP_HELD] == 1 &&
+              r.v[P_SW_TYPE] == SW_TYPE_TATACON && r.v[P_KEY_HOLD_MS] == 18 && r.v[P_SW_HOLD_MS] == 32,
+          "1.3.x record keeps hold settings and skips by default");
+    old.v[P_DROP_HELD] = 0;
+    old.v[P_SWBTN] = SWB_LS;
+    old.v[P_AUX_KEY] = 0;
+    old.v[P_AUX_SW + 11] = SWB_NONE;
+    len = settings_pack(&old, 14, buf, sizeof(buf));
+    buf[6] = 60;
+    size_t len60 = 12 + 4 * 60 + 4;
+    crc = kt_crc32(buf, len60 - 4);
+    for (int i = 0; i < 4; i++) buf[len60 - 4 + i] = (uint8_t)(crc >> (8 * i));
+    CHECK(len > len60 && settings_unpack(buf, len60, &r, &seq, &mig) && mig && r.v[P_DROP_HELD] == 0 &&
+              r.v[P_SWBTN] == SWB_LS && r.v[P_AUX_KEY] == 0x4B && r.v[P_AUX_SW + 11] == SWB_Y,
+          "1.4.x record keeps custom layout and drop policy, fills only missing keys");
+    old.v[P_AUX_MOD] = 1;
+    old.v[P_AUX_MASK + 11] = 1 << SWB_R;
+    len = settings_pack(&old, 15, buf, sizeof(buf));
+    buf[6] = 86;
+    size_t len86 = 12 + 4 * 86 + 4;
+    crc = kt_crc32(buf, len86 - 4);
+    for (int i = 0; i < 4; i++) buf[len86 - 4 + i] = (uint8_t)(crc >> (8 * i));
+    CHECK(settings_unpack(buf, len86, &r, &seq, &mig) && mig && !r.v[P_AUX_MOD] &&
+          !r.v[P_AUX_MASK + 11] && !r.v[P_AUX_KEY] && r.v[P_AUX_SW + 11] == SWB_NONE,
+          "1.6.0 record retains physical keys without adding chords");
+    len = settings_pack(&old, 15, buf, sizeof(buf));
+    CHECK(settings_unpack(buf, len, &r, &seq, &mig) && !mig && !memcmp(&r, &old, sizeof(r)),
+          "disabled physical keys survive save and reload");
     // stored out-of-range value is sanitised
     old.v[P_REFRACTORY_MS] = 9999;
     len = settings_pack(&old, 8, buf, sizeof(buf));
@@ -962,13 +1041,173 @@ static void test_clipped_ringing(void) {
 }
 
 // ------------------------------------------------------------------ outputs
+static void test_controls(void) {
+    kt_settings_t s;
+    settings_defaults(&s);
+    const int32_t pc[] = {0x4B, 0x4A, 0x4D, 0x4E, 0x52, 0x4F, 0x51, 0x50, 0x2C, 0x28, 0x29, 0x2A};
+    const int32_t sw[] = {SWB_L, SWB_MINUS, SWB_PLUS, SWB_R, SWB_UP, SWB_RIGHT, SWB_DOWN, SWB_LEFT,
+                          SWB_X, SWB_A, SWB_B, SWB_Y};
+    CHECK(P_AUX_KEY == 60 && P_AUX_SW == 72 && !memcmp(s.v + P_AUX_KEY, pc, sizeof(pc)) &&
+              !memcmp(s.v + P_AUX_SW, sw, sizeof(sw)), "K1..K12 defaults follow the physical layout");
+    CHECK(!settings_set(&s, P_AUX_KEY, 1) && !settings_set(&s, P_AUX_KEY + 11, 3) &&
+              !settings_set(&s, P_AUX_SW, 15) && !settings_set(&s, P_AUX_SW + 11, 254), "reject reserved codes");
+    s.v[P_AUX_KEY] = 2;
+    s.v[P_AUX_SW + 11] = 20;
+    settings_sanitize(&s);
+    CHECK(s.v[P_AUX_KEY] == pc[0] && s.v[P_AUX_SW + 11] == sw[11], "repair invalid physical mappings");
+    controls_t k = {0};
+    controls_sample(&k, 0xF801, UINT32_MAX - 2);
+    controls_sample(&k, 0x0800, UINT32_MAX - 1);
+    controls_sample(&k, 0x0801, 0);
+    controls_sample(&k, 0x0801, 1);
+    CHECK(!k.held && k.raw == 0x801, "noise ignored; GPIOs above K12 masked out");
+    controls_sample(&k, 0x0801, 2);
+    CHECK(k.held == 0x800, "K12 stable across time wrap while K1 bounces");
+    controls_sample(&k, 0x0801, 5);
+    CHECK(k.held == 0x801, "K1 also held");
+    controls_sample(&k, 0, 6);
+    controls_sample(&k, 1, 7);
+    controls_sample(&k, 1, 11);
+    CHECK(k.held == 1, "debounce on release");
+    controls_sample(&k, 0, 12);
+    controls_sample(&k, 0, 17);
+    CHECK(!k.held, "all released");
+
+    uint8_t rep[8];
+    keyout_t p;
+    swout_t w;
+    for (int i = 0; i < KT_AUX_KEYS; i++) {
+        keyout_init(&p);
+        p.aux_keys = 1u << i;
+        CHECK(keyout_tick(&p, &s, 0, rep) && rep[2] == pc[i] && !rep[3] && !p.started, "K%d PC", i + 1);
+        CHECK(!keyout_tick(&p, &s, 999999, rep) && rep[2] == pc[i], "K%d ignores drum duration", i + 1);
+        p.aux_keys = 0;
+        CHECK(keyout_tick(&p, &s, 1000000, rep) && !rep[2], "K%d PC release", i + 1);
+        swout_init(&w);
+        w.aux_buttons = controls_buttons(1u << i, &s);
+        swout_tick(&w, &s, 0, rep);
+        CHECK((rep[0] | rep[1] << 8) == (sw[i] < SWB_UP ? 1 << sw[i] : 0) &&
+                  rep[2] == (sw[i] < SWB_UP ? 8 : 2 * (sw[i] - SWB_UP)), "K%d Switch", i + 1);
+    }
+    swout_init(&w);
+    w.aux_buttons = controls_buttons(0x230, &s);
+    swout_tick(&w, &s, 1, rep);
+    CHECK(rep[0] == (1 << SWB_A) && rep[2] == 1, "up-right + A");
+    w.aux_buttons = controls_buttons(0x70, &s);
+    swout_tick(&w, &s, 2, rep);
+    CHECK(!rep[0] && rep[2] == 2, "up + down cancel without losing right");
+    CHECK(!controls_buttons(0xF0, &s), "opposing directions neutral");
+    CHECK(settings_set(&s, P_AUX_SW, SWB_NONE) && !controls_buttons(1, &s), "none on Switch");
+    keyout_init(&p);
+    p.aux_keys = 15;
+    s.v[P_AUX_KEY] = 0;
+    s.v[P_AUX_KEY + 1] = 0xE1;
+    s.v[P_AUX_KEY + 2] = s.v[P_AUX_KEY + 3];
+    keyout_tick(&p, &s, 0, rep);
+    CHECK(rep[0] == 2 && rep[2] == pc[3] && !rep[3], "shift, disabled and duplicate usages");
+    p.aux_keys = 0xFFF;
+    for (int i = 0; i < ROLE_COUNT; i++) keyout_hit(&p, &s, i, 1);
+    keyout_tick(&p, &s, 1, rep);
+    CHECK(rep[0] == 2 && rep[2] == 7 && rep[3] == 9 && rep[4] == 13 && rep[5] == 14 &&
+              rep[6] == pc[3] && rep[7] == pc[4], "drums take priority within six ordinary slots");
+
+    settings_defaults(&s);
+    CHECK(settings_set(&s, P_AUX_MOD, 1) && settings_set(&s, P_AUX_MOD + 1, 5) &&
+          settings_set(&s, P_AUX_MASK, 1 << SWB_R) && !settings_set(&s, P_AUX_MASK, 1 << 14),
+          "modifier and Switch masks");
+    s.v[P_AUX_KEY] = 0x15; // R
+    s.v[P_AUX_KEY + 1] = 0x28; // Enter
+    keyout_init(&p);
+    p.aux_keys = 3;
+    keyout_tick(&p, &s, 0, rep);
+    CHECK(rep[0] == 5 && rep[2] == 0x15 && rep[3] == 0x28, "Ctrl+R and Ctrl+Alt+Enter");
+    p.aux_keys = 1;
+    keyout_tick(&p, &s, 1, rep);
+    CHECK(rep[0] == 1 && rep[2] == 0x15 && !rep[3], "shared Ctrl remains");
+    p.aux_keys = 0;
+    keyout_tick(&p, &s, 2, rep);
+    CHECK(!rep[0] && !rep[2], "shortcut released");
+    s.v[P_AUX_MOD + 2] = 8;
+    p.aux_keys = 7;
+    for (int i = 0; i < ROLE_COUNT; i++) keyout_hit(&p, &s, i, 3);
+    keyout_tick(&p, &s, 3, rep);
+    CHECK(rep[0] == 5 && p.started == 15 && rep[7] == 0x28, "no orphan modifier beyond six keys");
+    swout_init(&w);
+    w.aux_buttons = controls_buttons(9, &s);
+    swout_tick(&w, &s, 0, rep);
+    CHECK(rep[0] == 0x30, "L+R and shared R");
+    w.aux_buttons = controls_buttons(8, &s);
+    swout_tick(&w, &s, 1, rep);
+    CHECK(rep[0] == 0x20, "shared R remains");
+    w.aux_buttons = controls_buttons(0, &s);
+    swout_tick(&w, &s, 2, rep);
+    CHECK(!rep[0], "last R released");
+
+    settings_defaults(&s);
+    s.v[P_AUX_KEY] = s.v[P_KEY];
+    keyout_init(&p);
+    p.aux_keys = 1;
+    keyout_tick(&p, &s, 0, rep);
+    s.v[P_DROP_HELD] = 1;
+    CHECK(keyout_hit(&p, &s, 0, 1) == KEY_HELD && !p.pending[0], "manual down blocks drop-mode aliases");
+    s.v[P_DROP_HELD] = 0;
+    CHECK(keyout_hit(&p, &s, 0, 2) == KEY_QUEUED, "manual down queues same key");
+    CHECK(keyout_tick(&p, &s, 1000, rep) && !rep[2] && !p.started, "release manual before drum");
+    CHECK(keyout_tick(&p, &s, 2000, rep) && rep[2] == 7 && p.started == 1, "fresh PC edge after manual");
+    p.aux_keys = 0;
+    keyout_tick(&p, &s, 3000, rep);
+    CHECK(rep[2] == 7, "releasing manual does not terminate drum");
+    keyout_tick(&p, &s, 17000, rep);
+    CHECK(!rep[2], "no stuck PC key");
+
+    swout_init(&w);
+    w.aux_buttons = controls_buttons(1u << 10, &s); // K11 = B
+    swout_tick(&w, &s, 0, rep);
+    s.v[P_DROP_HELD] = 1;
+    swout_hit(&w, &s, ROLE_R_FACE, 1);
+    swout_hit(&w, &s, ROLE_R_FACE, 2);
+    swout_tick(&w, &s, 1000, rep);
+    CHECK(rep[0] == 3 && w.pressed_mask == (1u << SWB_Y) && !w.reserved_mask, "B held: use Y once, then drop");
+    swout_tick(&w, &s, 26000, rep);
+    CHECK(rep[0] == 2, "manual B held beyond Y, no delayed hit");
+    s.v[P_DROP_HELD] = 0;
+    s.v[P_SW_SPREAD] = 1;
+    swout_hit(&w, &s, ROLE_R_FACE, 26001);
+    swout_tick(&w, &s, 27000, rep);
+    CHECK(!rep[0] && w.pending[ROLE_R_FACE], "queue releases manual B for one report");
+    swout_tick(&w, &s, 28000, rep);
+    CHECK(rep[0] == 2 && !w.pending[ROLE_R_FACE] && w.pressed_mask == 2, "queue submits a distinct B edge");
+    w.aux_buttons = 0;
+    swout_tick(&w, &s, 53000, rep);
+    CHECK(!rep[0] && !w.aux_sent, "no stuck Switch button");
+    swout_init(&w);
+    s.v[P_DROP_HELD] = 1;
+    w.aux_buttons = controls_buttons(0x30, &s);
+    swout_tick(&w, &s, 0, rep);
+    swout_hit(&w, &s, ROLE_L_FACE, 1);
+    CHECK(!w.reserved_mask, "manual diagonal occupies the whole hat");
+    w.aux_buttons = 0;
+    swout_hit(&w, &s, ROLE_L_FACE, 2);
+    swout_tick(&w, &s, 1000, rep);
+    CHECK(rep[2] == 8 && w.reserved_mask, "reserve after manual release, send neutral first");
+    swout_tick(&w, &s, 2000, rep);
+    CHECK(rep[2] == 2 && !w.reserved_mask, "new direction reaches the next report");
+    swout_init(&w);
+    s.v[P_SW_TYPE] = SW_TYPE_TATACON;
+    w.aux_buttons = controls_buttons(0x210, &s);
+    swout_hit(&w, &s, ROLE_L_FACE, 0);
+    swout_tick(&w, &s, 1, rep);
+    CHECK(rep[0] == 4 && rep[1] == 4 && rep[2] == 0, "tatacon: physical A and up plus fixed LS");
+}
+
 static void test_keyout(void) {
     kt_settings_t s = defaults();
+    s.v[P_DROP_HELD] = 0;
     keyout_t k;
     keyout_init(&k);
     uint8_t rep[8];
     uint32_t t = 0;
-    keyout_hit(&k, ROLE_L_FACE);
+    keyout_hit(&k, &s, ROLE_L_FACE, t);
     int ch = keyout_tick(&k, &s, t, rep);
     CHECK(ch && rep[2] == 0x09, "L-face -> F pressed on the next report");
     int up_at = -1;
@@ -981,7 +1220,7 @@ static void test_keyout(void) {
     keyout_init(&k);
     int edges = 0, prev = 0;
     for (int ms = 0; ms < 60; ms++) {
-        if (ms == 0 || ms == 3) keyout_hit(&k, ROLE_R_RIM);
+        if (ms == 0 || ms == 3) keyout_hit(&k, &s, ROLE_R_RIM, ms * 1000u);
         keyout_tick(&k, &s, ms * 1000, rep);
         int down = rep[2] == 0x0E;
         if (down && !prev) edges++;
@@ -992,7 +1231,7 @@ static void test_keyout(void) {
     keyout_init(&k);
     int down_at[8] = {0};
     for (int ms = 0; ms < 8; ms++) {
-        if (ms == 0 || ms == 3) keyout_hit(&k, ROLE_R_RIM);
+        if (ms == 0 || ms == 3) keyout_hit(&k, &s, ROLE_R_RIM, ms * 1000u);
         keyout_tick(&k, &s, ms * 1000, rep);
         down_at[ms] = rep[2] == 0x0E;
     }
@@ -1000,7 +1239,7 @@ static void test_keyout(void) {
           down_at[2], down_at[3], down_at[4]);
     // 4 zones at once
     keyout_init(&k);
-    for (int r = 0; r < 4; r++) keyout_hit(&k, r);
+    for (int r = 0; r < 4; r++) keyout_hit(&k, &s, r, 0);
     keyout_tick(&k, &s, 0, rep);
     int got = 0;
     for (int i = 2; i < 8; i++) got += rep[i] == 0x07 || rep[i] == 0x09 || rep[i] == 0x0D || rep[i] == 0x0E;
@@ -1010,7 +1249,9 @@ static void test_keyout(void) {
     sm.v[P_KEY + ROLE_L_RIM] = 0xE1;    // left Shift
     sm.v[P_KEY + ROLE_R_RIM] = 0xE4;    // right Ctrl
     keyout_init(&k);
-    keyout_hit(&k, ROLE_L_RIM); keyout_hit(&k, ROLE_R_RIM); keyout_hit(&k, ROLE_L_FACE);
+    keyout_hit(&k, &sm, ROLE_L_RIM, 0);
+    keyout_hit(&k, &sm, ROLE_R_RIM, 0);
+    keyout_hit(&k, &sm, ROLE_L_FACE, 0);
     keyout_tick(&k, &sm, 0, rep);
     CHECK(rep[0] == 0x12 && rep[2] == 0x09 && rep[3] == 0, "Shift + Ctrl as modifier bits 0x%02X, F in the key array (%02X %02X)",
           rep[0], rep[2], rep[3]);
@@ -1021,8 +1262,8 @@ static void test_keyout(void) {
         keyout_init(&k);
         edges = 0; prev = 0;
         for (int ms = 0; ms < 80; ms++) {
-            if (ms == 0) keyout_hit(&k, ROLE_L_FACE);
-            if (ms == gap) keyout_hit(&k, ROLE_R_FACE);
+            if (ms == 0) keyout_hit(&k, &ss, ROLE_L_FACE, 0);
+            if (ms == gap) keyout_hit(&k, &ss, ROLE_R_FACE, ms * 1000u);
             keyout_tick(&k, &ss, (uint32_t)ms * 1000, rep);
             int down = rep[2] == 0x09;
             if (down && !prev) edges++;
@@ -1032,48 +1273,188 @@ static void test_keyout(void) {
     }
 }
 
+static void test_drop_held(void) {
+    kt_settings_t s = defaults();
+    s.v[P_DROP_HELD] = 1;
+    s.v[P_KEY_HOLD_MS] = 15;
+    s.v[P_KEY + ROLE_R_FACE] = s.v[P_KEY + ROLE_L_FACE];
+    keyout_t k;
+    swout_t w;
+    uint8_t rep[8];
+    const uint32_t t = UINT32_MAX - 8000u;  // both press deadlines wrap
+
+    // Simultaneous aliases and a second hit just before expiry must not leak into a later report.
+    keyout_init(&k);
+    keyout_hit(&k, &s, ROLE_L_FACE, t);
+    keyout_hit(&k, &s, ROLE_R_FACE, t);
+    keyout_tick(&k, &s, t, rep);
+    CHECK(rep[2] == 0x09 && rep[3] == 0 && !k.pending[ROLE_R_FACE], "duplicate F in one report is discarded");
+    keyout_hit(&k, &s, ROLE_R_FACE, t + 11000);
+    keyout_hit(&k, &s, ROLE_R_RIM, t + 11000);
+    keyout_tick(&k, &s, t + 11000, rep);
+    CHECK(rep[2] == 0x09 && rep[3] == 0x0E && !k.pending[ROLE_R_FACE], "F stays down while K is independent");
+    keyout_hit(&k, &s, ROLE_L_FACE, t + 14999);
+    keyout_tick(&k, &s, t + 16000, rep);
+    CHECK(rep[2] == 0x0E && !k.pending[ROLE_L_FACE], "hit before deadline discarded even with a late USB poll");
+    keyout_tick(&k, &s, t + 27000, rep);
+    CHECK(!rep[2], "no delayed press or extended hold");
+
+    keyout_init(&k);
+    keyout_hit(&k, &s, ROLE_L_FACE, t);
+    keyout_tick(&k, &s, t, rep);
+    keyout_hit(&k, &s, ROLE_R_FACE, t + 15000);
+    keyout_tick(&k, &s, t + 15000, rep);
+    CHECK(!rep[2], "one release report at the keyboard deadline");
+    keyout_tick(&k, &s, t + 16000, rep);
+    CHECK(rep[2] == 0x09, "key hit at the deadline is accepted");
+
+    s.v[P_SW_HOLD_MS] = 25;
+    s.v[P_SW_SPREAD] = 2;
+    const uint32_t b = 1u << SWB_B, y = 1u << SWB_Y;
+    swout_init(&w);
+    swout_hit(&w, &s, ROLE_R_FACE, t);
+    swout_tick(&w, &s, t, rep);
+    CHECK(w.pressed_mask == b, "Switch starts on B");
+    swout_hit(&w, &s, ROLE_R_FACE, t + 11000);
+    swout_tick(&w, &s, t + 11000, rep);
+    CHECK(w.pressed_mask == (b | y), "Switch uses the free alternate Y");
+    swout_hit(&w, &s, ROLE_R_FACE, t + 22000);
+    swout_tick(&w, &s, t + 22000, rep);
+    CHECK(w.pressed_mask == (b | y) && !w.pending[ROLE_R_FACE] && !w.reserved_mask,
+          "all buttons busy: no early release, no queued hit");
+    swout_hit(&w, &s, ROLE_R_FACE, t + 24999);
+    swout_tick(&w, &s, t + 26000, rep);
+    swout_tick(&w, &s, t + 27000, rep);
+    CHECK(w.pressed_mask == y, "a late poll cannot revive a discarded Switch hit");
+    swout_hit(&w, &s, ROLE_R_FACE, t + 30000);
+    swout_tick(&w, &s, t + 30000, rep);
+    CHECK(w.pressed_mask == (b | y), "recently released B can be reused when Y is held");
+    swout_tick(&w, &s, t + 36000, rep);
+    CHECK(w.pressed_mask == b, "Y release deadline did not change");
+
+    // The D-pad is a single field. Reservations in one report must respect it too.
+    s.v[P_SWBTN + 4 * ROLE_L_FACE + 1] = SWB_LS;
+    swout_init(&w);
+    swout_hit(&w, &s, ROLE_L_RIM, 0);
+    swout_hit(&w, &s, ROLE_L_FACE, 0);
+    swout_tick(&w, &s, 0, rep);
+    CHECK(rep[2] == 6 && rep[1] == (1u << (SWB_LS - 8)), "simultaneous LEFT and RIGHT use LEFT and LS");
+    swout_hit(&w, &s, ROLE_L_FACE, 10000);
+    swout_tick(&w, &s, 25000, rep);
+    swout_tick(&w, &s, 26000, rep);
+    CHECK(!w.pressed_mask && !w.reserved_mask, "no delayed direction after hat and LS were busy");
+
+    swout_init(&w);
+    s.v[P_SW_SPREAD] = 1;
+    swout_hit(&w, &s, ROLE_L_RIM, 0);
+    swout_tick(&w, &s, 0, rep);
+    swout_hit(&w, &s, ROLE_L_FACE, 25000);
+    swout_tick(&w, &s, 24999, rep);
+    CHECK(rep[2] == 6 && w.pressed_mask == (1u << SWB_LEFT), "a late hat reservation cannot cancel LEFT");
+    swout_tick(&w, &s, 26000, rep);
+    CHECK(rep[2] == 2 && w.pressed_mask == (1u << SWB_RIGHT), "RIGHT replaces expired LEFT");
+
+    swout_init(&w);
+    s.v[P_SW_SPREAD] = 2;
+    s.v[P_SWBTN] = s.v[P_SWBTN + 4] = SWB_A;
+    s.v[P_SWBTN + 1] = s.v[P_SWBTN + 5] = SWB_NONE;
+    swout_hit(&w, &s, ROLE_L_RIM, 0);
+    swout_hit(&w, &s, ROLE_L_FACE, 0);
+    swout_tick(&w, &s, 0, rep);
+    CHECK(w.pressed_mask == (1u << SWB_A), "two aliases claim A only once");
+    swout_tick(&w, &s, 25000, rep);
+    swout_tick(&w, &s, 50000, rep);
+    CHECK(!w.pressed_mask && !w.pending[ROLE_L_FACE], "no delayed shared press");
+
+    s.v[P_SW_TYPE] = SW_TYPE_TATACON;
+    const uint32_t rs = 1u << SWB_RS;
+    s.v[P_SW_SPREAD] = 4;
+    swout_init(&w);
+    swout_hit(&w, &s, ROLE_R_FACE, t);
+    swout_tick(&w, &s, t, rep);
+    swout_hit(&w, &s, ROLE_R_FACE, t + 12000);
+    swout_tick(&w, &s, t + 12000, rep);
+    CHECK(w.pressed_mask == rs && !w.reserved_mask && !w.pending[ROLE_R_FACE], "tatacon never uses alternates");
+    swout_hit(&w, &s, ROLE_R_FACE, t + 25000);
+    swout_tick(&w, &s, t + 25000, rep);
+    CHECK(!w.pressed_mask, "tatacon sends a release before reusing RS");
+    swout_tick(&w, &s, t + 26000, rep);
+    CHECK(w.pressed_mask == rs && !w.reserved_mask, "tatacon accepts a hit at expiry");
+
+    // The USB loop samples the clock before draining the other core's queue. A hit at
+    // the deadline can arrive just after that sample. It still needs its own up report.
+    swout_hit(&w, &s, ROLE_R_FACE, t + 51000);
+    swout_tick(&w, &s, t + 50999, rep);
+    CHECK(w.pressed_mask == rs && w.reserved_mask == rs, "slightly older poll timestamp cannot extend the press");
+    swout_tick(&w, &s, t + 52000, rep);
+    CHECK(!w.pressed_mask, "release after the hit overtakes the poll timestamp");
+    swout_tick(&w, &s, t + 53000, rep);
+    CHECK(w.pressed_mask == rs && !w.reserved_mask, "retry at the next poll after the release");
+}
+
 static void test_swout(void) {
     kt_settings_t s = defaults();
+    s.v[P_DROP_HELD] = 0;
+    swout_t w;
+    uint8_t rep[8];
+    // Each zone rotates to the second default after the first has released but is still resting.
+    const int first[] = {SWB_LEFT, SWB_RIGHT, SWB_B, SWB_A};
+    const int second[] = {SWB_UP, SWB_DOWN, SWB_Y, SWB_X};
+    for (int r = 0; r < ROLE_COUNT; r++) {
+        swout_init(&w);
+        swout_hit(&w, &s, r, 0);
+        swout_tick(&w, &s, 0, rep);
+        CHECK(w.pressed_mask == (1u << first[r]), "zone %d: first button", r);
+        swout_tick(&w, &s, 25000, rep);
+        swout_hit(&w, &s, r, 30000);
+        swout_tick(&w, &s, 30000, rep);
+        CHECK(w.pressed_mask == (1u << second[r]), "zone %d: roll alternate", r);
+    }
+    // Keep testing saved mappings from 1.3.x and 1.4.x.
+    s.v[P_SWBTN + 1] = SWB_ZL;
+    s.v[P_SWBTN + 4 * ROLE_L_FACE + 1] = SWB_LS;
+    s.v[P_SWBTN + 4 * ROLE_R_FACE + 1] = SWB_RS;
+    s.v[P_SWBTN + 4 * ROLE_R_FACE + 2] = SWB_Y;
     s.v[P_SW_SPREAD] = 3;     // three buttons per zone and a 2-frame hold (the defaults are 2 and 25 ms, below)
     s.v[P_SW_HOLD_MS] = 34;
-    swout_t w;
     swout_init(&w);
-    uint8_t rep[8];
-    swout_hit(&w, ROLE_L_RIM);
+    swout_hit(&w, &s, ROLE_L_RIM, 0);
     swout_tick(&w, &s, 0, rep);
-    CHECK((rep[0] | rep[1] << 8) == (1 << SWB_ZL) && rep[2] == SW_HAT_NEUTRAL && rep[3] == 0x80,
-          "L-rim -> ZL, hat neutral, sticks centred");
-    swout_hit(&w, ROLE_L_RIM);
+    CHECK((rep[0] | rep[1] << 8) == 0 && rep[2] == 6 && rep[3] == 0x80,
+          "L-rim -> hat LEFT, no buttons, sticks centred");
+    swout_hit(&w, &s, ROLE_L_RIM, 5000);
     swout_tick(&w, &s, 5000, rep);
-    CHECK((rep[0] | rep[1] << 8) == ((1 << SWB_ZL) | (1 << SWB_L)), "second L-rim hit during hold -> L added");
-    swout_hit(&w, ROLE_L_RIM);
+    CHECK((rep[0] | rep[1] << 8) == (1 << SWB_ZL) && rep[2] == 6, "second L-rim hit during hold -> ZL added");
+    swout_hit(&w, &s, ROLE_L_RIM, 10000);
     swout_tick(&w, &s, 10000, rep);
-    CHECK(rep[2] == 6, "third -> hat LEFT (%d)", rep[2]);
+    CHECK((rep[0] | rep[1] << 8) == ((1 << SWB_ZL) | (1 << SWB_L)) && rep[2] == 6, "third -> L added (%04X)",
+          rep[0] | (rep[1] << 8));
     // roll faster than the spread: count press edges per zone over a 25 Hz x 4 s roll at 1 ms ticks
     swout_init(&w);
     uint32_t prevmask = 0;
     int edges = 0;
     for (int ms = 0; ms < 4000; ms++) {
-        if (ms % 40 == 0) swout_hit(&w, ROLE_R_FACE);
+        if (ms % 40 == 0) swout_hit(&w, &s, ROLE_R_FACE, ms * 1000u);
         swout_tick(&w, &s, (uint32_t)ms * 1000, rep);
         uint32_t m = rep[0] | rep[1] << 8;
         edges += __builtin_popcount(m & ~prevmask);
         prevmask = m;
     }
     CHECK(edges == 100, "R-face roll 25 Hz for 4 s -> %d press edges (want 100)", edges);
-    // hat conflict: L-face's 2nd button is RIGHT; while LEFT is held it must not be used
+    // hat conflict: L-rim's 1st button is LEFT and L-face's 1st button is RIGHT; while LEFT is held, L-face skips
+    // RIGHT and falls back to LS
     swout_init(&w);
-    for (int i = 0; i < 3; i++) { swout_hit(&w, ROLE_L_RIM); swout_tick(&w, &s, i * 1000, rep); }   // ZL, L, LEFT
-    swout_hit(&w, ROLE_L_FACE); swout_tick(&w, &s, 3000, rep);                                    // LS
-    swout_hit(&w, ROLE_L_FACE); swout_tick(&w, &s, 4000, rep);                                    // RIGHT blocked
-    CHECK(rep[2] == 6, "hat stays LEFT while L-face would need RIGHT (hat %d)", rep[2]);
+    swout_hit(&w, &s, ROLE_L_RIM, 0); swout_tick(&w, &s, 0, rep);          // LEFT
+    swout_hit(&w, &s, ROLE_L_FACE, 1000); swout_tick(&w, &s, 1000, rep);      // RIGHT blocked -> LS
+    CHECK(rep[2] == 6 && ((rep[0] | rep[1] << 8) & (1u << SWB_LS)) != 0,
+          "hat stays LEFT and L-face uses LS while LEFT is held (hat %d, mask 0x%04X)", rep[2], rep[0] | (rep[1] << 8));
 
     // A game reading at 60 fps must see every release as well as every press: a button is used again only
     // after it has been up for sw_hold_ms (34 ms = 2 frames, or the default 25 ms > 1 frame); at normal tempo the
     // zone's first button is used.
     static const struct { int interval_ms; } rolls[] = {{40}, {45}, {50}, {60}, {125}};
     for (size_t k = 0; k < 2 * sizeof(rolls) / sizeof(rolls[0]); k++) {
-        if (k == sizeof(rolls) / sizeof(rolls[0])) s = defaults();
+        if (k == sizeof(rolls) / sizeof(rolls[0])) { s = defaults(); s.v[P_DROP_HELD] = 0; }
         int iv = rolls[k % (sizeof(rolls) / sizeof(rolls[0]))].interval_ms, hits = 0, min_up = 1 << 30, primary = 0;
         int released_at[20];
         for (int b = 0; b < 20; b++) released_at[b] = -1;
@@ -1081,14 +1462,14 @@ static void test_swout(void) {
         prevmask = 0;
         edges = 0;
         for (int ms = 0; ms < 3000; ms++) {
-            if (ms % iv == 0) { swout_hit(&w, ROLE_R_FACE); hits++; }
+            if (ms % iv == 0) { swout_hit(&w, &s, ROLE_R_FACE, ms * 1000u); hits++; }
             swout_tick(&w, &s, (uint32_t)ms * 1000, rep);
             uint32_t m = rep[0] | rep[1] << 8;
             for (int b = 0; b < 16; b++) {
                 uint32_t bit = 1u << b;
                 if ((m & bit) && !(prevmask & bit)) {
                     edges++;
-                    if (b == SWB_RS) primary++;
+                    if (b == SWB_B) primary++;
                     if (released_at[b] >= 0 && ms - released_at[b] < min_up) min_up = ms - released_at[b];
                 }
                 if (!(m & bit) && (prevmask & bit)) released_at[b] = ms;
@@ -1105,13 +1486,103 @@ static void test_swout(void) {
     prevmask = 0;
     edges = 0;
     for (int ms = 0; ms < 2000; ms++) {
-        if (ms % 20 == 0) swout_hit(&w, ROLE_R_FACE);
+        if (ms % 20 == 0) swout_hit(&w, &s, ROLE_R_FACE, ms * 1000u);
         swout_tick(&w, &s, (uint32_t)ms * 1000, rep);
         uint32_t m = rep[0] | rep[1] << 8;
         edges += __builtin_popcount(m & ~prevmask);
         prevmask = m;
     }
     CHECK(edges == 100, "R-face roll 50 Hz for 2 s -> %d press edges (want 100)", edges);
+
+    // 71.6-min uint32_t wrap: a button idle for > hold_us must clear used_mask so it is chosen again after wrap
+    swout_init(&w);
+    swout_hit(&w, &s, ROLE_L_RIM, 1000u);
+    swout_tick(&w, &s, 1000u, rep);
+    CHECK((rep[0] | rep[1] << 8) == 0 && rep[2] == 6, "wrap prep: first hit uses LEFT");
+    swout_tick(&w, &s, 1000u + 30000u, rep);   // released at 31000 us
+    swout_tick(&w, &s, 1000u + 60000u, rep);   // idle > sw_hold_ms -> used_mask cleared
+    swout_hit(&w, &s, ROLE_L_RIM, 31000u + 5000u);
+    swout_tick(&w, &s, 31000u + 5000u, rep);   // simulates 71.6 min wrap back near released_at
+    CHECK((rep[0] | rep[1] << 8) == 0 && rep[2] == 6, "after 71.6 min wrap: idle first button LEFT is still chosen");
+
+    // All slots SWB_NONE: pending must be discarded rather than accumulating forever
+    kt_settings_t none_s = s;
+    for (int i = 0; i < 4; i++) none_s.v[P_SWBTN + i] = SWB_NONE;
+    swout_init(&w);
+    swout_hit(&w, &none_s, ROLE_L_RIM, 1000u);
+    swout_tick(&w, &none_s, 1000u, rep);
+    CHECK(w.pending[ROLE_L_RIM] == 0, "zone with all SWB_NONE slots discards pending hits");
+
+    // Two zones sharing a button must produce two distinct report edges.
+    kt_settings_t shared = s;
+    shared.v[P_SW_TYPE] = SW_TYPE_HORIPAD;
+    shared.v[P_SW_SPREAD] = 1;
+    shared.v[P_SW_HOLD_MS] = 20;
+    shared.v[P_SWBTN] = shared.v[P_SWBTN + 4] = SWB_A;
+    swout_init(&w);
+    swout_hit(&w, &shared, ROLE_L_RIM, 0);
+    swout_hit(&w, &shared, ROLE_L_FACE, 0);
+    int shared_edges = 0, last_down = 0;
+    for (int ms = 0; ms <= 80; ms++) {
+        swout_tick(&w, &shared, ms * 1000u, rep);
+        int down = !!(rep[0] & (1u << SWB_A));
+        if (ms == 19 || ms == 20 || ms == 39 || ms == 40)
+            CHECK(down == (ms == 19 || ms == 40), "shared button hold and release at %d ms", ms);
+        shared_edges += down && !last_down;
+        last_down = down;
+    }
+    CHECK(shared_edges == 2 && !last_down, "shared Switch button: two presses and final release");
+
+    // Tatacon mode (SW_TYPE_TATACON): fixed ZL / LS / RS / ZR regardless of sw_spread or P_SWBTN
+    kt_settings_t ts = defaults();
+    ts.v[P_DROP_HELD] = 0;
+    ts.v[P_SW_TYPE] = SW_TYPE_TATACON;
+    ts.v[P_SW_SPREAD] = 4;
+    for (int i = 0; i < 16; i++) ts.v[P_SWBTN + i] = SWB_NONE;
+    ts.v[P_SWBTN + 0] = SWB_A;   // must be ignored in Tatacon mode
+    static const uint8_t tata_btn[ROLE_COUNT] = {SWB_ZL, SWB_LS, SWB_RS, SWB_ZR};
+    for (int r = 0; r < ROLE_COUNT; r++) {
+        swout_init(&w);
+        swout_hit(&w, &ts, r, 1000u);
+        swout_tick(&w, &ts, 1000u, rep);
+        uint32_t m = rep[0] | (rep[1] << 8);
+        CHECK(m == (1u << tata_btn[r]) && rep[2] == SW_HAT_NEUTRAL && rep[3] == 0x80 && rep[4] == 0x80 &&
+                  rep[5] == 0x80 && rep[6] == 0x80,
+              "tatacon role %d -> fixed button %u (mask 0x%04X)", r, tata_btn[r], (unsigned)m);
+        int up_at = -1;
+        for (int ms = 1; ms < 50; ms++) {
+            swout_tick(&w, &ts, 1000u + (uint32_t)ms * 1000u, rep);
+            if ((rep[0] | (rep[1] << 8)) == 0 && up_at < 0) up_at = ms;
+        }
+        CHECK(up_at == (int)ts.v[P_SW_HOLD_MS], "tatacon role %d released after sw_hold_ms = %d (at %d ms)", r,
+              (int)ts.v[P_SW_HOLD_MS], up_at);
+    }
+    // Tatacon fast rolls: 25 Hz L-rim and 50 Hz R-face never use alternate buttons and keep every press edge
+    static const struct { int role, iv, n; uint8_t btn; } tata_rolls[] = {
+        {ROLE_L_RIM, 40, 2000, SWB_ZL},
+        {ROLE_R_FACE, 20, 2000, SWB_RS},
+    };
+    for (size_t k = 0; k < sizeof(tata_rolls) / sizeof(tata_rolls[0]); k++) {
+        int role = tata_rolls[k].role, iv = tata_rolls[k].iv, dur = tata_rolls[k].n;
+        uint32_t want_mask = 1u << tata_rolls[k].btn;
+        swout_init(&w);
+        prevmask = 0;
+        edges = 0;
+        int other_btn = 0, bad_hat = 0;
+        for (int ms = 0; ms < dur; ms++) {
+            if (ms % iv == 0) swout_hit(&w, &ts, role, ms * 1000u);
+            swout_tick(&w, &ts, (uint32_t)ms * 1000u, rep);
+            uint32_t m = rep[0] | (rep[1] << 8);
+            if (m & ~want_mask) other_btn++;
+            if (rep[2] != SW_HAT_NEUTRAL) bad_hat++;
+            if ((m & want_mask) && !(prevmask & want_mask)) edges++;
+            prevmask = m;
+        }
+        int want_hits = dur / iv;
+        CHECK(edges == want_hits && other_btn == 0 && bad_hat == 0,
+              "tatacon roll role %d every %d ms -> %d edges (want %d), other %d, hat %d",
+              role, iv, edges, want_hits, other_btn, bad_hat);
+    }
 }
 
 // ------------------------------------------------------------------ protocol
@@ -1162,8 +1633,12 @@ static void test_proto(void) {
     in[0] = 0x55;
     proto_handle(&ctx, in, 64, out, &after);
     CHECK(out[2] == ST_BAD_CMD, "unknown command");
+    in[0] = 0x40; in[1] = 9;
+    proto_handle(&ctx, in, 64, out, &after);
+    CHECK(out[0] == 0xFF && out[1] == 9 && out[2] == ST_BAD_CMD, "unknown command 0x40 does not spoof EVT_LEVELS");
     uint16_t lv[KT_NCH] = {10, 20, 30, 40}, base[KT_NCH] = {2048, 1990, 2105, 4095};
-    proto_levels(out, 0x01020304u, lv, 7, 0x09, base, 200);
+    proto_levels(out, 0x01020304u, lv, 7, 0x09, base, 200, 3, 0x801);
+    CHECK(out[25] == 3 && out[26] == 1 && out[27] == 8, "LEVELS pending count, K1 and K12 down");
     CHECK(out[0] == EVT_LEVELS && out[2] == 0x04 && out[5] == 0x01 && (out[8] | out[9] << 8) == 20 && out[14] == 7 &&
               out[15] == 0x09 && (out[16] | out[17] << 8) == 2048 && (out[18] | out[19] << 8) == 1990 &&
               (out[22] | out[23] << 8) == 4095 && out[24] == 200,
@@ -1173,9 +1648,109 @@ static void test_proto(void) {
     CHECK(out[5] == 3, "INFO protocol version 3 (%d)", out[5]);
     det_event_t e = {.t_us = 123456, .peak = 789, .ch = 2, .role = 2, .flags = DET_ACCEPTED};
     e.delay_us = 345;
-    proto_hit(out, &e);
+    monitor_hit_t h = {.event = e, .result = KEY_HELD, .decided_us = 100};
+    proto_hit(out, &h, 357);
+    CHECK(out[13] == KEY_HELD && out[14] == 0 && out[16] == 0 && out[20] == 1 && out[21] == 1,
+          "held hit carries the output result and age separately from the original sensor flags");
     CHECK(out[0] == EVT_HIT && out[6] == 2 && out[8] == DET_ACCEPTED && (out[9] | out[10] << 8) == 789 &&
               (out[11] | out[12] << 8) == 345, "HIT event");
+}
+
+// ------------------------------------------------------------------ output monitor
+static void test_monitor(void) {
+    kt_settings_t s = defaults();
+    keyout_t k;
+    uint8_t report[8];
+    const uint32_t t = UINT32_MAX - 500;
+    det_event_t e = {.ch = 1, .role = ROLE_L_FACE, .flags = DET_ACCEPTED};
+    monitor_hit_t h;
+    for (int drop = 0; drop <= 1; drop++) {
+        monitor_t m = {0};
+        keyout_init(&k);
+        s.v[P_DROP_HELD] = drop;
+        key_result_t result = keyout_hit(&k, &s, e.role, t);
+        monitor_add(&m, &e, t, result, &k);
+        CHECK(!monitor_take(&m, &h), "wait for the USB submission");
+        keyout_tick(&k, &s, t, report);
+        monitor_submitted(&m, k.started, &s, t + 520);
+        CHECK(monitor_take(&m, &h) && h.result == KEY_DIRECT && h.key == 9 && h.wait_us == 520,
+              "F submitted across timestamp wrap");
+        result = keyout_hit(&k, &s, e.role, t + 12000);
+        monitor_add(&m, &e, t + 12000, result, &k);
+        keyout_tick(&k, &s, t + 12000, report);
+        monitor_submitted(&m, k.started, &s, t + 12001);
+        if (drop) {
+            CHECK(monitor_take(&m, &h) && h.result == KEY_HELD && !h.wait_us && !h.key &&
+                  h.event.flags == DET_ACCEPTED, "12 ms: accepted by sensor but discarded during hold");
+        } else {
+            CHECK(!monitor_take(&m, &h), "12 ms: queued press is not reported on key-up");
+            keyout_tick(&k, &s, t + 13000, report);
+            monitor_submitted(&m, k.started, &s, t + 13015);
+            CHECK(monitor_take(&m, &h) && h.result == KEY_QUEUED && h.wait_us == 1015 && h.key == 9,
+                  "queued report has independent output timing");
+        }
+        CHECK(!m.count && !m.dropped, "no duplicate monitor events");
+    }
+    monitor_t m = {0};
+    keyout_init(&k);
+    s.v[P_DROP_HELD] = 0;
+    for (int i = 0; i < 8; i++) keyout_hit(&k, &s, e.role, i);
+    key_result_t full = keyout_hit(&k, &s, e.role, 9);
+    monitor_add(&m, &e, 9, full, &k);
+    CHECK(monitor_take(&m, &h) && h.result == KEY_QUEUE_FULL && !m.dropped, "output full is not monitor loss");
+    monitor_add(&m, &e, 10, KEY_QUEUED, &k);
+    for (int i = 0; i < 7; i++) monitor_submitted(&m, 1u << e.role, &s, 11 + i);
+    CHECK(!monitor_take(&m, &h), "unmonitored earlier presses do not steal a later hit");
+    monitor_offline(&m);
+    CHECK(monitor_take(&m, &h) && h.result == KEY_OFFLINE, "suspend cancels unsubmitted presses");
+    e.flags = DET_REJ_XTALK;
+    for (int i = 0; i < 300; i++) monitor_add(&m, &e, i, KEY_NO_OUTPUT, &k);
+    CHECK(m.count == 16 && m.dropped == 255 && k.pending[1] == 8, "saturated monitor has no effect on play");
+    CHECK(monitor_take(&m, &h) && h.result == KEY_NO_OUTPUT && h.event.flags == DET_REJ_XTALK,
+          "sensor rejection has no keyboard result");
+}
+
+// ------------------------------------------------------------------ defaults per board revision
+static void test_board_defaults(void) {
+    kt_settings_t s;
+    settings_defaults(&s);   // rev 0.3, the default board
+    int same = 1;
+    for (int i = 0; i < P_COUNT; i++) same &= s.v[i] == PARAM_INFO[i].def;
+    CHECK(same, "rev 0.3: every default is PARAM_INFO's");
+
+    params_set_board_rev(KT_BOARD_REV10);
+    settings_defaults(&s);
+    int thr = 0, others = 1;
+    for (int i = 0; i < P_COUNT; i++) {
+        if (i >= P_CH_THRESHOLD && i < P_CH_THRESHOLD + KT_NCH) thr += s.v[i] == 77;
+        else others &= s.v[i] == PARAM_INFO[i].def;
+    }
+    CHECK(thr == KT_NCH && others, "rev 1.0: thresholds 77, every other default as on rev 0.3");
+    s.v[P_CH_THRESHOLD + 2] = 99999;
+    settings_sanitize(&s);
+    CHECK(s.v[P_CH_THRESHOLD + 2] == 77, "rev 1.0: an out-of-range threshold falls back to the rev 1.0 default");
+
+    kt_settings_t ps = s;
+    ps.v[P_CH_THRESHOLD + 1] = 300;
+    ps.v[P_MODE] = 1;
+    proto_ctx_t ctx = {.settings = &ps, .board_rev = KT_BOARD_REV10, .chip_rev = 4};
+    uint8_t in[64] = {0}, out[64];
+    int after;
+    in[0] = CMD_INFO;
+    proto_handle(&ctx, in, 64, out, &after);
+    CHECK(out[2] == ST_OK && out[15] == KT_BOARD_REV10, "rev 1.0: INFO reports board revision 3");
+    CHECK(out[26] == 5, "INFO reports chip revision separately from board revision");
+    in[0] = CMD_PARAM_INFO; in[2] = P_CH_THRESHOLD + 1;
+    proto_handle(&ctx, in, 64, out, &after);
+    CHECK(out[2] == ST_OK && (out[12] | out[13] << 8) == 77, "rev 1.0: PARAM_INFO gives the default 77");
+    in[0] = CMD_DEFAULTS;
+    proto_handle(&ctx, in, 64, out, &after);
+    CHECK(ps.v[P_CH_THRESHOLD + 1] == 77 && ps.v[P_MODE] == 1, "rev 1.0: DEFAULTS restores 77 (mode kept)");
+
+    params_set_board_rev(KT_BOARD_REV03);
+    in[0] = CMD_PARAM_INFO; in[2] = P_CH_THRESHOLD + 1;
+    proto_handle(&ctx, in, 64, out, &after);
+    CHECK(out[2] == ST_OK && (out[12] | out[13] << 8) == 175, "rev 0.3: PARAM_INFO gives the default 175");
 }
 
 // ------------------------------------------------------------------ baseline for the monitor
@@ -1199,10 +1774,11 @@ static void test_hitq(void) {
     static hitq_t q;
     hitq_init(&q);
     det_event_t e = {0}, o;
-    for (unsigned i = 0; i < HITQ_SIZE + 5; i++) { e.t_us = i; hitq_push(&q, &e); }
+    for (unsigned i = 0; i < HITQ_SIZE + 5; i++) { e.t_us = i; hitq_push(&q, &e, i * 500u); }
     CHECK(q.dropped == 5, "queue full -> drops counted (%u)", (unsigned)q.dropped);
     unsigned n = 0, ok = 1;
-    while (hitq_pop(&q, &o)) { ok &= o.t_us == n; n++; }
+    uint32_t decided_us;
+    while (hitq_pop(&q, &o, &decided_us)) { ok &= o.t_us == n && decided_us == n * 500u; n++; }
     CHECK(n == HITQ_SIZE && ok, "FIFO order kept");
 }
 
@@ -1427,6 +2003,11 @@ static void test_proto_capture(void) {
     in[0] = CMD_CAPTURE; in[2] = 2;
     proto_handle(&ctx, in, 64, out, &after);
     CHECK(out[2] == ST_OK && out[3] == CAP_IDLE, "CAPTURE cancel");
+    in[0] = CMD_CAPTURE; in[2] = 1; in[3] = 100; in[4] = 0; in[5] = 0x0F; in[6] = DET_REJ_LOCK;
+    proto_handle(&ctx, in, 64, out, &after);
+    CHECK(out[2] == ST_OK && out[3] == CAP_FILLING, "ARM with DET_REJ_LOCK (0x08) accepted");
+    in[0] = CMD_CAPTURE; in[2] = 2;
+    proto_handle(&ctx, in, 64, out, &after);
     in[2] = 9;
     proto_handle(&ctx, in, 64, out, &after);
     CHECK(out[2] == ST_BAD_ARG, "CAPTURE unknown operation");
@@ -1434,6 +2015,188 @@ static void test_proto_capture(void) {
     in[2] = 0;
     proto_handle(&none, in, 64, out, &after);
     CHECK(out[2] == ST_BAD_CMD, "CAPTURE without a recorder = unknown command");
+}
+
+// ------------------------------------------------------------------ detector lock & ringing regressions
+static void test_detector_lock_regressions(void) {
+    // 1. Face crosses threshold first, then within the same window its rim spikes 4x stronger:
+    //    lock_winner_kind() must decide face before crosstalk comparison so the face is accepted and rim is DET_REJ_LOCK.
+    kt_settings_t s = defaults();
+    s.v[P_FACE_RIM_LOCK_MS] = 15;
+    detector_t d;
+    det_init(&d, &s, 2048);
+    uint16_t quiet[KT_NCH] = {2048, 2048, 2048, 2048};
+    det_event_t ev[KT_NCH];
+    for (int f = 0; f < 300; f++) det_process(&d, quiet, ev);
+    int face_acc = 0, rim_lock = 0, rim_acc = 0;
+    for (int f = 0; f < 30; f++) {
+        uint16_t x[KT_NCH] = {2048, 2048, 2048, 2048};
+        if (f >= 0 && f < 10) x[1] = (uint16_t)(2048 + (f < 4 ? 350 : 300));       // L-face crosses at f=0
+        if (f >= 2 && f < 10) x[0] = (uint16_t)(2048 + (f < 6 ? 1400 : 1200));     // L-rim crosses at f=2 with 4x peak
+        int n = det_process(&d, x, ev);
+        for (int i = 0; i < n; i++) {
+            if (ev[i].ch == 1 && (ev[i].flags & DET_ACCEPTED)) face_acc++;
+            if (ev[i].ch == 0 && ev[i].flags == DET_REJ_LOCK) rim_lock++;
+            if (ev[i].ch == 0 && (ev[i].flags & DET_ACCEPTED)) rim_acc++;
+        }
+    }
+    CHECK(face_acc == 1 && rim_lock == 1 && rim_acc == 0,
+          "face first + 4x stronger rim in same window -> face accepted (%d), rim DET_REJ_LOCK (%d), rim acc (%d)",
+          face_acc, rim_lock, rim_acc);
+
+    // 2. After L-face accepted (peak 600) and L-rim locked out while ringing at 1600, a fresh R-face hit (peak 750)
+    //    3 ms later must NOT be rejected by the locked L-rim's ringing (1600 * 50% = 800 > 750).
+    det_init(&d, &s, 2048);
+    for (int f = 0; f < 300; f++) det_process(&d, quiet, ev);
+    int l_acc = 0, r_acc = 0;
+    for (int f = 0; f < 120; f++) {
+        uint16_t x[KT_NCH] = {2048, 2048, 2048, 2048};
+        if (f < 4) x[1] = 2048 + 600;                  // L-face hit
+        if (f >= 1 && f < 80) x[0] = 2048 + 1600;      // L-rim locked ringing
+        if (f >= 48 && f < 56) x[2] = 2048 + 750;      // R-face hit ~3 ms later
+        int n = det_process(&d, x, ev);
+        for (int i = 0; i < n; i++) {
+            if (ev[i].ch == 1 && (ev[i].flags & DET_ACCEPTED)) l_acc++;
+            if (ev[i].ch == 2 && (ev[i].flags & DET_ACCEPTED)) r_acc++;
+        }
+    }
+    CHECK(l_acc == 1 && r_acc == 1,
+          "fresh R-face hit during locked L-rim ringing -> L-face (%d), R-face (%d)", l_acc, r_acc);
+
+    // A lock expiring during a decision must not make a previously ineligible peak
+    // eligible retroactively. Sweep across both exclusion boundaries.
+    for (int rim = 0; rim <= 1; rim++) {
+        for (int before = 1; before <= 2; before++) {
+            det_init(&d, &s, 2048);
+            for (int f = 0; f < 300; f++) det_process(&d, quiet, ev);
+            int end = (int)(rim ? d.lock_frames : d.refractory_frames);
+            int got = 0, ghosts = 0;
+            for (int f = 0; f < end + 60; f++) {
+                uint16_t x[KT_NCH] = {2048, 2048, 2048, 2048};
+                if (f == 0) x[1] += 800;
+                if (f == end - before) {
+                    x[rim ? 0 : 1] += rim ? 1700 : 750;
+                    x[2] += 350;
+                }
+                int n = det_process(&d, x, ev);
+                for (int i = 0; i < n; i++) {
+                    if (!(ev[i].flags & DET_ACCEPTED)) continue;
+                    if (ev[i].ch == 2) got++;
+                    else if (ev[i].ch != 1 || f > 20) ghosts++;
+                }
+            }
+            CHECK(got == 1 && !ghosts, "R-face %d frames before %s expiry: accepted %d, ghosts %d",
+                  before, rim ? "lock" : "refractory", got, ghosts);
+        }
+    }
+}
+
+// ------------------------------------------------------------------ capture wrap-around regression
+static void test_capture_wrap(void) {
+    static capture_t cap;
+    capture_init(&cap);
+    kt_settings_t s = defaults();
+    detector_t d;
+    det_init(&d, &s, 2048);
+    capture_request(&cap, CAP_OP_ARM, 100, 0x0F, DET_ACCEPTED);
+    uint16_t x[KT_NCH] = {2048, 2048, 2048, 2048};
+    // Pick up request and advance near 32-bit count wrap (76.3 h armed wait)
+    capture_frame(&cap, x, NULL, 0, &d);
+    cap.count = 0xFFFFFFC0u;
+    cap.pre_filled = 1;
+    cap.state = CAP_WAITING;
+    det_event_t trig = {.t_us = 1000, .peak = 500, .ch = 1, .role = ROLE_L_FACE, .flags = DET_ACCEPTED, .delay_us = 128};
+    capture_frame(&cap, x, &trig, 1, &d);
+    CHECK(cap.state == CAP_POST, "capture wrap: triggered into CAP_POST across uint32 wrap");
+    for (unsigned f = 0; f < CAP_FRAMES + 64 && !capture_ready(&cap); f++) capture_frame(&cap, x, NULL, 0, &d);
+    CHECK(capture_ready(&cap), "capture wrap: reaches CAP_DONE across uint32 wrap");
+    uint8_t hdr[CAP_OFF_SAMPLES];
+    uint32_t got = capture_read(&cap, 0, hdr, sizeof(hdr));
+    CHECK(got == sizeof(hdr) && hdr[10] == 1 && hdr[16] >= 1,
+          "capture wrap: header valid and trigger event preserved (n_ev=%u)", hdr[16]);
+}
+
+static void test_same_kind_lock(void) {
+    // Same-kind time locks (1.6.0, face_lock_ms / rim_lock_ms): after an accepted face hit the other face cannot
+    // start a hit for face_lock_ms (and similarly for rim). Default 0 leaves both sides independent.
+    static const struct { int first, second; double dt; int fl, rl, frl, ref, kept; const char *what; } cases[] = {
+        {1, 2, 0.008, 15, 0, 15, 10, 0, "left face, right face 8 ms later: locked"},
+        {1, 2, 0.008, 0, 0, 15, 10, 1, "left face, right face 8 ms later, lock off: kept"},
+        {1, 2, 0.020, 15, 0, 15, 10, 1, "left face, right face 20 ms later: kept"},
+        {1, 1, 0.012, 20, 0, 15, 8, 1, "left face, same left face 12 ms later (refractory 8): not self-locked"},
+        {1, 0, 0.008, 15, 0, 0, 10, 1, "left face, left rim 8 ms later (face_rim_lock off): kept"},
+        {0, 3, 0.008, 0, 15, 15, 10, 0, "left rim, right rim 8 ms later: locked"},
+        {0, 3, 0.008, 0, 0, 15, 10, 1, "left rim, right rim 8 ms later, lock off: kept"},
+        {0, 3, 0.020, 0, 15, 15, 10, 1, "left rim, right rim 20 ms later: kept"},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        kt_settings_t s = defaults();
+        s.v[P_FACE_LOCK_MS] = cases[i].fl;
+        s.v[P_RIM_LOCK_MS] = cases[i].rl;
+        s.v[P_FACE_RIM_LOCK_MS] = cases[i].frl;
+        s.v[P_REFRACTORY_MS] = cases[i].ref;
+        scene_t sc = {.noise = 4, .seed = 91 + (unsigned)i};
+        add_hit(&sc, 0.050, cases[i].first, 1000, 0, 0);
+        add_hit(&sc, 0.050 + cases[i].dt, cases[i].second, 1000, 0, 0);
+        sc.h[1].tau = 0.002;
+        evlist_t ev;
+        run(&sc, &s, 0.3, &ev);
+        int acc_total = count(&ev, -1, DET_ACCEPTED);
+        if (cases[i].first == cases[i].second) {
+            CHECK(acc_total == 1 + cases[i].kept, "%s: total %d accepted", cases[i].what, acc_total);
+        } else {
+            CHECK(count(&ev, cases[i].first, DET_ACCEPTED) == 1 && count(&ev, cases[i].second, DET_ACCEPTED) == cases[i].kept &&
+                      acc_total == 1 + cases[i].kept,
+                  "%s: first %d, second %d, total %d accepted", cases[i].what, count(&ev, cases[i].first, DET_ACCEPTED),
+                  count(&ev, cases[i].second, DET_ACCEPTED), acc_total);
+        }
+    }
+    // Same window, earlier channel wins even if the other face is stronger.
+    {
+        kt_settings_t s = defaults();
+        s.v[P_FACE_LOCK_MS] = 15;
+        scene_t sc = {.noise = 4, .seed = 107};
+        hit_t *h = &sc.h[sc.n++];
+        *h = (hit_t){.t = 0.05, .ch = 1, .amp = 600, .freq = 900, .tau = 0.01, .xt_delay = 0.0003};
+        h->xt[1] = 1.0;
+        h->xt[2] = 1.6;
+        evlist_t ev;
+        run(&sc, &s, 0.3, &ev);
+        CHECK(count(&ev, 1, DET_ACCEPTED) == 1 && count(&ev, 2, DET_ACCEPTED) == 0 && count(&ev, 2, DET_REJ_LOCK) == 1,
+              "same window, left face first, stronger right face: left %d, right %d accepted, %d rejected by lock",
+              count(&ev, 1, DET_ACCEPTED), count(&ev, 2, DET_ACCEPTED), count(&ev, 2, DET_REJ_LOCK));
+    }
+    // Same-frame tie: two independent hits at the exact same timestamp, stronger peak wins (must wait past early decision).
+    {
+        kt_settings_t s = defaults();
+        s.v[P_FACE_LOCK_MS] = 15;
+        scene_t sc = {.noise = 4, .seed = 109};
+        add_hit(&sc, 0.050, 1, 600, 0, 0);
+        add_hit(&sc, 0.050, 2, 960, 0, 0);
+        evlist_t ev;
+        run(&sc, &s, 0.3, &ev);
+        CHECK(count(&ev, 2, DET_ACCEPTED) == 1 && count(&ev, 1, DET_ACCEPTED) == 0 && count(&ev, 1, DET_REJ_LOCK) == 1,
+              "same-frame tie, stronger right face: right %d, left %d accepted, %d rejected by lock",
+              count(&ev, 2, DET_ACCEPTED), count(&ev, 1, DET_ACCEPTED), count(&ev, 1, DET_REJ_LOCK));
+    }
+    // Same-kind lock across uint32 frame counter wrap-around.
+    {
+        kt_settings_t s = defaults();
+        s.v[P_FACE_LOCK_MS] = 15;
+        scene_t sc = {.noise = 4, .seed = 113};
+        add_hit(&sc, 0.050, 1, 1000, 0, 0);
+        add_hit(&sc, 0.058, 2, 1000, 0, 0);
+        sc.h[1].tau = 0.002;
+        add_hit(&sc, 0.080, 2, 1000, 0, 0);
+        uint32_t hit_frame = (uint32_t)(0.050 * 1e6 / DET_FRAME_US);
+        g_start_frame = 0u - hit_frame - 10;
+        evlist_t ev;
+        run(&sc, &s, 0.3, &ev);
+        g_start_frame = 0;
+        CHECK(count(&ev, 1, DET_ACCEPTED) == 1 && count(&ev, 2, DET_ACCEPTED) == 1,
+              "same-kind lock wrap: left %d, right %d accepted (want 1 / 1)",
+              count(&ev, 1, DET_ACCEPTED), count(&ev, 2, DET_ACCEPTED));
+    }
 }
 
 int main(void) {
@@ -1455,6 +2218,8 @@ int main(void) {
         {"detector: per-side face/rim ratios", test_per_side_face_rim},
         {"detector: late crosstalk", test_late_crosstalk},
         {"detector: face <-> rim lock", test_face_rim_lock},
+        {"detector: same-kind lock", test_same_kind_lock},
+        {"detector: lock & ringing regressions", test_detector_lock_regressions},
         {"detector: recorded face/rim crosstalk", test_recorded_rim_xtalk},
         {"detector: recorded drum hits", test_recorded_hits},
         {"detector: channel gain", test_gain},
@@ -1463,10 +2228,15 @@ int main(void) {
         {"detector: clipped ringing", test_clipped_ringing},
         {"detector: baseline for the monitor", test_baseline},
         {"settings store", test_settings},
+        {"rev 1.0 physical controls", test_controls},
         {"PC key output", test_keyout},
         {"Switch button output", test_swout},
+        {"discard hits on held outputs", test_drop_held},
+        {"output monitor", test_monitor},
         {"protocol", test_proto},
+        {"settings: defaults per board", test_board_defaults},
         {"waveform recorder", test_capture},
+        {"waveform recorder: uint32 wrap", test_capture_wrap},
         {"protocol: waveform recorder", test_proto_capture},
         {"hit queue", test_hitq},
     };

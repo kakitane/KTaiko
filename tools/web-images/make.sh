@@ -46,7 +46,7 @@ MODELS_DIR="$("$PY" -c "import os,sys; print(os.path.abspath(sys.argv[1]).replac
     --width 2000 --height 2000 -o build/board_top.png build/ktaiko.kicad_pcb > /dev/null
 
 # the case: base, board and lid without the mount, same camera as case/preview_assembly.png but closer
-if ! "$OPENSCAD" --render --imgsize=2400,1800 --camera=24,24,4,55,0,25,170 -o build/case.png case_web.scad 2> build/openscad.log; then
+if ! "$OPENSCAD" --render --imgsize=2400,1800 --autocenter --viewall --camera=0,0,0,55,0,35,300 -o build/case.png case_web.scad 2> build/openscad.log; then
   cat build/openscad.log >&2
   exit 1
 fi
@@ -54,3 +54,4 @@ fi
 "$PY" to_webp.py board build/board_hero.png "$ROOT/web/img/board_hero.webp" 1800
 "$PY" to_webp.py board build/board_top.png "$ROOT/web/img/board_top.webp" 1000
 "$PY" to_webp.py case build/case.png "$ROOT/web/img/case.webp" 1200
+cp "$ROOT/hardware/reports/ktaiko_render_iso.png" "$ROOT/web/img/"

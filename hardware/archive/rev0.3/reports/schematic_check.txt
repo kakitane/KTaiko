@@ -1,0 +1,39 @@
+Footprint check: 76 symbols on board, 0 errors
+
+BOM lines (LCSC fixed):
+LCSC       ASM   type        stock  MPN                    refs
+C15850     SMT   Basic     3710191  CL21A106KAYNNNE        C1 (x1)
+C1525      SMT   Basic     22560770  CL05B104KO5NNNC        C13,C15,C6,C12,C4,C8,C3,C5,C24,C7,C9,C18 (x12)
+C1548      SMT   Basic     1214691  0402CG150J500NT        C17,C16 (x2)
+C15849     SMT   Basic     9868521  CL10A105KB8NNNC        C19,C14 (x2)
+C19702     SMT   Basic     10061272  CL10A106KP8NNNC        C2 (x1)
+C1620      SMT   Basic      783472  0603B471K500NT         C20,C21,C23,C22 (x4)
+C23733     SMT   Basic     1858838  CL05A475MP5NRNC        C25,C11,C26,C10 (x4)
+C89811     SMT   Preferred  205068  NCD0603Y2              D1 (x1)
+C2286      SMT   Basic     7858146  KT-0603R               D2 (x1)
+C7420333   SMT   Preferred 1074536  BAT54S                 D3,D5,D4,D6 (x4)
+C492432    HAND  Extended    31854  PZ254R-12-8P           J1 (x1)
+C165948    SMT   Extended   367975  TYPE-C-31-M-12         J2 (x1)
+C42411119  SMT   Extended      119  AOTA-B201610S3R3-101-T L1 (x1)
+C23186     SMT   Basic     23749760  0603WAF5101T5E         R1,R2 (x2)
+C23179     SMT   Basic     5676038  0603WAF4700T5E         R11,R10 (x2)
+C25803     SMT   Basic     19748113  0603WAF1003T5E         R12,R13 (x2)
+C17514     SMT   Basic     2200103  0805W8F1004T5E         R15,R17,R14,R16 (x4)
+C17560     SMT   Basic     1612325  0805W8F2202T5E         R21,R18,R19,R20 (x4)
+C22939     SMT   Basic      164906  0603WAF220KT5E         R22 (x1)
+C25105     SMT   Basic     1399949  0402WGF330JTCE         R23 (x1)
+C138021    SMT   Extended    58304  RC0402FR-0727RL        R4,R3 (x2)
+C22859     SMT   Basic     6134273  0603WAF100JT5E         R5 (x1)
+C11702     SMT   Basic     14385321  0402WGF1001TCE         R7 (x1)
+C25804     SMT   Basic     32380385  0603WAF1002T5E         R8,R6 (x2)
+C21190     SMT   Basic     24277749  0603WAF1001T5E         R9 (x1)
+C318884    SMT   Basic      296384  TS-1187A-B-A-B         SW3,SW2,SW1 (x3)
+C7519      SMT   Extended    32269  USBLC6-2SC6            U1 (x1)
+C5446      SMT   Basic      405951  XC6206P332MR-G         U2 (x1)
+C41378174  SMT   Extended    15712  RP2354A                U3 (x1)
+C50430     SMT   Extended    14230  X322512MMB4SI          Y1 (x1)
+
+Extended (fee-bearing) SMT part types: 6 -> C138021, C165948, C41378174, C42411119, C50430, C7519
+Hand-soldered lines: C492432
+
+RESULT: PASS

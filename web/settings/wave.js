@@ -10,7 +10,7 @@
   'use strict';
   const FLAG = (root.KTaikoProto && root.KTaikoProto.FLAGS) || { ACCEPTED: 1, REJ_XTALK: 2, REJ_LOCK: 8 };
   const RESULT = (f) => (f & FLAG.ACCEPTED ? 'accepted' : f & FLAG.REJ_LOCK ? 'lock' : 'crosstalk');
-  const RESULT_JA = { accepted: '受付', crosstalk: 'クロストークとして除外', lock: '面⇔ふち排他期間で除外' };
+  const RESULT_JA = { accepted: '受付', crosstalk: 'クロストークとして除外', lock: '排他期間で除外' };
   const SAT_LO = 8, SAT_HI = 4087;   // firmware/src/detector.h DET_SAT_*
 
   const devAt = (cap, c, j) => cap.x[c][j] - cap.base[c][(j / cap.traceDiv) | 0];

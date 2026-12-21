@@ -16,8 +16,8 @@ pico_sdk_init()
 # Firmware version (reported over USB) and the PC-mode USB IDs (pid.codes 1209:D0CA; firmware 0.5.2 and earlier
 # used the pid.codes test ID 1209:0001).
 set(KTAIKO_VERSION_MAJOR 1)
-set(KTAIKO_VERSION_MINOR 2)
-set(KTAIKO_VERSION_PATCH 1)
+set(KTAIKO_VERSION_MINOR 7)
+set(KTAIKO_VERSION_PATCH 0)
 set(KTAIKO_USB_VID 0x1209 CACHE STRING "PC mode USB vendor ID")
 set(KTAIKO_USB_PID 0xD0CA CACHE STRING "PC mode USB product ID")
 
@@ -30,6 +30,8 @@ add_executable(ktaiko
     src/detector.c
     src/settings_store.c
     src/outputs.c
+    src/controls.c
+    src/monitor.c
     src/proto.c
     src/capture.c
 )

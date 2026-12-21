@@ -10,6 +10,8 @@
 
 #include "settings_store.h"
 
+_Static_assert(CAP_SIZE <= 0xFFFFu, "capture image size must fit in uint16");
+
 static void put32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24); }
 static void put16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
 static uint32_t get32(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
@@ -19,7 +21,10 @@ int proto_handle(proto_ctx_t *ctx, const uint8_t *in, int len, uint8_t out[PROTO
     if (len < 2) return 0;
     memset(out, 0, PROTO_REPORT_SIZE);
     uint8_t cmd = in[0];
-    out[0] = cmd | 0x80;
+    uint8_t resp_id = (uint8_t)(cmd | 0x80u);
+    // Keep error responses out of the 0xC0..0xCF stream-event range so an unknown command cannot spoof EVT_*.
+    if (resp_id >= 0xC0u && resp_id <= 0xCFu) resp_id = 0xFFu;
+    out[0] = resp_id;
     out[1] = in[1];
     uint8_t *st = &out[2], *pl = &out[3];
     *st = ST_OK;
@@ -36,6 +41,7 @@ int proto_handle(proto_ctx_t *ctx, const uint8_t *in, int len, uint8_t out[PROTO
         memcpy(pl + 13, ctx->uid, 8);
         pl[21] = ctx->load_result;
         pl[22] = ctx->reset_by_watchdog;
+        pl[23] = ctx->chip_rev + 1;   // zero padding on firmware without this field
         break;
     case CMD_GET: {
         if (len < 4) { *st = ST_BAD_ARG; break; }
@@ -72,7 +78,7 @@ int proto_handle(proto_ctx_t *ctx, const uint8_t *in, int len, uint8_t out[PROTO
         pl[0] = in[2];
         put32(pl + 1, (uint32_t)p->min);
         put32(pl + 5, (uint32_t)p->max);
-        put32(pl + 9, (uint32_t)p->def);
+        put32(pl + 9, (uint32_t)param_default(in[2]));
         size_t n = strlen(p->name);
         if (n > PROTO_REPORT_SIZE - 3 - 13 - 1) n = PROTO_REPORT_SIZE - 3 - 13 - 1;
         memcpy(pl + 13, p->name, n);
@@ -90,7 +96,7 @@ int proto_handle(proto_ctx_t *ctx, const uint8_t *in, int len, uint8_t out[PROTO
             if (len < 7) { *st = ST_BAD_ARG; break; }
             uint16_t pre = (uint16_t)(in[3] | in[4] << 8);
             uint8_t chm = in[5], flm = in[6];
-            if (pre > CAP_PRE_MAX || (chm & ~0x0Fu) || (flm & ~0x07u) || (flm && !chm)) { *st = ST_BAD_ARG; break; }
+            if (pre > CAP_PRE_MAX || (chm & ~0x0Fu) || (flm & ~0x0Fu) || (flm && !chm)) { *st = ST_BAD_ARG; break; }
             capture_request(ctx->cap, CAP_OP_ARM, pre, chm, flm);
             ctx->cap_next = ctx->cap_end = 0;   // the old recording is gone
         } else if (op == 2) {
@@ -141,7 +147,7 @@ int proto_handle(proto_ctx_t *ctx, const uint8_t *in, int len, uint8_t out[PROTO
 }
 
 void proto_levels(uint8_t out[PROTO_REPORT_SIZE], uint32_t t_ms, const uint16_t level[KT_NCH], uint8_t dropped,
-                  uint8_t saturated, const uint16_t base[KT_NCH], uint8_t mon_dropped) {
+                  uint8_t saturated, const uint16_t base[KT_NCH], uint8_t mon_dropped, uint8_t pending, uint16_t keys) {
     memset(out, 0, PROTO_REPORT_SIZE);
     out[0] = EVT_LEVELS;
     put32(out + 2, t_ms);
@@ -150,9 +156,12 @@ void proto_levels(uint8_t out[PROTO_REPORT_SIZE], uint32_t t_ms, const uint16_t 
     out[15] = saturated;
     for (int c = 0; c < KT_NCH; c++) put16(out + 16 + 2 * c, base[c]);
     out[24] = mon_dropped;
+    out[25] = pending;
+    put16(out + 26, keys);
 }
 
-void proto_hit(uint8_t out[PROTO_REPORT_SIZE], const det_event_t *e) {
+void proto_hit(uint8_t out[PROTO_REPORT_SIZE], const monitor_hit_t *h, uint32_t now_us) {
+    const det_event_t *e = &h->event;
     memset(out, 0, PROTO_REPORT_SIZE);
     out[0] = EVT_HIT;
     put32(out + 2, e->t_us);
@@ -161,6 +170,12 @@ void proto_hit(uint8_t out[PROTO_REPORT_SIZE], const det_event_t *e) {
     out[8] = e->flags;
     put16(out + 9, e->peak);
     put16(out + 11, e->delay_us);
+    // Optional v3 extension in previously zero-filled bytes. Detector flags stay intact
+    // for calibration, recording, and older clients. A zero result carries no output info.
+    out[13] = h->result;
+    out[14] = h->key;
+    put32(out + 16, h->wait_us);
+    put32(out + 20, now_us - h->decided_us);
 }
 
 int proto_capture_data(proto_ctx_t *ctx, uint8_t out[PROTO_REPORT_SIZE]) {

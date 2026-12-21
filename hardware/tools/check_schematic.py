@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from sexp import find, find1, parse  # noqa: E402
 
 HW = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
-DB = os.path.expanduser('~/.kicad-mcp/data/jlcpcb_parts.db')
+DB = os.environ.get('JLC_DB', os.path.expanduser('~/.kicad-mcp/data/jlcpcb_parts.db'))
 
 
 def props(sym):
@@ -52,27 +52,32 @@ def main():
         rows.append((ref, pr.get('Value', ''), fp, pr.get('LCSC', ''), pr.get('MPN', ''), pr.get('Assembly', 'NONE'), in_bom))
     out.insert(0, 'Footprint check: %d symbols on board, %d errors' % (len(rows), errors))
 
+    if not os.path.exists(DB):
+        raise SystemExit('JLC parts database not found: %s (set JLC_DB to override)' % DB)
     db = sqlite3.connect(DB)
-    groups = {}
-    for ref, val, fp, lcsc, mpn, asm, in_bom in rows:
-        if asm in ('SMT', 'HAND'):
-            if not lcsc:
-                out.append('ERROR %s: assembled part without LCSC number' % ref)
+    try:
+        groups = {}
+        for ref, val, fp, lcsc, mpn, asm, in_bom in rows:
+            if asm in ('SMT', 'HAND'):
+                if not lcsc:
+                    out.append('ERROR %s: assembled part without LCSC number' % ref)
+                    errors += 1
+                    continue
+                groups.setdefault((lcsc, asm), []).append(ref)
+        out.append('\nBOM lines (LCSC fixed):')
+        out.append('%-10s %-5s %-9s %7s  %-22s %s' % ('LCSC', 'ASM', 'type', 'stock', 'MPN', 'refs'))
+        ext = set()
+        for (lcsc, asm), refs in sorted(groups.items(), key=lambda x: x[1][0]):
+            r = db.execute('select library_type, mfr_part, stock from components where lcsc=?', (lcsc,)).fetchone()
+            if not r:
+                out.append('ERROR %s: %s not in JLC DB (out of stock?)' % (','.join(refs), lcsc))
                 errors += 1
                 continue
-            groups.setdefault((lcsc, asm), []).append(ref)
-    out.append('\nBOM lines (LCSC fixed):')
-    out.append('%-10s %-5s %-9s %7s  %-22s %s' % ('LCSC', 'ASM', 'type', 'stock', 'MPN', 'refs'))
-    ext = set()
-    for (lcsc, asm), refs in sorted(groups.items(), key=lambda x: x[1][0]):
-        r = db.execute('select library_type, mfr_part, stock from components where lcsc=?', (lcsc,)).fetchone()
-        if not r:
-            out.append('ERROR %s: %s not in JLC DB (out of stock?)' % (','.join(refs), lcsc))
-            errors += 1
-            continue
-        if r[0] == 'Extended' and asm == 'SMT':
-            ext.add(lcsc)
-        out.append('%-10s %-5s %-9s %7d  %-22s %s (x%d)' % (lcsc, asm, r[0], r[2], r[1], ','.join(refs), len(refs)))
+            if r[0] == 'Extended' and asm == 'SMT':
+                ext.add(lcsc)
+            out.append('%-10s %-5s %-9s %7d  %-22s %s (x%d)' % (lcsc, asm, r[0], r[2], r[1], ','.join(refs), len(refs)))
+    finally:
+        db.close()
     out.append('\nExtended (fee-bearing) SMT part types: %d -> %s' % (len(ext), ', '.join(sorted(ext))))
     out.append('Hand-soldered lines: %s' % ', '.join(sorted(l for (l, a) in groups if a == 'HAND')))
     out.append('\nRESULT: %s' % ('PASS' if errors == 0 else 'FAIL (%d errors)' % errors))

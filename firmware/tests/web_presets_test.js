@@ -26,6 +26,10 @@ const infosWithRsv = [...infos, { id: 4, name: 'reserved5', min: 0, max: 0 }];
 const pf = P.paramsFrom(infosWithRsv, [...values, 0]);
 check(JSON.stringify(pf) === JSON.stringify({ scan_us: 1000, refractory_ms: 15, ch_gain0: 120 }), 'paramsFrom leaves out mode and reserved: ' + JSON.stringify(pf));
 
+const legacy = P.adaptNames({ aux_key1: 21, aux_sw12: 4, aux_key2: 40, aux_mod2: 4 }, () => true).params;
+check(legacy.aux_mod1 === 0 && legacy.aux_mask12 === 0 && legacy.aux_mod2 === 4 && !('aux_mask1' in legacy),
+      'legacy settings clear only their own extras');
+
 // normalizeName
 check(P.normalizeName('  精度重視 ') === '精度重視', 'normalizeName trims');
 check(P.normalizeName('   ') === null, 'normalizeName: only spaces -> null');

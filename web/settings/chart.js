@@ -11,7 +11,11 @@
   const GAP_MS = 60;       // a pause in the stream longer than this breaks the lines
   const FLAG = (root.KTaikoProto && root.KTaikoProto.FLAGS) || { ACCEPTED: 1, REJ_XTALK: 2, REJ_LOCK: 8 };
   const RESULT = (f) => (f & FLAG.ACCEPTED ? 'accepted' : f & FLAG.REJ_LOCK ? 'lock' : 'crosstalk');
-  const RESULT_JA = { accepted: '受付', crosstalk: 'クロストークとして除外', lock: '面⇔ふち排他期間で除外' };
+  const RESULT_JA = { accepted: '受付', crosstalk: 'クロストークとして除外', lock: '排他期間で除外' };
+  const OUTPUT = root.KTaikoProto?.OUTPUT || { DIRECT: 1, QUEUED: 2, HELD: 3, FULL: 4, OFFLINE: 5 };
+  const OUTPUT_JA = { [OUTPUT.DIRECT]: '出力', [OUTPUT.QUEUED]: '保留後に出力', [OUTPUT.HELD]: '押下中のため破棄',
+    [OUTPUT.FULL]: '保留上限で破棄', [OUTPUT.OFFLINE]: 'USB 停止中' };
+  const OUTPUT_CSV = ['', 'direct', 'queued', 'held', 'full', 'offline'];
 
   function create(canvas, tip, opts) {
     const ctx = canvas.getContext('2d');
@@ -160,7 +164,11 @@
         if (ht.t < t0 - 20 || ht.t > t1 + 20 || !visible[ht.ch]) continue;
         const xx = x(ht.t), yy = s.y(ht.peak);
         ctx.lineWidth = 2;
-        if (ht.result === 'accepted') {
+        if (ht.output === OUTPUT.HELD || ht.output === OUTPUT.FULL || ht.output === OUTPUT.OFFLINE) {
+          ctx.strokeStyle = col[ht.ch];
+          ctx.beginPath(); ctx.moveTo(xx - 4, yy - 4); ctx.lineTo(xx + 4, yy + 4);
+          ctx.moveTo(xx - 4, yy + 4); ctx.lineTo(xx + 4, yy - 4); ctx.stroke();
+        } else if (ht.result === 'accepted') {
           ctx.fillStyle = col[ht.ch]; ctx.strokeStyle = ink.card;
           ctx.beginPath(); ctx.arc(xx, yy, 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
         } else {
@@ -228,7 +236,7 @@
       for (const ht of hts) {
         if (Math.abs(ht.t - p.t) > 10 || !visible[ht.ch]) continue;
         const row = document.createElement('div'); row.className = 'tip-row';
-        row.textContent = `打撃 ${opts.shortLabel(ht.ch)} 強さ ${ht.peak}・${RESULT_JA[ht.result]}`;
+        row.textContent = `打撃 ${opts.shortLabel(ht.ch)} 強さ ${ht.peak}・${OUTPUT_JA[ht.output] || RESULT_JA[ht.result]}`;
         tip.appendChild(row);
       }
       tip.hidden = false;
@@ -266,10 +274,10 @@
         trim();
         if (!paused) schedule();
       },
-      addHit(t, ch, role, peak, flags) {
+      addHit(t, ch, role, peak, flags, output, key, waitUs) {
         let i = hits.length;
         while (i > 0 && hits[i - 1].t > t) i--;
-        hits.splice(i, 0, { t, ch, role, peak, result: RESULT(flags) });
+        hits.splice(i, 0, { t, ch, role, peak, result: RESULT(flags), output, key, waitUs });
         if (!paused) schedule();
       },
       clear() { lv.length = 0; hits.length = 0; snapLv = null; snapHits = null; cursorT = null; tip.hidden = true; schedule(); },
@@ -286,12 +294,12 @@
       // CSV of everything kept (up to 60 s): one row per level sample and per hit, in time order
       csv() {
         const arr = curLv(), hts = curHits();
-        const rows = ['type,time_ms,ch0,ch1,ch2,ch3,saturated_mask,hit_ch,hit_role,hit_peak,hit_result'];
+        const rows = ['type,time_ms,ch0,ch1,ch2,ch3,saturated_mask,hit_ch,hit_role,hit_peak,hit_result,key_result,key_usage,wait_us'];
         let j = 0;
-        const hitRow = (ht) => `hit,${ht.t.toFixed(1)},,,,,,${ht.ch},${ht.role},${ht.peak},${ht.result}`;
+        const hitRow = (ht) => `hit,${ht.t.toFixed(1)},,,,,,${ht.ch},${ht.role},${ht.peak},${ht.result},${OUTPUT_CSV[ht.output] || ''},${ht.key || ''},${ht.key ? ht.waitUs : ''}`;
         for (const p of arr) {
           while (j < hts.length && hts[j].t <= p.t) rows.push(hitRow(hts[j++]));
-          rows.push(`level,${p.t},${p.v.join(',')},${p.sat},,,,`);
+          rows.push(`level,${p.t},${p.v.join(',')},${p.sat},,,,,,,`);
         }
         while (j < hts.length) rows.push(hitRow(hts[j++]));
         return rows.join('\n') + '\n';

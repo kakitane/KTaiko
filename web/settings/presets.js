@@ -91,6 +91,12 @@
       }
       mapped.push(name);
     }
+    // A legacy single-key mapping must not inherit an unrelated chord from RAM.
+    for (let i = 1; i <= 12; i++) {
+      for (const [base, extra] of [['aux_key', 'aux_mod'], ['aux_sw', 'aux_mask']]) {
+        if (Object.hasOwn(out, base + i) && has(extra + i) && !Object.hasOwn(out, extra + i)) out[extra + i] = 0;
+      }
+    }
     return { params: out, mapped };
   }
 

@@ -64,13 +64,15 @@ jobs:
           echo "PICOTOOL_DIR=$PWD/picotool" >> "$GITHUB_ENV"
       - name: Build firmware
         run: sh firmware/build.sh 2>&1 | tee firmware-build.log
+      - name: Build the standalone J3 diagnostic and verify SRAM destinations
+        run: PY=python3 sh firmware/host/build.sh
       - name: Host unit tests + web protocol check
         # REQUIRE_NODE: the web tests must run here (locally they are skipped without Node.js)
         run: REQUIRE_NODE=1 sh firmware/tests/run_tests.sh 2>&1 | tee host-tests.log
-      - name: Generated demo table is committed
-        run: git diff --exit-code web/settings/demo_params.js
+      - name: Generated demo parameters and waveforms are committed
+        run: git diff --exit-code -- web/settings/demo_params.js web/settings/demo_waves.js
       - name: Web page scripts parse
-        # app.js, chart.js, wave.js and demo.js (settings page) and home.js (home page) are not loaded by the tests above
+        # Check all browser scripts, including those outside the host tests.
         run: for f in web/*.js web/settings/*.js; do node --check "$f"; done
       - name: Home page images match their sources
         # web/img/ holds a copy of the board render (the sites publish only web/; the pages use it as the link
@@ -92,6 +94,8 @@ jobs:
           echo "release file: firmware/release/$REL"
           (cd firmware/release && sha256sum -c "$REL.sha256")
           cmp "firmware/release/$REL" firmware/build/ktaiko.uf2
+          cmp "firmware/release/$REL" "web/settings/firmware/$REL"
+          cmp "firmware/release/$REL.sha256" "web/settings/firmware/$REL.sha256"
       - uses: actions/upload-artifact@v7
         if: always()   # the build and logs are kept also when a check failed (to compare with release/)
         with:
@@ -117,19 +121,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Python scripts compile
-        run: python3 -m py_compile hardware/tools/*.py hardware/sim/*.py tools/web-images/*.py
+        run: python3 -m py_compile firmware/tests/*.py hardware/tools/*.py hardware/sim/*.py tools/web-images/*.py
       - name: OpenSCAD assertions pass
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq openscad > /dev/null
           openscad -o /tmp/base.stl -D 'part="base"' case/ktaiko_case.scad
           openscad -o /tmp/lid.stl -D 'part="lid"' case/ktaiko_case.scad
+          openscad -o /tmp/mount.stl -D 'part="mount"' case/ktaiko_case.scad
+          openscad -o /tmp/rev03.stl -D 'part="base"' case/archive/rev0.3/ktaiko_case.scad
           openscad -o /tmp/lock.stl -D 'part="print"' drum/at3040_lock.scad
 
   hardware:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     container:
-      image: kicad/kicad:10.0.6
+      image: kicad/kicad:10.0.8
       options: --user root
     steps:
       - uses: actions/checkout@v7
@@ -141,6 +147,19 @@ jobs:
           kicad-cli sch erc --severity-all --exit-code-violations -o ci/erc.rpt ktaiko.kicad_sch
           kicad-cli pcb drc --severity-all --schematic-parity --exit-code-violations -o ci/drc.rpt ktaiko.kicad_pcb
           cat ci/erc.rpt ci/drc.rpt
+      - name: Check rev 1.0 wiring against firmware GPIOs
+        working-directory: hardware
+        run: |
+          kicad-cli sch export netlist --format kicadsexpr -o /tmp/ktaiko.net ktaiko.kicad_sch
+          python3 -I tools/check_pinout.py /tmp/ktaiko.net
+      - name: ERC and DRC of the frozen rev 0.3 board
+        # hardware/archive/rev0.3/ keeps the rev 0.3 board as built (not regenerated); it must stay clean as well
+        working-directory: hardware/archive/rev0.3
+        run: |
+          set -e
+          kicad-cli sch erc --severity-all --exit-code-violations -o ../../ci/erc_rev0.3.rpt ktaiko.kicad_sch
+          kicad-cli pcb drc --severity-all --schematic-parity --exit-code-violations -o ../../ci/drc_rev0.3.rpt ktaiko.kicad_pcb
+          cat ../../ci/erc_rev0.3.rpt ../../ci/drc_rev0.3.rpt
       - name: Case dimensions match the layout
         # case/board_dims.scad is generated from the board; a layout change must regenerate it (and the STLs)
         working-directory: hardware

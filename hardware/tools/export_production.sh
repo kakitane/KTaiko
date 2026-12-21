@@ -8,17 +8,26 @@
 # Run after tools/build_schematic.sh and `python.exe tools/gen_layout.py all` (KiCad's python).
 set -e
 cd "$(dirname "$0")/.."
-KICAD_BIN="${KICAD_BIN:-$(cygpath -u "$LOCALAPPDATA")/Programs/KiCad/10.0/bin}"
-CLI="$KICAD_BIN/kicad-cli.exe"
+if [ -z "$KICAD_BIN" ]; then
+  if command -v cygpath >/dev/null 2>&1; then
+    KICAD_BIN="$(cygpath -u "$LOCALAPPDATA")/Programs/KiCad/10.0/bin"
+  elif [ -n "$LOCALAPPDATA" ]; then
+    KICAD_BIN="$LOCALAPPDATA/Programs/KiCad/10.0/bin"
+  fi
+fi
+CLI="${KICAD_BIN:+$KICAD_BIN/}kicad-cli"
+[ -x "$CLI.exe" ] && CLI="$CLI.exe"
+KP="${KICAD_BIN:+$KICAD_BIN/}python"
+[ -x "$KP.exe" ] && KP="$KP.exe"
 PY="${PY:-python}"
 export PYTHONIOENCODING=utf-8:replace
-mkdir -p build/gerber production reports
+mkdir -p build/gerber build/ktaiko_layout_pdf production reports
 rm -f build/gerber/*
 
 # DRC: all severities, schematic parity; non-zero exit on any violation
 "$CLI" pcb drc --severity-all --schematic-parity --exit-code-violations -o reports/drc.rpt ktaiko.kicad_pcb
 # layout metrics (bottom-layer signal copper, vias, critical net lengths, ground pour coverage)
-"$KICAD_BIN/python.exe" tools/layout_stats.py ktaiko.kicad_pcb --out=reports/layout_stats.txt > /dev/null
+"$KP" tools/layout_stats.py ktaiko.kicad_pcb --out=reports/layout_stats.txt > /dev/null
 
 # Gerbers + Excellon drill (JLCPCB settings: Protel extensions, no X2, soldermask subtracted from silk,
 # drill/place origin = bottom-left board corner, PTH and NPTH in separate files, mm)
@@ -28,9 +37,15 @@ rm -f build/gerber/*
 "$CLI" pcb export drill --format excellon --drill-origin plot --excellon-units mm --excellon-separate-th \
   --generate-map --map-format pdf -o build/gerber/ ktaiko.kicad_pcb
 rm -f production/ktaiko_gerber.zip
-(cd build/gerber && "$PY" -c "import zipfile,glob; z=zipfile.ZipFile('../../production/ktaiko_gerber.zip','w',zipfile.ZIP_DEFLATED); [z.write(f) for f in sorted(glob.glob('*')) if not f.endswith(('.pdf', '.gbrjob'))]")
+(cd build/gerber && "$PY" -c "import zipfile,glob
+with zipfile.ZipFile('../../production/ktaiko_gerber.zip','w',zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(glob.glob('*')):
+        if not f.endswith(('.pdf', '.gbrjob')):
+            z.write(f)")
 
-# Placement (top side SMT only; test pads, holes and J1 are excluded by footprint attributes)
+"$PY" -I tools/check_via_paste.py production/ktaiko_gerber.zip
+
+# Placement (top side SMT only; test pads, holes, J1 and J3 are excluded by footprint attributes)
 "$CLI" pcb export pos --format csv --units mm --side front --use-drill-file-origin -o build/ktaiko-pos.csv ktaiko.kicad_pcb
 "$PY" -I tools/check_cpl_rotation.py > /dev/null   # LCSC footprint comparison (cached in build/easyeda)
 "$PY" -I tools/make_production.py > /dev/null
@@ -44,5 +59,8 @@ rm -f production/ktaiko_gerber.zip
 "$CLI" pcb render --side top --rotate -45,0,30 --perspective --zoom 0.76 --pan 0,0.5,0 --quality high --width 1600 --height 1200 -o reports/ktaiko_render_iso.png ktaiko.kicad_pcb > /dev/null
 
 grep -E "Found" reports/drc.rpt
-unzip -l production/ktaiko_gerber.zip | tail -n +4 | head -n -2 | awk '{print "  " $4}'
+"$PY" -c "import zipfile
+with zipfile.ZipFile('production/ktaiko_gerber.zip') as z:
+    for n in z.namelist():
+        print('  ' + n)"
 tail -1 reports/production_check.txt

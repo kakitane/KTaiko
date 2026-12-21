@@ -62,8 +62,9 @@ typedef struct {
     volatile uint32_t ack_seq;     // request applied
     volatile uint8_t state;
     volatile uint32_t count;       // frames recorded since arm
-    uint8_t flags, chmask, flagmask;
-    uint16_t pre;
+    volatile uint8_t flags;
+    uint8_t chmask, flagmask, pre_filled;
+    volatile uint16_t pre;
     uint32_t end_count;            // count at which the window is complete (multiple of CAP_TRACE_DIV)
     uint32_t trig_at;
     uint8_t trig_ch;               // 0xFF = immediate trigger (flagmask 0)

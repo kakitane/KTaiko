@@ -25,7 +25,11 @@ SPDX-License-Identifier: Apache-2.0
   </div>
   <div id="conn">
     <span id="devinfo">未接続</span>
-    <button id="btnDemo" hidden>デモ表示（本体なし）</button>   <!-- developer: shown with ?dev -->
+    <div id="uiModeWrap" class="segmented ui-mode" role="radiogroup" aria-label="表示モード">
+      <label><input type="radio" name="uiMode" value="simple">簡単</label>
+      <label><input type="radio" name="uiMode" value="detail">詳細</label>
+    </div>
+    <button id="btnDemo" hidden title="本体なしで試す">デモ</button>   <!-- developer: shown with ?dev -->
     <button id="btnBootGuide" hidden>更新の手順</button>
     <button id="btnConnect" class="primary">接続</button>
   </div>
@@ -35,10 +39,19 @@ SPDX-License-Identifier: Apache-2.0
   このブラウザでは本体に接続できません。PC の Chrome または Edge で開いてください。
 </div>
 <div id="demoBanner" class="demo" hidden>
-  デモ表示中です。設定変更はこの画面内だけで動作し、モニターにはサンプルデータが表示されます。
+  デモ表示中です。設定変更はこの画面内だけで動作し、モニターには実機で測定した波形データが表示されます。
 </div>
 <div id="fwNew" class="info" hidden>
-  新しいファームウェア <b id="fwNewVer"></b> があります（この本体は <span id="fwNewCur"></span>）。<a href="https://github.com/kakitane/KTaiko/tree/master/firmware/release" target="_blank" rel="noopener">ダウンロード</a>
+  <span>新しいファームウェアがあります</span>
+  <span><span id="fwNewCur"></span> → <b id="fwNewVer"></b></span>
+  <button id="btnFwNew" class="primary">更新モードへ</button>
+</div>
+<div id="restoreWarning" class="warn" hidden>
+  <p id="restoreError" role="alert"></p>
+  <div class="row">
+    <button id="retryRestore">復元を再試行</button>
+    <button id="discardRestore">一時保存を破棄</button>
+  </div>
 </div>
 <p id="connHint" class="note conn-hint">
   接続されていません。本体が<b> PC モード（LED 黄色）</b>に設定されていることを確認し、右上の「接続」ボタンを押してください。
@@ -49,17 +62,28 @@ SPDX-License-Identifier: Apache-2.0
 
 <div id="bootPanel" class="panel" hidden>
   <h2>ファームウェアの更新</h2>
-  <p id="bootState">本体はファームウェア更新モードに入りました（LED は消えています）。設定ページとの接続は一度切断されます。</p>
+  <p id="bootState">更新モードに入りました。本体の LED が消え、設定ページとの接続が一度切れます。</p>
   <p id="bootBack" hidden><b>本体が再起動しました。</b>自動で接続できないときは、右上の「接続」を押してください。</p>
-  <ol>
-    <li>PC に「<b>RP2350</b>」というドライブが現れます（USB メモリと同じように表示されます）。</li>
-    <li>新しいファームウェアをダウンロードして、そのドライブにドラッグ＆ドロップします。<br>
-      <a id="fwLink" class="btn" href="https://github.com/kakitane/KTaiko/tree/master/firmware/release" target="_blank" rel="noopener"><span id="fwName">ktaiko-x.y.z.uf2</span> をダウンロード</a></li>
-    <li>書き込みが終わると、本体が自動で再起動します（赤 LED が点灯した場合は、MODE ボタンを短く押して黄色に切り替えてください）。</li>
-    <li>このページが自動で接続し直します（0.5.x 以前から更新したときは USB ID が変わるため、右上の「接続」から選び直してください）。設定はそのまま残ります（「設定は既定値」と表示された場合は、事前に保存したファイルから読み込んでください）。</li>
-  </ol>
-  <p class="note">ドライブが現れないとき: データ通信できる USB ケーブルか確かめて挿し直すか、本体の BOOT ボタンを押しながら RESET ボタンを押してください。<br>
-    更新しないで戻すとき: USB を挿し直すか、RESET ボタンを押してください。</p>
+  <div id="direct" hidden>
+    <div id="flashGuide">
+      <p>下のボタンを押し、ブラウザの USB 機器一覧から「<b>RP2350 Boot</b>」を選んで「<b>接続</b>」を押してください。</p>
+      <p>本体を確認すると自動で書き込みが始まります。再接続まで USB ケーブルを抜かず、このタブを開いたままにしてください。</p>
+    </div>
+    <button id="flash" class="primary" aria-describedby="flashGuide">本体を選んで書き込む</button>
+    <p id="flashState" role="status"></p>
+  </div>
+  <details id="manualUpdate">
+    <summary>手動更新の手順</summary>
+    <ol>
+      <li>PC に「<b>RP2350</b>」というドライブが現れます（USB メモリと同じように表示されます）。</li>
+      <li>新しいファームウェアをダウンロードして、そのドライブにドラッグ＆ドロップします。<br>
+        <a id="fwLink" class="btn" href="https://github.com/kakitane/KTaiko/tree/master/firmware/release" target="_blank" rel="noopener"><span id="fwName">ktaiko-x.y.z.uf2</span> をダウンロード</a></li>
+      <li>書き込みが終わると、本体が自動で再起動します（赤 LED が点灯した場合は、MODE ボタンを短く押して黄色に切り替えてください）。</li>
+      <li>このページが自動で接続し直します（0.5.x 以前から更新したときは USB ID が変わるため、右上の「接続」から選び直してください）。再接続までこのページを開いたままにしてください。</li>
+    </ol>
+    <p class="note">ドライブが現れないとき: データ通信できる USB ケーブルか確かめて挿し直すか、本体の BOOT ボタンを押しながら RESET ボタンを押してください。<br>
+      更新しないで戻すとき: USB を挿し直すか、RESET ボタンを押してください。</p>
+  </details>
   <button id="bootClose">閉じる</button>
 </div>
 
@@ -68,11 +92,12 @@ SPDX-License-Identifier: Apache-2.0
   <a href="#sMode">モード</a>
   <a href="#sCalib">自動調整</a>
   <a href="#sCh">センサー</a>
-  <a href="#sChart">レベルのグラフ</a>
-  <a href="#sWave">打撃の波形</a>
+  <a href="#sChart" class="detail-only">レベルのグラフ</a>
+  <a href="#sWave" class="detail-only">打撃の波形</a>
   <a href="#sDet">判定</a>
   <a href="#sKeys">PC のキー</a>
-  <a href="#sSw">Switch のボタン</a>
+  <a href="#sSw" id="swLink">Switch モード</a>
+  <a href="#sAux" id="auxLink" hidden>本体キー</a>
 </nav>
 
 <div class="col-main">
@@ -90,21 +115,27 @@ SPDX-License-Identifier: Apache-2.0
     <p class="note">太鼓を叩くだけで、部位・感度・しきい値・クロストークをまとめて設定できます。</p>
     <div class="row">
       <button id="btnCalib" class="primary">自動調整を始める</button>
+      <button id="btnPlay">テストプレイ</button>
+      <button id="btnDiag">誤反応診断</button>
     </div>
   </section>
 
   <section id="sCh">
-    <h2>センサー（チャンネル）</h2>
-    <p class="note">CH0〜CH3 はコネクタの接続先（外から見て左から順）、部位はそのセンサーに割り当てる場所です。しきい値未満の反応は無視します。感度はセンサーごとの出力差をそろえる倍率です。</p>
+    <h2>センサー</h2>
+    <p class="note detail-only">CH0〜CH3 はコネクタの接続先、部位はそのセンサーに割り当てる場所です。しきい値未満の反応は無視します。感度はセンサーごとの出力差をそろえる倍率です。</p>
+    <p class="note simple-only">しきい値未満の反応は無視します。反応しにくい場合は下げ、勝手に反応する場合は上げてください。</p>
+    <div class="row simple-only simple-mon">
+      <label class="choice"><input type="checkbox" id="monOnSimple"> 叩いて反応を確認する</label>
+    </div>
     <table id="chTable">
       <thead><tr><th>CH</th><th>部位</th><th>しきい値</th><th>感度 %</th><th>レベル</th></tr></thead>
       <tbody></tbody>
     </table>
   </section>
 
-  <section id="sChart">
+  <section id="sChart" class="detail-only">
     <h2>レベルのグラフ</h2>
-    <p class="note">各 CH の信号レベルの推移を表示します。点線＝しきい値、●＝受付、○＝除外（クロストーク／排他期間）、上端の赤＝飽和。</p>
+    <p class="note">点線＝しきい値、●＝受付、○＝判定除外、×＝出力破棄、上端の赤＝飽和。</p>
     <div class="row chart-controls">
       <span id="chartLegend" class="chart-legend"></span>
       <label>表示 <select id="chartWindow">
@@ -121,7 +152,7 @@ SPDX-License-Identifier: Apache-2.0
     </div>
   </section>
 
-  <section id="sWave">
+  <section id="sWave" class="detail-only">
     <h2>打撃の波形</h2>
     <p class="note">1 回の打撃の波形を表示します。点線＝しきい値（打撃後に上がって元に戻る）、灰色＝多重防止期間、縦の点線＝トリガー位置。● ○ はレベルのグラフと同じです。</p>
     <p id="waveOld" class="note bad" hidden>この本体のファームウェアは波形の記録に対応していません。ファームウェアを更新してください。</p>
@@ -160,7 +191,8 @@ SPDX-License-Identifier: Apache-2.0
 
   <section id="sDet">
     <h2>判定</h2>
-    <div id="detParams"></div>
+    <div id="detSimple" class="simple-only"></div>
+    <div id="detParams" class="detail-only"></div>
   </section>
 
   <section id="sKeys">
@@ -169,22 +201,56 @@ SPDX-License-Identifier: Apache-2.0
   </section>
 
   <section id="sSw">
-    <h2>Switch モードのボタン</h2>
-    <p class="note">部位ごとに使うボタンを左から順に割り当てます。2 番目以降は連打時に使われます。</p>
-    <table id="swTable"><thead><tr><th>部位</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody></tbody></table>
-    <div id="swParams" class="grid"></div>
+    <h2>Switch モード</h2>
+    <div id="swTypeWrap" class="sw-type" hidden>
+      <div class="row">
+        <span id="swTypeTitle" class="sw-type-label">コントローラー種別</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="swTypeTitle">
+          <label><input type="radio" name="sw_type" value="0">USBコントローラー</label>
+          <label><input type="radio" name="sw_type" value="1">タタコン</label>
+        </div>
+      </div>
+      <p id="swTypeNote" class="note"></p>
+    </div>
+    <div id="swHoripadBtns" class="detail-only">
+      <div class="row">
+        <p class="note">左から順に割り当てます。2 番目以降は連打用です。</p>
+        <button id="btnSwDefaults">ボタン配置を既定に戻す</button>
+      </div>
+      <table id="swTable"><thead><tr><th>部位</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div id="swParams" class="grid detail-only"></div>
+  </section>
+
+  <section id="sAux" hidden>
+    <h2>本体キー</h2>
+    <p class="note">モニターを有効にすると、押しているキーが光ります。</p>
+    <div class="row">
+      <div class="segmented" role="radiogroup" aria-label="本体キーの割り当て先">
+        <label><input type="radio" name="auxMode" value="key" checked>PC</label>
+        <label><input type="radio" name="auxMode" value="sw">Switch</label>
+      </div>
+      <button id="btnAuxDefaults">配置を既定に戻す</button>
+    </div>
+    <div id="auxLayout">
+      <div id="auxTop" role="group" aria-label="上段"></div>
+      <div id="auxLeft" class="aux-cross" role="group" aria-label="左側"></div>
+      <div id="auxRight" class="aux-cross" role="group" aria-label="右側"></div>
+    </div>
   </section>
 
   <section id="ptestSection" hidden>   <!-- developer: shown with ?dev -->
     <details id="ptest">
-      <summary><b>出荷検査</b>（販売する基板を 1 枚ずつ確認します）</summary>
+      <summary><b>出荷検査</b></summary>
       <table class="ptest">
         <tr><td>基板 ID / FW</td><td id="ptId">-</td><td id="ptIdR"></td></tr>
         <tr><td>VBUS（TP1）V</td><td><input type="number" step="0.01" id="ptVbus"></td><td id="ptVbusR">4.75〜5.25</td></tr>
         <tr><td>3V3（TP2）V</td><td><input type="number" step="0.01" id="pt3v3"></td><td id="pt3v3R">3.23〜3.37</td></tr>
-        <tr><td>VBIAS（TP4）V</td><td><input type="number" step="0.01" id="ptBias"></td><td id="ptBiasR">1.55〜1.68</td></tr>
+        <tr><td>VBIAS（TP4）V</td><td><input type="number" step="0.01" id="ptBias"></td><td id="ptBiasR">1.55〜1.70</td></tr>
+        <tr id="ptHostRow" hidden><td><label for="ptHost">USB-A 無負荷・給電停止時（TP8）V</label></td><td><input type="number" step="0.01" id="ptHost" placeholder="任意"></td><td id="ptHostR"></td></tr>
         <tr><td>入力の DC（各 CH、自動）V</td><td id="ptDc">-</td><td id="ptDcR"></td></tr>
         <tr><td>センサー（各 CH を 1 回叩く）</td><td id="ptCh">CH0 ・ CH1 ・ CH2 ・ CH3</td><td id="ptChR"></td></tr>
+        <tr id="ptKeysRow" hidden><td>本体キー（順に押して離す）</td><td id="ptKeys"></td><td id="ptKeysR"></td></tr>
         <tr><td>目視</td><td colspan="2">
           <label><input type="checkbox" class="ptv" data-k="led_pc"> 黄 LED 点灯、叩くと一瞬消える</label><br>
           <label><input type="checkbox" class="ptv" data-k="mode_btn"> MODE で赤 LED に切り替わり、もう一度押すと黄に戻る（最後に確認）</label><br>
@@ -200,18 +266,29 @@ SPDX-License-Identifier: Apache-2.0
   <section class="actions">
     <div class="save-row">
       <button id="btnSave" class="primary">保存</button>
+      <button id="btnUndo" disabled>変更を取り消す</button>
       <button id="btnSaveReboot">保存して再起動</button>
       <span id="unsavedNote" class="unsaved-note" hidden>未保存の変更があります</span>
     </div>
-    <div class="more-row">
-      <button id="btnDefaults">既定値に戻す</button>
-      <button id="btnBoot">ファームウェア更新モードへ</button>
-      <button id="btnExport">設定をファイルに保存</button>
-      <button id="btnImport">ファイルから読み込む</button>
-    </div>
-    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <details name="actions" id="settingsActions">
+      <summary>設定の管理</summary>
+      <div class="action-list">
+        <button id="btnExport" class="detail-only">ファイルに保存</button>
+        <button id="btnImport" class="detail-only">ファイルから読み込む</button>
+        <button id="btnDefaults">既定値に戻す</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </details>
+    <details name="actions" id="firmwareActions">
+      <summary>ファームウェア <span id="fwSummary"></span></summary>
+      <div class="action-list">
+        <span id="boardInfo" class="note"></span>
+        <button id="btnUpdate" hidden>ブラウザで更新</button>
+        <button id="btnBoot">手動更新モードへ</button>
+      </div>
+    </details>
   </section>
-  <section>
+  <section id="sPresets" class="detail-only">
     <h2>プリセット</h2>
     <p class="note">モード以外の全設定に名前を付けて保存できます。切り替えると本体にも書き込まれます。プリセットはこのブラウザ内にのみ保存されます。</p>
     <ul id="presetList" class="preset-list"></ul>
@@ -223,19 +300,136 @@ SPDX-License-Identifier: Apache-2.0
     <p id="presetNoStore" class="note bad" hidden>このブラウザではプリセットを保存できません（シークレットウィンドウや、サイトデータの保存が無効になっている場合など）。</p>
   </section>
 
-  <section>
+  <section id="sMonitor" class="detail-only">
     <h2>モニター</h2>
     <label class="choice"><input type="checkbox" id="monOn"> モニターを有効にする</label>
-    <div class="row mon-row"><span id="hitCounts"></span> <span id="dropped"></span> <button id="btnClearLog">ログを消す</button></div>
+    <div class="row mon-row"><span id="hitCounts"></span><span id="outputCounts"></span><span id="dropped"></span><button id="btnClearLog">ログを消す</button></div>
     <ol id="hitLog"></ol>
   </section>
 </aside>
 </main>
 
+<dialog id="updateDlg" aria-labelledby="updateTitle" aria-describedby="updateHelp">
+  <h2 id="updateTitle">ファームウェア更新</h2>
+  <p id="updateHelp">設定をこのタブに一時保存し、更新後に差分を自動で復元します。<br>再接続までタブを閉じたり、再読み込みしたりしないでください。</p>
+  <p id="backupState" role="status"></p>
+  <div class="row">
+    <button id="continueUpdate" class="primary" disabled>更新モードへ進む</button>
+    <button id="cancelUpdate">キャンセル</button>
+  </div>
+</dialog>
+
+<dialog id="chordDlg" aria-labelledby="chordTitle">
+  <h2 id="chordTitle"></h2>
+  <div id="chordOptions"></div>
+  <div class="row">
+    <button id="chordApply" class="primary">適用</button>
+    <button id="chordClear">すべて外す</button>
+    <button id="chordClose">閉じる</button>
+  </div>
+  <p id="chordError" class="bad" role="alert"></p>
+</dialog>
+
+<dialog id="diagDlg" aria-labelledby="diagTitle">
+  <h2 id="diagTitle">誤反応診断</h2>
+  <p>数字が変わるたびに、表示された部位を1回叩いてください。各部位10回ずつ測定します。</p>
+  <h3 id="diagStep" aria-live="polite"></h3>
+  <div id="diagResults"></div>
+  <div class="row"><button id="diagStart" class="primary">測定開始</button><button id="diagClose">閉じる</button></div>
+</dialog>
+
+<dialog id="playDlg" aria-labelledby="playTitle">
+  <div id="stage">
+    <div id="playBar">
+      <div class="play-name">
+        <h2 id="playTitle">テストプレイ</h2>
+        <div id="playModes" class="segmented ui-mode" role="radiogroup" aria-label="演奏モード" hidden>
+          <label><input type="radio" name="playMode" id="freeMode" checked>自由打ち</label>
+          <label><input type="radio" name="playMode" id="tjaMode">TJA演奏</label>
+          <label><input type="radio" name="playMode" id="skinMode">スキン演奏</label>
+        </div>
+      </div>
+      <div class="row">
+        <label class="choice"><input id="sound" type="checkbox" checked>打音</label>
+        <button id="expand">全画面</button>
+        <button id="playReset">リセット</button>
+      </div>
+      <button id="playClose" aria-label="閉じる" title="閉じる">×</button>
+    </div>
+    <div id="skinPanel" hidden>
+      <input type="file" id="skinFolder" webkitdirectory multiple hidden>
+      <input type="file" id="skinLibrary" webkitdirectory multiple hidden>
+      <input type="file" id="skinFiles" accept=".tja,.ogg,.mp3,.wav,.m4a,.flac,.opus" multiple hidden>
+      <div id="skinPicker">
+        <button id="skinOpen" class="primary">スキンを選択</button>
+        <p class="note">SkinConfig.json のあるフォルダーを選択またはドロップ。</p>
+        <p class="note">TaikoNauts 形式対応。スキンと曲は外部に送信されません。</p>
+      </div>
+      <canvas id="skinCanvas" width="1920" height="1080" hidden tabindex="0" aria-label="スキン演奏" aria-describedby="skinGuide"></canvas>
+      <div id="skinTools" hidden>
+        <div class="row">
+          <button id="skinBack">戻る</button>
+          <button id="skinAdd">曲を追加</button>
+          <button id="skinAddFolder">曲フォルダー</button>
+          <button id="skinChange">スキン変更</button>
+          <label class="choice">音量<input type="range" min="0" max="100" value="55" id="skinVolume"></label>
+        </div>
+        <p class="note" id="skinGuide"></p>
+      </div>
+      <p id="skinStatus" role="status"></p>
+    </div>
+    <div id="tjaPanel" hidden>
+      <input id="tjaFiles" type="file" accept=".tja,.ogg,.mp3,.wav,.m4a,.flac,.opus" multiple hidden>
+      <div id="tjaPicker">
+        <button id="tjaOpen" class="primary">TJAと音源を選択</button>
+        <p class="note">譜面と音源をまとめて選ぶか、ここにドロップしてください。</p>
+      </div>
+      <div id="tjaLoaded" hidden>
+        <div class="tja-selection">
+          <strong id="songTitle"></strong>
+          <select id="course" aria-label="難易度"></select>
+          <button id="tjaChange">曲を変更</button>
+        </div>
+        <div class="score" id="judgments">
+          <span>良<b id="tjaGood">0</b></span><span>可<b id="tjaOk">0</b></span>
+          <span>不可<b id="tjaMiss">0</b></span><span>連打<b id="tjaRoll">0</b></span>
+          <span><span id="comboLabel">コンボ</span><b id="tjaCombo">0</b></span>
+        </div>
+        <canvas id="lane" aria-label="譜面　赤は面、青はふち。風船は面を連打"></canvas>
+        <div class="tja-progress"><progress id="songProgress" aria-label="曲の進行" value="0"></progress><span id="songTime"></span></div>
+        <div class="row">
+          <button id="songPlay" class="primary">演奏開始</button>
+          <label class="choice">曲音量<input type="range" min="0" max="100" value="55" id="songVolume"></label>
+          <label class="choice"><input type="checkbox" id="constantScroll">等速表示</label>
+        </div>
+        <p id="songHint" class="note"></p>
+      </div>
+      <p id="songState" role="status"></p>
+    </div>
+    <div class="score" id="freeScore">
+      <span>秒速<b id="rate">0</b></span><span>最高秒速<b id="best">0</b></span>
+      <span>総打数<b id="total">0</b></span><span>経過（秒）<b id="elapsed">0.0</b></span>
+    </div>
+    <svg id="drum" viewBox="-105 -105 210 210" aria-label="太鼓">
+      <path d="M0 -100 A100 100 0 0 0 0 100 L0 73 A73 73 0 0 1 0 -73Z"/>
+      <path d="M0 -73 A73 73 0 0 0 0 73Z"/>
+      <path d="M0 -73 A73 73 0 0 1 0 73Z"/>
+      <path d="M0 -100 A100 100 0 0 1 0 100 L0 73 A73 73 0 0 0 0 -73Z"/>
+    </svg>
+    <div class="score" id="zoneScore"></div>
+    <p id="playDevice"></p>
+    <p id="playNotice" class="note"></p>
+    <div class="row play-status">
+      <span id="playState" role="status"></span>
+      <button id="playStop" hidden>停止</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="calibDlg" aria-labelledby="calibTitle">
   <h2 id="calibTitle">自動調整</h2>
   <ol id="calibSteps" class="steps">
-    <li>ノイズ</li><li>弱く叩く</li><li>普通に叩く</li><li id="calibStepEdge">ふち寄り</li><li>結果</li>
+    <li>ノイズ</li><li>弱打</li><li>通常打</li><li id="calibStepEdge">ふち寄り</li><li>両面打ち</li><li>結果</li>
   </ol>
   <div id="calibIntro">
     <p>次の手順で設定を自動調整します。</p>
@@ -244,6 +438,7 @@ SPDX-License-Identifier: Apache-2.0
       <li><b>弱く叩く</b>: 左ふち → 左面 → 右面 → 右ふちの順に、ゲームで反応してほしい一番弱い強さで 5 回ずつ叩きます。</li>
       <li><b>普通に叩く</b>: 同じ順に、普段の強さで 8 回ずつ叩きます。</li>
       <li id="calibIntroEdge"><b>ふち寄り</b>: 左面 → 右面の順に、ふちに近いところを普段の強さで 5 回ずつ叩きます。</li>
+      <li><b>両面打ち</b>　左右の面を同時に5回叩き、大音符で片方が抜けにくいように調整します。スキップもできます。</li>
     </ol>
     <p class="note">回数がカウントされないときは、少しだけ強く叩いてください。</p>
   </div>
@@ -254,6 +449,7 @@ SPDX-License-Identifier: Apache-2.0
     <button id="btnCalibGo" class="primary">始める</button>
     <button id="btnCalibNext" hidden>この部位をスキップして次へ</button>
     <button id="btnCalibApply" class="primary" hidden>提案を適用する</button>
+    <button id="btnCalibPair" hidden>両面だけ再測定</button>
     <button id="btnCalibRetry" hidden>やり直す</button>
     <button id="btnCalibStop" hidden>中止</button>
     <button id="btnCalibClose">閉じる</button>
@@ -261,15 +457,36 @@ SPDX-License-Identifier: Apache-2.0
 </dialog>
 
 <div id="status" role="status" aria-live="polite" tabindex="0" title="クリックまたはキー操作で閉じる" hidden></div>
-<footer>KTaiko — firmware/web: Apache-2.0</footer>
+<footer>KTaiko — firmware/web: Apache-2.0<br>
+  打音　<a href="https://github.com/floe-audio/Taiko-Drums">SCC Taiko Drums</a>（S. Christian Collins、Subaqueous、Floe）を短縮・音量調整
+  <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>
+</footer>
 <script src="proto.js"></script>
 <script src="usb.js"></script>
 <script src="demo_params.js"></script>
+<script src="demo_waves.js"></script>
+<script src="demo_detector.js"></script>
 <script src="demo.js"></script>
 <script src="calib.js"></script>
 <script src="presets.js"></script>
 <script src="chart.js"></script>
 <script src="wave.js"></script>
+<script src="simple.js"></script>
+<script src="diagnosis.js"></script>
+<script src="update.js"></script>
+<script src="restore.js"></script>
+<script src="hit_sounds.js"></script>
+<script src="tja.js"></script>
+<script src="tja_stage.js"></script>
+<script src="tja_player.js"></script>
+<script src="nauts_skin.js"></script>
+<script src="nauts_motion.js"></script>
+<script src="nauts_view.js"></script>
+<script src="nauts_songs.js"></script>
+<script src="nauts_stage.js"></script>
+<script src="nauts_result.js"></script>
+<script src="nauts_player.js"></script>
+<script src="play.js"></script>
 <script src="app.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "257b3e9d8ee64f3493ca8dbea606baf2"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

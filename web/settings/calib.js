@@ -24,6 +24,8 @@
   // Largest level of a frame, each channel multiplied by weight[c] (null = 1). The page passes 100 / gain, so
   // a hit counts the same on every channel however different their current gains are.
   const frameMax = (f, weight) => Math.max(...f.map((v, c) => (weight ? v * weight[c] : v)));
+  // Include the later hand of a big note, even if the first hit falls at a report boundary.
+  const PAIR_FRAMES = 6;
 
   // Pick hits out of a LEVELS frame sequence: a frame whose (weighted) max channel level reaches `thr` and at least
   // twice the lower of the two frames before it, at least `gapFrames` after the previous hit. The rise keeps out the
@@ -32,7 +34,7 @@
   // The sample is the per-channel max over that frame and the next two (30 ms: the hit, its ringing and the crosstalk
   // into the other sensors). A frame may carry the LEVELS saturation bits as `frame.sat`; they are OR-ed into
   // `sample.sat`.
-  function detectHits(frames, thr, gapFrames = 15, weight = null) {
+  function detectHits(frames, thr, gapFrames = 15, weight = null, paired = false) {
     const hits = [];
     const level = frames.map((f) => frameMax(f, weight));
     let last = -1e9;
@@ -41,8 +43,14 @@
       if (level[i] >= thr && level[i] >= 2 * before && i - last >= gapFrames) {
         const s = [0, 0, 0, 0];
         s.sat = 0;
-        for (let k = i; k < Math.min(frames.length, i + 3); k++) {
-          frames[k].forEach((v, c) => { s[c] = Math.max(s[c], v); });
+        s.peakAt = [0, 0, 0, 0];
+        const end = i + (paired ? PAIR_FRAMES : 3);
+        for (let k = i; k < Math.min(frames.length, end); k++) {
+          if (k > i && ((frames[k].tMs - frames[k - 1].tMs) >>> 0) > 15) s.gap = true;
+          frames[k].forEach((v, c) => {
+            if (v > s[c]) s.peakAt[c] = k - i;
+            s[c] = Math.max(s[c], v);
+          });
           s.sat |= frames[k].sat || 0;
         }
         hits.push(s);
@@ -52,14 +60,84 @@
     return hits;
   }
 
+  // LEVELS reports retain peaks even when the detector suppressed one face. Use the proposed
+  // wiring and gains, never the current key events, to estimate how much masking a pair tolerates.
+  function adjustPairs(pairs, singles, chOfZone, lv, threshold, leak, ratio, cur, notes) {
+    const [lr, left, right, rr] = chOfZone;
+    // The other face may be above its static threshold on a single hit. Require more
+    // evidence than the measured face-to-face spill before treating that as two hands.
+    const faceSpill = [0, 0];
+    const guard = { ...leak };
+    const tau = cur.dynTauMs || 40;
+    singles.forEach((samples, z) => {
+      const src = chOfZone[z], side = ZONE_LEFT[z] ? 0 : 1;
+      const key = side ? 'xtalk_r2l_pct' : 'xtalk_l2r_pct';
+      for (const s of samples) {
+        if (s.gap) { guard[key] = 1; continue; }
+        const own = lv(s[src], src);
+        if (own < threshold[src]) continue;
+        for (const dst of side ? [left, lr] : [right, rr]) {
+          const other = lv(s[dst], dst);
+          if (other < threshold[dst]) continue;
+          // A delayed leak arrives after the mask has started decaying. Allow for
+          // the measured peak separation when setting the single-hit safety margin.
+          const lag = s.peakAt ? Math.max(0, s.peakAt[dst] - s.peakAt[src]) * 10 : 0;
+          guard[key] = Math.max(guard[key], other / own * Math.exp(lag / tau));
+          if (ZONE_FACE[z] && (dst === left || dst === right)) faceSpill[side] = Math.max(faceSpill[side], other / own);
+        }
+      }
+    });
+    const risks = { xtalk_l2r_pct: [], xtalk_r2l_pct: [] };
+    let used = 0;
+    for (const s of pairs) {
+      if (s.sat || s.gap) continue;
+      const l = lv(s[left], left), r = lv(s[right], right);
+      if (!(l >= threshold[left] && r >= threshold[right]) || l <= lv(s[lr], lr) || r <= lv(s[rr], rr)) continue;
+      if (r <= l * faceSpill[0] || l <= r * faceSpill[1]) continue;
+      const delta = s.peakAt ? s.peakAt[right] - s.peakAt[left] : 0;
+      if (Math.abs(delta) > 4) continue;
+      used++;
+      // A stronger peak arriving later cannot mask a face that has already fired.
+      if ((l > r && delta < 0) || (r > l && delta > 0)) continue;
+      const key = l > r ? 'xtalk_l2r_pct' : 'xtalk_r2l_pct';
+      // The peaks can be anywhere within their 10 ms bins. Only credit the minimum
+      // elapsed time for decay, and never infer precise timing within the same bin.
+      const gap = Math.max(0, Math.abs(delta) - 1) * 10;
+      const limit = 100 * Math.min(l, r) / Math.max(l, r) * Math.exp(gap / tau);
+      if (limit < ratio[key]) risks[key].push(limit);
+    }
+    const result = { total: pairs.length, used, clipped: pairs.filter((s) => s.sat).length, changes: [] };
+    if (used < 3) {
+      notes.push('有効な両面打ちが3組未満のため、単打の測定値を使いました。');
+      return result;
+    }
+    for (const [key, limits] of Object.entries(risks)) {
+      if (limits.length < 2) continue;
+      const label = key === 'xtalk_l2r_pct' ? '左→右' : '右→左';
+      // Ignore a single unusually weak hand. Keep at least one percentage point above
+      // observed single-hit leakage, including the rims which share the direction setting.
+      const target = Math.floor(limits.sort((a, b) => a - b)[1]) - 1;
+      const floor = Math.max(15, cur.crossMaskPct || 0, Math.ceil(100 * guard[key]) + 1);
+      const before = ratio[key];
+      const after = Math.max(floor, target);
+      if (after < before) {
+        ratio[key] = after;
+        result.changes.push({ key, before, after });
+      }
+      if (floor > target) notes.push(`${label}は単打の誤反応防止を優先しました。両面打ちで片方が抜ける場合があります。`);
+    }
+    return result;
+  }
+
   // noise[c]: max level with the drum untouched; weak[z] / normal[z]: hit samples while the user hit zone z as
   // softly as a hit that should still count / with normal strength; cur: {gain[c]} current settings and
-  // {defThreshold[c]} the board's default thresholds (used when there are no soft hits); edge[side]:
+  // {defThreshold[c]} the board's default thresholds (used when there are no soft hits); dynTauMs and
+  // crossMaskPct describe masking between hits. pairs: optional simultaneous face hits. edge[side]:
   // samples of the left (0) / right (1) face hit near its rim; perSide: the board has per-side face<->rim ratios;
   // lock: the board's face<->rim time lock is on (firmware 1.2.0), which keeps the rim out of a face hit and the
   // other way round, so the same-side ratios stay at most 30 (higher ones only cost fast face<->rim changes).
   // Returns proposal + notes (Japanese).
-  function compute(noise, weak, normal, cur, edge = [[], []], perSide = true, lock = false) {
+  function compute(noise, weak, normal, cur, edge = [[], []], perSide = true, lock = false, pairs = []) {
     const notes = [], errors = [];
     if (!cur || !Array.isArray(cur.gain) || cur.gain.length < 4 || cur.gain.some((g) => !(g > 0))) {
       return { ok: false, errors: ['現在の感度設定が不正です'], notes };
@@ -190,13 +268,22 @@
       const across = k.startsWith('xtalk'), cap = across ? 60 : lock ? 30 : 90, pct = Math.round(m * 100);
       ratio[k] = Math.round(clamp(m * 125 + 5, across ? 15 : 20, cap));
       if (m * 125 + 5 <= cap || (lock && !across)) continue;
-      if (across) {
-        notes.push(`${k === 'xtalk_l2r_pct' ? '左→右' : '右→左'}の漏れが大きい（最大 ${pct}%）ため、比率を上限の 60% に設定しました。左右同時の大音符が片方だけになる場合は、防振材を入れるなどセンサー間の振動の伝わりを抑えてください`);
-        continue;
-      }
+      if (across) continue;
       const side = k.includes('_l_') ? 0 : 1, S = SIDE_JA[side], face = k.startsWith('face');
       if (face && edgeLeak[side] >= m) notes.push(`${S}面のふち寄りを叩いたときに${S}ふちが強く反応するため（最大 ${pct}%）、比率を上限の 90% に設定しました`);
       else notes.push(`${face ? `${S}面→${S}ふち` : `${S}ふち→${S}面`}の漏れが大きい（最大 ${pct}%）ため、比率を上限の 90% に設定しました`);
+    }
+    let paired = null;
+    if (pairs.length) {
+      const singles = normal.map((samples, z) => samples.concat(
+        (weak[z] || []).filter((s) => loudest(s).includes(chOfZone[z])),
+        ZONE_FACE[z] ? (edge[z - 1] || []).filter((s) => loudest(s).includes(chOfZone[z])) : []));
+      paired = adjustPairs(pairs, singles, chOfZone, lv, threshold, leak, ratio, cur, notes);
+    }
+    for (const k of ['xtalk_l2r_pct', 'xtalk_r2l_pct']) {
+      if (ratio[k] === 60 && leak[k] * 125 + 5 > 60) {
+        notes.push(`${k === 'xtalk_l2r_pct' ? '左→右' : '右→左'}の漏れが大きい（最大 ${Math.round(leak[k] * 100)}%）ため、比率を上限の 60% に設定しました。左右同時の大音符が片方だけになる場合は、防振材を入れるなどセンサー間の振動の伝わりを抑えてください`);
+      }
     }
     // a board without per-side ratios: the larger side for both
     const out = (o) => (perSide ? o : {
@@ -206,12 +293,12 @@
     });
     return {
       ok: true, notes, errors,
-      measured: { chOfZone, own, noise, noiseNew, weakMin, leak: out(leak), edge: edgeLeak },
+      measured: { chOfZone, own, noise, noiseNew, weakMin, leak: out(leak), edge: edgeLeak, paired },
       proposal: { role, gain, threshold, ...out(ratio) },
     };
   }
 
-  const api = { detectHits, compute, median, frameMax, XT_KEYS };
+  const api = { detectHits, compute, median, frameMax, XT_KEYS, PAIR_FRAMES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KTaikoCalib = api;
 })(typeof window !== 'undefined' ? window : globalThis);

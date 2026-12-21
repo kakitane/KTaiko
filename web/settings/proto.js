@@ -14,6 +14,8 @@
   // 0x04 was the body-shock rejection (removed in 0.4.1); REJ_LOCK (1.2.0): the other kind (face / rim) won the window,
   // shown like a crosstalk rejection
   const FLAGS = { ACCEPTED: 0x01, REJ_XTALK: 0x02, REJ_LOCK: 0x08 };
+  // Optional v3 output metadata. Existing firmware leaves the reserved bytes zero.
+  const OUTPUT = { NONE: 0, DIRECT: 1, QUEUED: 2, HELD: 3, FULL: 4, OFFLINE: 5 };
   const CAP_STATE = { IDLE: 0, FILLING: 1, WAITING: 2, POST: 3, DONE: 4 };
 
   const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
@@ -37,7 +39,8 @@
       if (d[0] === EVT.LEVELS) {
         // base / monDropped: protocol 2 and later (0 from older firmware)
         if (this.onLevels) this.onLevels({ tMs: u32(d, 2), level: [0, 1, 2, 3].map((c) => u16(d, 6 + 2 * c)), dropped: d[14], sat: d[15],
-                                           base: [0, 1, 2, 3].map((c) => u16(d, 16 + 2 * c)), monDropped: d[24] });
+                                           base: [0, 1, 2, 3].map((c) => u16(d, 16 + 2 * c)), monDropped: d[24],
+                                           pending: d[25] || 0, keys: u16(d, 26) });
         return;
       }
       if (d[0] === EVT.CAPTURE_DATA) {   // a recording being read (captureRead)
@@ -45,7 +48,8 @@
         return;
       }
       if (d[0] === EVT.HIT) {
-        if (this.onHit) this.onHit({ tUs: u32(d, 2), ch: d[6], role: d[7], flags: d[8], peak: u16(d, 9), delayUs: u16(d, 11) });
+        if (this.onHit) this.onHit({ tUs: u32(d, 2), ch: d[6], role: d[7], flags: d[8], peak: u16(d, 9), delayUs: u16(d, 11),
+          output: d[13] || OUTPUT.NONE, key: d[14] || 0, waitUs: u32(d, 16), ageUs: u32(d, 20) });
         return;
       }
       const w = this.waiting;
@@ -84,7 +88,7 @@
       return {
         protoVersion: d[5], fw: `${d[6]}.${d[7]}.${d[8]}`, schema: u16(d, 9), paramCount: u16(d, 11), channels: d[13],
         mode: d[14], boardRev: d[15], uid: Array.from(d.slice(16, 24), (x) => x.toString(16).padStart(2, '0')).join(''),
-        loadResult: d[24], resetByWatchdog: d[25],
+        loadResult: d[24], resetByWatchdog: d[25], chipRev: d[26] ? d[26] - 1 : null,
       };
     }
     async paramInfo(id) {
@@ -98,6 +102,7 @@
       for (let first = 0; first < count; first += GET_MAX) {
         const n = Math.min(GET_MAX, count - first);
         const d = await this.request(CMD.GET, [first, n]);
+        if (d[3] !== first || d[4] !== n || d.length < 5 + 4 * n) throw new Error('設定の受信データが不正です');
         for (let i = 0; i < n; i++) out.push(i32(d, 5 + 4 * i));
       }
       return out;
@@ -105,6 +110,7 @@
     async set(id, value) {
       const b = new Uint8Array(5); b[0] = id; put32(b, 1, value);
       const d = await this.request(CMD.SET, Array.from(b));
+      if (d[3] !== id || d.length < 8) throw new Error('設定の応答が不正です');
       return i32(d, 4);
     }
     save() { return this.request(CMD.SAVE); }
@@ -212,7 +218,7 @@
   }
 
   const PROTO_VERSION = 3;   // firmware/src/proto.h
-  const api = { Client, CMD, EVT, FLAGS, CAP_STATE, GET_MAX, PROTO_VERSION, parseCapture, fwOlder };
+  const api = { Client, CMD, EVT, FLAGS, OUTPUT, CAP_STATE, GET_MAX, PROTO_VERSION, parseCapture, fwOlder };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KTaikoProto = api;
 })(typeof window !== 'undefined' ? window : globalThis);

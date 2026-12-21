@@ -1,0 +1,5 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "ktaiko")(type "KiCad")(uri "${KIPRJMOD}/lib/ktaiko.kicad_sym")(options "")(descr "KTaiko project symbols"))
+  (lib (name "JLCImport")(type "KiCad")(uri "${KIPRJMOD}/JLCImport.kicad_sym")(options "")(descr ""))
+)

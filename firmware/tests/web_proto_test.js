@@ -45,14 +45,44 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
 (async () => {
   const c = new Client(transport);
   const info = await c.info();
-  check(info.fw === FW && info.paramCount === 58 && info.channels === 4 && info.boardRev === 1 && info.protoVersion === PROTO_VERSION && PROTO_VERSION === 3 && info.uid === '0102030405060708',
+  check(info.chipRev === 2, 'chip revision from INFO');
+  check(info.fw === FW && info.paramCount === 110 && info.channels === 4 && info.boardRev === 2 && info.protoVersion === PROTO_VERSION && PROTO_VERSION === 3 && info.uid === '0102030405060708',
         'INFO decoded ' + JSON.stringify(info));
   const infos = [];
   for (let id = 0; id < info.paramCount; id++) infos.push(await c.paramInfo(id));
   check(infos[2].name === 'refractory_ms' && infos[2].min === 3 && infos[2].max === 200, 'PARAM_INFO refractory_ms');
   check(infos[28].name === 'key_l_rim' && infos[28].def === 0x07, 'PARAM_INFO key_l_rim default D');
+  check(infos[58].name === 'sw_type' && infos[58].min === 0 && infos[58].max === 1 && infos[58].def === 0, 'PARAM_INFO sw_type');
+  check(infos[48].name === 'early_decide' && infos[48].min === 0 && infos[48].max === 1 && infos[48].def === 0, 'PARAM_INFO early_decide');
+  check(infos[59].name === 'drop_held' && infos[59].min === 0 && infos[59].max === 1 && infos[59].def === 1, 'PARAM_INFO drop_held');
+  check(infos[84].name === 'face_lock_ms' && infos[84].min === 0 && infos[84].max === 50 && infos[84].def === 0, 'PARAM_INFO face_lock_ms');
+  check(infos[85].name === 'rim_lock_ms' && infos[85].min === 0 && infos[85].max === 50 && infos[85].def === 0, 'PARAM_INFO rim_lock_ms');
+  check(infos[86].name === 'aux_mod1' && infos[109].name === 'aux_mask12', 'macro IDs appended');
   const vals = await c.getAll(info.paramCount);
-  check(vals.length === 58 && vals.every((v, i) => v === infos[i].def), 'GET all = defaults');
+  check(vals.length === 110 && vals.every((v, i) => v === infos[i].def), 'GET all = defaults');
+  check(infos[60].name === 'aux_key1' && infos[83].name === 'aux_sw12' && vals[60] === 75 && vals[83] === 0,
+        'physical keys follow the existing parameters');
+  check(await c.set(84, 15) === 15 && await c.set(85, 10) === 10, 'SET same-kind lock durations');
+  for (const [id, v] of [[84, -1], [84, 51], [85, 51]]) {
+    let badLock = false;
+    try { await c.set(id, v); } catch (e) { badLock = e.status === 2; }
+    check(badLock, 'SET same-kind lock out of range ' + id + '/' + v);
+  }
+  check(await c.set(84, 0) === 0 && await c.set(85, 0) === 0, 'reset same-kind lock durations');
+  check(await c.set(60, 0) === 0 && await c.set(83, 255) === 255, 'disable first keyboard and last Switch key');
+  for (const [id, v] of [[60, 3], [71, 232], [72, 14], [83, 20], [86, 256], [98, 0x4000], [109, 0x100000]]) {
+    let bad = false;
+    try { await c.set(id, v); } catch (e) { bad = e.status === 2; }
+    check(bad, 'invalid mapping rejected ' + id + '/' + v);
+  }
+  check(await c.set(58, 1) === 1, 'SET sw_type = 1 (tatacon)');
+  let badSwType = false;
+  try { await c.set(58, 2); } catch (e) { badSwType = /out of range/.test(e.message) && e.status === 2; }
+  check(badSwType, 'SET sw_type out of range -> error with status 2');
+  check(await c.set(59, 0) === 0, 'SET drop_held = 0');
+  let badDrop = false;
+  try { await c.set(59, 2); } catch (e) { badDrop = e.status === 2; }
+  check(badDrop && (await c.getAll(info.paramCount))[59] === 0, 'drop_held outside 0..1 rejected without changing the value');
   check(await c.set(21, 250) === 250, 'SET ch_threshold1 = 250');
   let refused = false;
   try { await c.set(21, 99999); } catch (e) { refused = /out of range/.test(e.message) && e.status === 2; }
@@ -65,6 +95,7 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
   await c.defaults();
   const vals3 = await c.getAll(info.paramCount);
   check(vals3[21] === infos[21].def, 'DEFAULTS restored threshold');
+  check(vals3[59] === 1, 'DEFAULTS restores skip mode');
   let lv = null, hit = null;
   c.onLevels = (l) => { lv = l; };
   c.onHit = (h) => { hit = h; };
@@ -73,6 +104,11 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
   check(lv && lv.tMs === 1234 && lv.level.join() === '11,22,33,44' && lv.sat === 5, 'LEVELS stream decoded ' + JSON.stringify(lv));
   check(lv && lv.base.join() === '2048,1990,2105,4095' && lv.monDropped === 3, 'LEVELS baselines and monitor drops');
   check(hit && hit.ch === 3 && hit.peak === 999 && hit.flags === FLAGS.ACCEPTED && hit.tUs === 5678, 'HIT stream decoded');
+  check(lv.pending === 2 && lv.keys === 0x801 && hit.output === 2 && hit.key === 14 && hit.waitUs === 1234 && hit.ageUs === 1500, 'output timing, physical keys and backlog');
+  const legacy = new Uint8Array(64);
+  legacy[0] = 0xC1; legacy[8] = FLAGS.ACCEPTED;
+  c._rx(legacy);
+  check(hit.output === 0 && !hit.key && !hit.waitUs && !hit.ageUs, 'legacy HIT has no keyboard result');
   // waveform recorder: the simulator records a CH1 hit (with crosstalk into CH0) right after the ARM
   let st = await c.captureStatus();
   check(st.state === CAP_STATE.IDLE && st.frames === 2048 && st.chunk === 60 && st.size > 16384, 'CAPTURE status ' + JSON.stringify(st));
@@ -103,11 +139,15 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
         (cap.refr[Math.floor(cap.trigIndex / 16) + 3] & 2), 'recording trace: baseline, threshold raised, refractory');
   st = await c.captureCancel();
   check(st.state === CAP_STATE.IDLE, 'CAPTURE cancel');
-  // AbortSignal cancels captureRead immediately without affecting device state
+  // DET_REJ_LOCK (0x08) is accepted in CAPTURE flagmask, and AbortSignal cancels captureRead immediately
+  st = await c.captureArm(100, 0x0F, FLAGS.REJ_XTALK | FLAGS.REJ_LOCK);
+  check(st.state === CAP_STATE.FILLING && st.pre === 100, 'CAPTURE arm accepts DET_REJ_LOCK (0x08)');
   const ac = new AbortController();
   ac.abort();
   const abCap = await c.captureRead({ size: 600, chunk: 60 }, null, ac.signal);
   check(abCap === null, 'captureRead returns null immediately when already aborted');
+  st = await c.captureCancel();
+  check(st.state === CAP_STATE.IDLE, 'CAPTURE cancel after lock arm');
   // parseCapture rejects malformed headers (zero traceDiv)
   let badHdr = false;
   try { const z = new Uint8Array(64); z[0] = 1; z[2] = 16; parseCapture(z); } catch (e) { badHdr = /invalid header/.test(e.message); }
