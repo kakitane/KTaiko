@@ -8,6 +8,7 @@ picotool|2.1.1 (pico-sdk-tools v2.1.1-0)|https://github.com/raspberrypi/pico-sdk
 w64devkit|2.6.0|https://github.com/skeeto/w64devkit/releases/download/v2.6.0/w64devkit-x64-2.6.0.7z.exe|bb212f0012a9324b8cf4104a76c07199d9c17607b4c5755632108d0432359beb|GitHub release asset digest
 # git sources (commit hashes are the pin)
 pico-sdk|2.1.1|https://github.com/raspberrypi/pico-sdk.git|bddd20f928ce76142793bef434d4f75f4af6e433|tag 2.1.1; only submodule lib/tinyusb is used (commit pinned by the SDK)
+tinyusb|pico-sdk-2.1.1|https://github.com/hathach/tinyusb.git|86ad6e56c1700e85f1c5678607a762cfe3aa2f47|pico-sdk lib/tinyusb gitlink
 pico-pio-usb|0.7.3|https://github.com/sekigon-gonnoc/Pico-PIO-USB.git|b186e36bea0f3bcc2ee94ca1fa81e7f71281443a|tag 0.7.3; J3 bench target only
 # Linux (GitHub Actions CI, .github/workflows/ci.yml); CMake comes from PyPI at the same version (PyPI has no Ninja 1.12.x)
 arm-gnu-toolchain-linux|14.2.Rel1|https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz|62a63b981fe391a9cbad7ef51b17e49aeaa3e7b0d029b36ca1e9c3b2a9b78823|official .sha256asc

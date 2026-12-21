@@ -83,7 +83,7 @@ let busyOp = false;    // serialises bulk save / defaults / preset operations
 const param = (name) => infos[byName[name]];
 let hasAux = false;
 const isReserved = (p) => (p.min === 0 && p.max === 0) || /^reserved\d+$/.test(p.name) ||
-  (!hasAux && /^aux_(key|sw)\d+$/.test(p.name));
+  (!hasAux && /^aux_(key|sw|mod|mask)\d+$/.test(p.name));
 const hitReasonJa = (flags) => (flags & FLAGS.ACCEPTED ? '受付' : flags & FLAGS.REJ_LOCK ? '排他期間で除外' : 'クロストークとして除外');
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -99,15 +99,59 @@ function downloadBlob(blob, filename) {
 let statusTimer = null;
 
 // Every value change goes through here: the board answers with the value it took, which is kept until 保存.
-let unsaved = false;
+let unsaved = false, uncertain = false, savedValues = [];
+function snapshot(values) {
+  savedValues = values.slice();
+  uncertain = false;
+  setUnsaved(false);
+}
+async function saveSettings() {
+  const owner = client;
+  const current = await owner.getAll(infos.length);
+  if (owner !== client) throw new Error('接続が変わりました');
+  await owner.save();
+  if (owner !== client) throw new Error('接続が変わりました');
+  values = current;
+  snapshot(current);
+  build();
+}
+async function undoChanges() {
+  const owner = client;
+  try {
+    const restored = await restoreSettings(owner, savedValues);
+    if (owner !== client) throw new Error('接続が変わりました');
+    values = restored;
+    build();
+    snapshot(restored);
+  } catch (e) {
+    if (owner === client) {
+      uncertain = true;
+      setUnsaved(true);
+      try {
+        const current = await owner.getAll(infos.length);
+        if (owner === client) { values = current; build(); }
+      } catch { /* leave undo enabled for retry */ }
+    }
+    throw e;
+  }
+}
 function setUnsaved(on) {
   unsaved = on;
+  $('btnUndo').disabled = !on || busyOp;
   $('btnSave').classList.toggle('unsaved', on);
   $('unsavedNote').hidden = !on;
 }
 async function setValue(id, v) {
-  values[id] = await client.set(id, v);
-  setUnsaved(true);
+  const owner = client;
+  try {
+    const accepted = await owner.set(id, v);
+    if (owner !== client) throw new Error('接続が変わりました');
+    values[id] = accepted;
+  } catch (e) {
+    if (owner === client && e.status !== 2) { uncertain = true; setUnsaved(true); }
+    throw e;
+  }
+  setUnsaved(uncertain || !sameSettings(values, savedValues));
   renderPresets();   // the 「今の設定」 mark follows every change
   syncSimpleControls();
   return values[id];
@@ -236,8 +280,7 @@ async function startDemo() {
   if (seq === connSeq && new URLSearchParams(location.search).has('calib')) { calibOpen(); calibStart(); }   // demo: run the wizard by itself
 }
 
-// End everything that belongs to the previous connection: after a reboot or an update the board starts
-// with its monitor off, so the page must not think it is still on.
+// Simple and detailed views control the same monitor stream.
 function setMonitorChecked(on) {
   $('monOn').checked = $('monOnSimple').checked = on;
 }
@@ -388,6 +431,11 @@ function applyUiMode(mode, persist) {
 }
 
 function stopSession() {
+  clearRestoreWarning();
+  if ($('updateDlg').open) $('updateDlg').close();
+  if ($('chordDlg').open) $('chordDlg').close();
+  if ($('diagDlg').open) $('diagDlg').close();
+  if ($('playDlg').open) $('playDlg').close();
   if (client) { client.onLevels = null; client.onHit = null; }
   const old = transportRef;
   transportRef = null;
@@ -403,13 +451,23 @@ function stopSession() {
   waveStop('');
 }
 
-// The board runs older firmware than the newest in this repository (demo_params.js is generated from it, CI keeps
-// it in sync): say so while it is connected (hidden with the settings, see style.css). fw '' hides it.
-function showFwNew(fw) {
-  const latest = (window.KTAIKO_DEMO || {}).fw;
-  $('fwNew').hidden = !fwOlder(fw, latest);
+function showDeviceInfo(info, demo, defaults) {
+  const board = BOARD_NAME[info.boardRev] || '不明';
+  $('devinfo').textContent = demo ? 'デモ表示中'
+    : `接続中 ・ ${board}` + (defaults ? '・設定は既定値' : '') +
+    (info.resetByWatchdog ? '・前回はウォッチドッグにより再起動（応答停止を検出）' : '');
+}
+
+// demo_params.js tracks the firmware distributed with this page.
+function showFirmware(fw, demo) {
+  const latest = window.KTAIKO_DEMO.fw;
+  const available = !demo && fwOlder(fw, latest);
+  $('fwNew').hidden = !available;
   $('fwNewVer').textContent = latest;
   $('fwNewCur').textContent = fw;
+  $('fwSummary').textContent = available ? `${fw} → ${latest}`
+    : demo ? fw : fw === latest ? `${fw}（最新）` : `${fw}（更新なし）`;
+  $('fwSummary').classList.toggle('available', available);
 }
 
 // Throws on failure (the caller reports it); returns false when the board runs in Switch mode.
@@ -446,7 +504,7 @@ async function start(transport, demo, seq = ++connSeq) {
     devProto = info.protoVersion;
     devBoardRev = info.boardRev;
     dcWin = DC_WINDOW[info.boardRev] || DC_WINDOW[2];
-    await client.monitor(false);   // match the unticked box (the board may still stream from the last connection)
+    await client.monitor(false);   // clear stale events and pause streaming while loading the settings
     if (seq !== connSeq) { await closeIfStillOurs(); return false; }
     const nextInfos = [];
     for (let id = 0; id < info.paramCount; id++) {
@@ -462,11 +520,16 @@ async function start(transport, demo, seq = ++connSeq) {
     hasAux = devBoardRev === 3 && Array.from({ length: 12 }, (_, i) => i + 1)
       .every((n) => param('aux_key' + n) && param('aux_sw' + n));
     values = nextValues;
-    $('devinfo').textContent = demo ? `デモ表示中（本体なし）— 基板 ${BOARD_NAME[info.boardRev]}・FW ${info.fw}`
-      : `接続中 — 基板 ${BOARD_NAME[info.boardRev] || '不明'}・FW ${info.fw}・ID ${info.uid}` + (info.loadResult === 0 ? '・設定は既定値' : '') +
-      (info.resetByWatchdog ? '・前回はウォッチドッグにより再起動（応答停止を検出）' : '');
+    snapshot(values);
+    const board = BOARD_NAME[info.boardRev] || '不明';
+    $('settingsActions').open = $('firmwareActions').open = false;
+    $('boardInfo').textContent = demo ? `デモ ・ ${board}` : `基板 ${board} ・ ID ${info.uid}`;
+    showDeviceInfo(info, demo, info.loadResult === 0);
     build();
-    showFwNew(demo ? '' : info.fw);
+    await client.monitor(true);
+    if (seq !== connSeq || transportRef !== transport) { await closeIfStillOurs(); return false; }
+    setMonitorChecked(true);
+    showFirmware(info.fw, demo);
     waveSupported(devProto >= 3);
     $('main').hidden = false;
     $('bootPanel').hidden = true;
@@ -474,6 +537,7 @@ async function start(transport, demo, seq = ++connSeq) {
     inUpdate = false;
     if (info.protoVersion > PROTO_VERSION) status('本体のファームウェアがこのページより新しいため、一部の機能が使えない可能性があります。ページを再読み込みしてください', true);
     else status('読み込みました');
+    await updateConnected(info, demo);
     return true;
   } catch (e) {
     await closeIfStillOurs();
@@ -610,7 +674,11 @@ function keyDupNote() {
 function cell(name, label, make) {
   const td = document.createElement('td');
   const p = param(name);
-  if (p) td.appendChild(make(p)).setAttribute('aria-label', label); else td.textContent = '—';
+  if (p) {
+    const input = td.appendChild(make(p));
+    input.id = 'p-' + name;
+    input.setAttribute('aria-label', label);
+  } else td.textContent = '—';
   return td;
 }
 
@@ -640,6 +708,46 @@ function showAuxKeys(mask, force = false) {
   });
 }
 
+function chordButton(index, sw, extra) {
+  const b = document.createElement('button');
+  const options = sw ? SW_BUTTONS.filter(([code]) => code !== 255)
+    : ['Ctrl', 'Shift', 'Alt', 'Win', '右 Ctrl', '右 Shift', '右 Alt', '右 Win'].map((name, bit) => [bit, name]);
+  const title = 'K' + index + (sw ? ' 追加ボタン' : ' 修飾キー');
+  const selected = options.filter(([bit]) => values[extra.id] & (1 << bit)).map(([, name]) => name);
+  b.textContent = selected.length ? '＋' + selected.join('＋') : (sw ? '＋ボタン' : '＋修飾');
+  b.setAttribute('aria-label', title + ' ' + selected.join('＋'));
+  b.onclick = () => {
+    const dlg = $('chordDlg'), apply = $('chordApply');
+    $('chordTitle').textContent = title;
+    $('chordError').textContent = '';
+    const boxes = [];
+    $('chordOptions').replaceChildren(...options.map(([bit, name]) => {
+      const label = document.createElement('label'), input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = 1 << bit;
+      input.checked = !!(values[extra.id] & (1 << bit));
+      label.className = 'choice';
+      label.append(input, name);
+      boxes.push(input);
+      return label;
+    }));
+    $('chordClear').onclick = () => boxes.forEach(box => { box.checked = false; });
+    $('chordClose').onclick = () => dlg.close();
+    apply.onclick = async () => {
+      const mask = boxes.reduce((m, box) => box.checked ? m | Number(box.value) : m, 0);
+      dlg.inert = true;
+      try {
+        await setValue(extra.id, mask);
+        dlg.close();
+        buildAux();
+      } catch (e) { $('chordError').textContent = formatError(e); }
+      finally { dlg.inert = false; }
+    };
+    dlg.showModal();
+  };
+  return b;
+}
+
 function buildAux() {
   $('sAux').hidden = $('auxLink').hidden = !hasAux;
   const groups = [$('auxTop'), $('auxLeft'), $('auxRight')];
@@ -656,7 +764,14 @@ function buildAux() {
     const code = values[p.id];
     const options = sw || !code || KEY_NAME[code] ? names : [...names, [code, keyName(code)]];
     label.append('K' + (i + 1), selectInput(p, options));
-    groups[Math.floor(i / 4)].append(label);
+    const item = document.createElement('div');
+    item.append(label);
+    const extra = param((sw ? 'aux_mask' : 'aux_mod') + (i + 1));
+    if (extra) {
+      params.push(extra);
+      item.append(chordButton(i + 1, sw, extra));
+    }
+    groups[Math.floor(i / 4)].append(item);
     auxLabels.push(label);
   }
   showAuxKeys(auxHeld, true);
@@ -918,6 +1033,10 @@ function waveShow(cap) {
 }
 
 function showLevels(l) {
+  if (diagnosis) {
+    sample(diagnosis.current, l, diagnosis.prev);
+    diagnosis.prev = l;
+  }
   if (hasAux && $('monOn').checked) showAuxKeys(l.keys);
   // the least delayed report gives the offset; it may creep up by 0.2 ms/s (200 ppm), so a board clock that
   // runs slower than the page's does not move the hit markers away from their peaks over a long session.
@@ -1066,6 +1185,8 @@ function clearLog() {
   $('hitCounts').textContent = $('outputCounts').textContent = $('dropped').textContent = '';
 }
 function logHit(h) {
+  if (diagnosis) diagnosis.current.hits.push(h);
+  if (playRunning && !playDemo) play.hit(h, FLAGS, OUTPUT);
   // on the chart at the first threshold crossing, in the board's clock (the HIT time is the detector's own clock)
   const result = h.output;
   const submitted = result === OUTPUT.DIRECT || result === OUTPUT.QUEUED;
@@ -1345,16 +1466,21 @@ async function calibApply() {
     $('calibStep').textContent = formatError(e);
   } finally {
     busyOp = false;
+    setUnsaved(unsaved);
     buttons.forEach((id) => { $(id).disabled = false; });
   }
 }
 
-function exportSettings() {
-  const params = {};
-  infos.forEach((p) => { if (!isReserved(p)) params[p.name] = values[p.id]; });
+function settingsParams(current) {
+  return Object.fromEntries(infos.filter(p => !isReserved(p)).map(p => [p.name, current[p.id]]));
+}
+function downloadSettings(params) {
   downloadBlob(new Blob([JSON.stringify({ format: 'ktaiko-settings', version: 1, saved: new Date().toISOString(), params }, null, 1)],
     { type: 'application/json' }), 'ktaiko-settings.json');
-  status('設定をファイルに保存しました');
+}
+function exportSettings() {
+  downloadSettings(settingsParams(values));
+  status('設定のダウンロードを開始しました');
 }
 
 // Send {name: value} to the board (settings file, preset). The mode is never changed; settings named by another
@@ -1448,10 +1574,12 @@ function savePreset() {
   status(`今の設定をプリセット「${name}」として保存しました`);
 }
 
-const BULK_BTNS = ['btnSave', 'btnSaveReboot', 'btnDefaults', 'btnImport', 'btnBoot'];
+const BULK_BTNS = ['btnSave', 'btnSaveReboot', 'btnDefaults', 'btnImport', 'btnBoot', 'btnFwNew', 'retryRestore', 'discardRestore'];
 async function runBulk(fn, okMsg) {
   if (busyOp) return;
   busyOp = true;
+  $('main').inert = true;
+  $('btnUndo').disabled = true;
   BULK_BTNS.forEach((id) => { $(id).disabled = true; });
   try {
     await fn();
@@ -1460,6 +1588,8 @@ async function runBulk(fn, okMsg) {
     status(formatError(e), true);
   } finally {
     busyOp = false;
+    $('main').inert = false;
+    setUnsaved(unsaved);
     BULK_BTNS.forEach((id) => { $(id).disabled = false; });
   }
 }
@@ -1476,8 +1606,7 @@ async function switchPreset(name) {
       if (modeId !== undefined && values[modeId] !== runningMode) await setValue(modeId, runningMode);
       const { skipped } = await applyParams(p.params);
       build();
-      await client.save();
-      setUnsaved(false);
+      await saveSettings();
       status(`プリセット「${name}」に切り替えて保存しました` + skippedNote(skipped), skipped.length > 0);
     } catch (e) {
       build();
@@ -1491,20 +1620,22 @@ function deletePreset(name) {
   if (storePresets(Presets.remove(presets, name))) status(`プリセット「${name}」を削除しました`);
 }
 
-async function act(fn, okMsg) { try { await fn(); status(okMsg); } catch (e) { status(formatError(e), true); } }
-
 // ---- leaving USB on purpose (BOOTLOADER / REBOOT)
 // The board answers and then leaves USB. The answer can also be lost when the board goes first, so the
 // disconnect event counts as success too; either way the page shows what happened instead of 「切断されました」.
-let leaving = null;    // {kind: 'boot' | 'reboot', gone}
+let leaving = null;    // {kind: 'boot' | 'direct' | 'reboot', gone}
 let inUpdate = false;  // the update guide belongs to the current state (the board went into update mode)
 
 function showLeft(kind) {
   stopSession();
   $('main').hidden = true;
   $('demoBanner').hidden = true;
-  if (kind === 'boot') {
+  if (kind === 'boot' || kind === 'direct') {
     inUpdate = true;
+    $('direct').hidden = kind !== 'direct';
+    $('manualUpdate').open = kind === 'boot';
+    $('flashGuide').hidden = $('flash').hidden = false;
+    $('flashState').textContent = '';
     $('bootState').hidden = false;
     $('bootBack').hidden = true;
     $('bootPanel').hidden = false;
@@ -1528,7 +1659,7 @@ async function leaveUsb(kind, send) {
 
 function enterBootloader() {
   if (!confirm('ファームウェア更新モードに入ります。保存していない変更は失われます。続けますか？')) return;
-  act(() => leaveUsb('boot', () => client.bootloader()), 'ファームウェア更新モードに入りました');
+  runBulk(() => leaveUsb('boot', () => client.bootloader()), 'ファームウェア更新モードに入りました');
 }
 
 // Link to the newest released firmware file. Its version comes from demo_params.js, which the test run
@@ -1536,7 +1667,8 @@ function enterBootloader() {
 function setFirmwareLink() {
   const fw = window.KTAIKO_DEMO && window.KTAIKO_DEMO.fw;
   if (!fw) return;
-  $('fwLink').href = `https://github.com/kakitane/KTaiko/raw/master/firmware/release/ktaiko-${fw}.uf2`;
+  $('fwLink').href = `firmware/ktaiko-${fw}.uf2`;
+  $('fwLink').download = 'ktaiko-' + fw + '.uf2';
   $('fwName').textContent = `ktaiko-${fw}.uf2`;
 }
 
@@ -1555,15 +1687,27 @@ window.addEventListener('load', () => {
   if (q.has('demo')) startDemo();
   if (!LINK.api()) { $('nolink').hidden = false; $('btnConnect').disabled = true; }
   else $('btnConnect').onclick = connect;
-  $('btnSave').onclick = () => runBulk(async () => { await client.save(); setUnsaved(false); }, '保存しました');
-  $('btnSaveReboot').onclick = () => runBulk(async () => { await client.save(); setUnsaved(false); await leaveUsb('reboot', () => client.reboot()); }, '保存して再起動しました');
+  $('btnUndo').onclick = () => runBulk(undoChanges, '変更を取り消しました');
+  $('btnSave').onclick = () => runBulk(saveSettings, '保存しました');
+  $('btnSaveReboot').onclick = () => runBulk(async () => { await saveSettings(); await leaveUsb('reboot', () => client.reboot()); }, '保存して再起動しました');
   $('btnDefaults').onclick = () => {
     if (!confirm('モード以外の設定を既定値に戻します（未保存）。続けますか？')) return;
-    runBulk(async () => { await client.defaults(); values = await client.getAll(infos.length); setUnsaved(true); build(); }, '既定値に戻しました（未保存）');
+    runBulk(async () => {
+      const owner = client;
+      uncertain = true;
+      setUnsaved(true);
+      await owner.defaults();
+      const current = await owner.getAll(infos.length);
+      if (client !== owner) throw new Error('接続が変わりました');
+      values = current;
+      uncertain = false;
+      setUnsaved(!sameSettings(values, savedValues));
+      build();
+    }, '既定値に戻しました（未保存）');
   };
   // leaving the page with changes that are not saved: the browser asks first (not in the demo)
-  window.addEventListener('beforeunload', (e) => { if (unsaved && client && $('demoBanner').hidden) { e.preventDefault(); e.returnValue = ''; } });
-  $('btnBoot').onclick = enterBootloader;
+  window.addEventListener('beforeunload', (e) => { if (pendingUpdate || (unsaved && client && $('demoBanner').hidden)) { e.preventDefault(); e.returnValue = ''; } });
+  $('flash').onclick = writeUpdate;
   // the guide can be closed and opened again until the board is connected again
   $('bootClose').onclick = () => { $('bootPanel').hidden = true; $('btnBootGuide').hidden = !inUpdate; };
   $('btnBootGuide').onclick = () => { $('bootPanel').hidden = false; $('btnBootGuide').hidden = true; };
@@ -1580,6 +1724,8 @@ window.addEventListener('load', () => {
   $('monOn').onchange = toggleMonitor;
   $('monOnSimple').onchange = toggleMonitor;
   $('btnExport').onclick = exportSettings;
+  initPlay();
+  initDiagnosis();
   $('btnCalib').onclick = calibOpen;
   $('btnCalibGo').onclick = calibStart;
   $('btnCalibRetry').onclick = calibStart;
@@ -1621,7 +1767,7 @@ window.addEventListener('load', () => {
     });
     // a board this page already has permission for is back on USB (after an update, a reboot or re-plugging)
     LINK.api().addEventListener('connect', (e) => {
-      if (!LINK.isBoard(e.device) || !$('main').hidden) return;
+      if (pendingUpdate?.writing || !LINK.isBoard(e.device) || !$('main').hidden) return;
       if (inUpdate) { $('bootState').hidden = true; $('bootBack').hidden = false; }
       $('devinfo').textContent = '本体が見つかりました。接続しています…';
       autoConnect(e.device);

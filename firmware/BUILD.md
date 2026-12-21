@@ -18,7 +18,8 @@ Windows 10/11 + PowerShell + Git for Windows (Git Bash). Every tool version is p
 powershell -ExecutionPolicy Bypass -File firmware\tools\setup.ps1
 ```
 Each archive is checked against the SHA256 in `toolchain.lock`; a mismatch stops the script. The Pico SDK is
-cloned at tag 2.1.1 and its HEAD commit is verified.
+cloned at tag 2.1.1 and its HEAD commit is verified. The build prefers the repository SDK over
+`PICO_SDK_PATH` and checks both the SDK and TinyUSB commits against the lock file.
 
 ## 2. Build
 ```sh
@@ -34,7 +35,8 @@ the same sources give a byte-identical `ktaiko.uf2` on Windows and on Linux. CI 
 ```sh
 sh firmware/build.sh
 cp firmware/build/ktaiko.uf2 firmware/release/ktaiko-X.Y.Z.uf2
-(cd firmware/release && sha256sum ktaiko-X.Y.Z.uf2 > ktaiko-X.Y.Z.uf2.sha256)
+(cd firmware/release && sha256sum -b ktaiko-X.Y.Z.uf2 > ktaiko-X.Y.Z.uf2.sha256)
+cp firmware/release/ktaiko-X.Y.Z.uf2* web/settings/firmware/
 ```
 A release is published by pushing the tag `vX.Y.Z` (it must match the version in `CMakeLists.txt`).
 

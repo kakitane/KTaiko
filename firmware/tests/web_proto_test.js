@@ -46,7 +46,7 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
   const c = new Client(transport);
   const info = await c.info();
   check(info.chipRev === 2, 'chip revision from INFO');
-  check(info.fw === FW && info.paramCount === 86 && info.channels === 4 && info.boardRev === 2 && info.protoVersion === PROTO_VERSION && PROTO_VERSION === 3 && info.uid === '0102030405060708',
+  check(info.fw === FW && info.paramCount === 110 && info.channels === 4 && info.boardRev === 2 && info.protoVersion === PROTO_VERSION && PROTO_VERSION === 3 && info.uid === '0102030405060708',
         'INFO decoded ' + JSON.stringify(info));
   const infos = [];
   for (let id = 0; id < info.paramCount; id++) infos.push(await c.paramInfo(id));
@@ -57,8 +57,9 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
   check(infos[59].name === 'drop_held' && infos[59].min === 0 && infos[59].max === 1 && infos[59].def === 1, 'PARAM_INFO drop_held');
   check(infos[84].name === 'face_lock_ms' && infos[84].min === 0 && infos[84].max === 50 && infos[84].def === 0, 'PARAM_INFO face_lock_ms');
   check(infos[85].name === 'rim_lock_ms' && infos[85].min === 0 && infos[85].max === 50 && infos[85].def === 0, 'PARAM_INFO rim_lock_ms');
+  check(infos[86].name === 'aux_mod1' && infos[109].name === 'aux_mask12', 'macro IDs appended');
   const vals = await c.getAll(info.paramCount);
-  check(vals.length === 86 && vals.every((v, i) => v === infos[i].def), 'GET all = defaults');
+  check(vals.length === 110 && vals.every((v, i) => v === infos[i].def), 'GET all = defaults');
   check(infos[60].name === 'aux_key1' && infos[83].name === 'aux_sw12' && vals[60] === 75 && vals[83] === 0,
         'physical keys follow the existing parameters');
   check(await c.set(84, 15) === 15 && await c.set(85, 10) === 10, 'SET same-kind lock durations');
@@ -69,7 +70,7 @@ for (const [a, b, want] of [['1.1.0', '1.2.0', true], ['0.5.2', '1.0.0', true], 
   }
   check(await c.set(84, 0) === 0 && await c.set(85, 0) === 0, 'reset same-kind lock durations');
   check(await c.set(60, 0) === 0 && await c.set(83, 255) === 255, 'disable first keyboard and last Switch key');
-  for (const [id, v] of [[60, 3], [71, 232], [72, 14], [83, 20]]) {
+  for (const [id, v] of [[60, 3], [71, 232], [72, 14], [83, 20], [86, 256], [98, 0x4000], [109, 0x100000]]) {
     let bad = false;
     try { await c.set(id, v); } catch (e) { bad = e.status === 2; }
     check(bad, 'invalid mapping rejected ' + id + '/' + v);

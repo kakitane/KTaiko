@@ -26,7 +26,7 @@ SPDX-License-Identifier = "BSD-3-Clause"
 
 # the firmware binary also contains the Pico SDK (BSD-3-Clause) and TinyUSB (MIT); see firmware/THIRD-PARTY.md
 [[annotations]]
-path = "firmware/release/*.uf2"
+path = ["firmware/release/*.uf2", "web/settings/firmware/*.uf2"]
 SPDX-FileCopyrightText = ["2026 kakitane", "2020 Raspberry Pi (Trading) Ltd.", "2018 hathach (tinyusb.org)"]
 SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause AND MIT"
 

@@ -727,7 +727,7 @@ static void test_settings(void) {
     CHECK(settings_set(&s, P_SW_TYPE, -1) == 0 && settings_set(&s, P_SW_TYPE, 2) == 0 && s.v[P_SW_TYPE] == SW_TYPE_TATACON,
           "sw_type out of range refused");
     s.v[P_SW_TYPE] = SW_TYPE_HORIPAD;
-    CHECK(P_COUNT == 86 && P_DROP_HELD == 59 && s.v[P_DROP_HELD] == 1 && s.v[P_EARLY] == 0,
+    CHECK(P_COUNT == 110 && P_DROP_HELD == 59 && s.v[P_DROP_HELD] == 1 && s.v[P_EARLY] == 0,
           "skip held inputs and disable early_decide by default");
     CHECK(settings_set(&s, P_DROP_HELD, 0) && !settings_set(&s, P_DROP_HELD, -1) && !settings_set(&s, P_DROP_HELD, 2),
           "drop_held accepts only 0 and 1");
@@ -847,6 +847,16 @@ static void test_settings(void) {
     CHECK(len > len60 && settings_unpack(buf, len60, &r, &seq, &mig) && mig && r.v[P_DROP_HELD] == 0 &&
               r.v[P_SWBTN] == SWB_LS && r.v[P_AUX_KEY] == 0x4B && r.v[P_AUX_SW + 11] == SWB_Y,
           "1.4.x record keeps custom layout and drop policy, fills only missing keys");
+    old.v[P_AUX_MOD] = 1;
+    old.v[P_AUX_MASK + 11] = 1 << SWB_R;
+    len = settings_pack(&old, 15, buf, sizeof(buf));
+    buf[6] = 86;
+    size_t len86 = 12 + 4 * 86 + 4;
+    crc = kt_crc32(buf, len86 - 4);
+    for (int i = 0; i < 4; i++) buf[len86 - 4 + i] = (uint8_t)(crc >> (8 * i));
+    CHECK(settings_unpack(buf, len86, &r, &seq, &mig) && mig && !r.v[P_AUX_MOD] &&
+          !r.v[P_AUX_MASK + 11] && !r.v[P_AUX_KEY] && r.v[P_AUX_SW + 11] == SWB_NONE,
+          "1.6.0 record retains physical keys without adding chords");
     len = settings_pack(&old, 15, buf, sizeof(buf));
     CHECK(settings_unpack(buf, len, &r, &seq, &mig) && !mig && !memcmp(&r, &old, sizeof(r)),
           "disabled physical keys survive save and reload");
@@ -1100,6 +1110,38 @@ static void test_controls(void) {
     keyout_tick(&p, &s, 1, rep);
     CHECK(rep[0] == 2 && rep[2] == 7 && rep[3] == 9 && rep[4] == 13 && rep[5] == 14 &&
               rep[6] == pc[3] && rep[7] == pc[4], "drums take priority within six ordinary slots");
+
+    settings_defaults(&s);
+    CHECK(settings_set(&s, P_AUX_MOD, 1) && settings_set(&s, P_AUX_MOD + 1, 5) &&
+          settings_set(&s, P_AUX_MASK, 1 << SWB_R) && !settings_set(&s, P_AUX_MASK, 1 << 14),
+          "modifier and Switch masks");
+    s.v[P_AUX_KEY] = 0x15; // R
+    s.v[P_AUX_KEY + 1] = 0x28; // Enter
+    keyout_init(&p);
+    p.aux_keys = 3;
+    keyout_tick(&p, &s, 0, rep);
+    CHECK(rep[0] == 5 && rep[2] == 0x15 && rep[3] == 0x28, "Ctrl+R and Ctrl+Alt+Enter");
+    p.aux_keys = 1;
+    keyout_tick(&p, &s, 1, rep);
+    CHECK(rep[0] == 1 && rep[2] == 0x15 && !rep[3], "shared Ctrl remains");
+    p.aux_keys = 0;
+    keyout_tick(&p, &s, 2, rep);
+    CHECK(!rep[0] && !rep[2], "shortcut released");
+    s.v[P_AUX_MOD + 2] = 8;
+    p.aux_keys = 7;
+    for (int i = 0; i < ROLE_COUNT; i++) keyout_hit(&p, &s, i, 3);
+    keyout_tick(&p, &s, 3, rep);
+    CHECK(rep[0] == 5 && p.started == 15 && rep[7] == 0x28, "no orphan modifier beyond six keys");
+    swout_init(&w);
+    w.aux_buttons = controls_buttons(9, &s);
+    swout_tick(&w, &s, 0, rep);
+    CHECK(rep[0] == 0x30, "L+R and shared R");
+    w.aux_buttons = controls_buttons(8, &s);
+    swout_tick(&w, &s, 1, rep);
+    CHECK(rep[0] == 0x20, "shared R remains");
+    w.aux_buttons = controls_buttons(0, &s);
+    swout_tick(&w, &s, 2, rep);
+    CHECK(!rep[0], "last R released");
 
     settings_defaults(&s);
     s.v[P_AUX_KEY] = s.v[P_KEY];

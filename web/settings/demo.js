@@ -93,6 +93,7 @@
           const id = req[2], v = i32(req, 3);
           if (id >= P.length || v < P[id].min || v > P[id].max ||
               (/^(sw_[lr]_(rim|face)_\d|aux_sw\d+)$/.test(P[id].name) && !swbtnValid(v)) ||
+              (/^aux_mask\d+$/.test(P[id].name) && (v & 0xC000)) ||
               (/^aux_key\d+$/.test(P[id].name) && v > 0 && v < 4)) r[2] = 2;
           else { values[id] = v; configure(); }
           r[pl] = id; if (id < P.length) put32(r, pl + 1, values[id]);

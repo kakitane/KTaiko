@@ -94,6 +94,8 @@ jobs:
           echo "release file: firmware/release/$REL"
           (cd firmware/release && sha256sum -c "$REL.sha256")
           cmp "firmware/release/$REL" firmware/build/ktaiko.uf2
+          cmp "firmware/release/$REL" "web/settings/firmware/$REL"
+          cmp "firmware/release/$REL.sha256" "web/settings/firmware/$REL.sha256"
       - uses: actions/upload-artifact@v7
         if: always()   # the build and logs are kept also when a check failed (to compare with release/)
         with:

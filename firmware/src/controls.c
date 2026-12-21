@@ -23,8 +23,10 @@ void controls_sample(controls_t *keys, uint16_t down, uint32_t now_ms) {
 uint32_t controls_buttons(uint16_t held, const kt_settings_t *s) {
     uint32_t buttons = 0;
     for (int i = 0; i < KT_AUX_KEYS; i++) {
+        if (!(held & (1u << i))) continue;
         unsigned b = (unsigned)s->v[P_AUX_SW + i];
-        if ((held & (1u << i)) && b <= SWB_LEFT) buttons |= 1u << b;
+        if (b <= SWB_LEFT) buttons |= 1u << b;
+        buttons |= (uint32_t)s->v[P_AUX_MASK + i];
     }
     // Opposite directions cancel on their own axis. Adjacent directions form a diagonal.
     const uint32_t vertical = (1u << SWB_UP) | (1u << SWB_DOWN);

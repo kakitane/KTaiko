@@ -90,7 +90,7 @@ async function testDemo() {
     await client.defaults();
     assert.deepEqual(await client.getAll(info.paramCount), initial);
     for (let i = 1; i <= 12; i++) {
-      for (const prefix of ['aux_key', 'aux_sw']) {
+      for (const prefix of ['aux_key', 'aux_sw', 'aux_mod', 'aux_mask']) {
         const { id } = table.params.find((p) => p.name === prefix + i);
         assert.equal((await client.paramInfo(id)).name, prefix + i);
       }

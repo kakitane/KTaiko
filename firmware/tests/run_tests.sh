@@ -53,4 +53,11 @@ if command -v node >/dev/null 2>&1; then
   node web_presets_test.js
   echo; echo "web/settings/simple.js (simple mode):"
   node web_simple_test.js
+  node web_play_test.js
+  node web_tja_test.js
+  node web_nauts_test.js
+  node web_animation_test.js
+  node web_diagnosis_test.js
+  node web_restore_test.js
+  node web_update_test.js "$FW_VER"
 fi

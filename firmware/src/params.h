@@ -74,7 +74,9 @@ enum {
     P_AUX_SW = 72,       // [12] rev 1.0 K1..K12 Switch buttons, SWB_NONE = none
     P_FACE_LOCK_MS = 84, // after a face hit no other face for this long, 0 = off (1.6.0)
     P_RIM_LOCK_MS = 85,  // after a rim hit no other rim for this long, 0 = off (1.6.0)
-    P_COUNT = 86
+    P_AUX_MOD = 86,      // [12] HID modifier byte for each keyboard shortcut
+    P_AUX_MASK = 98,     // [12] additional Switch buttons and hat directions
+    P_COUNT = 110
 };
 
 typedef struct {

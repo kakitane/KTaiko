@@ -60,6 +60,9 @@ A single firmware binary supports both revisions.
 [Apache-2.0](LICENSES/Apache-2.0.txt): firmware, board, case, home page and documentation. These parts also keep the
 licence of what they are based on:
 
+- [Test play sounds](web/settings/hit_sounds.js) from [SCC Taiko Drums](https://github.com/floe-audio/Taiko-Drums)
+  by S. Christian Collins, Subaqueous and Floe, mixed to mono, trimmed and level-adjusted
+  ([CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt)).
 - The core regulator placement and copper (`REG_ZONES` etc. in `hardware/tools/gen_layout.py`, the board and
   manufacturing files that contain them, and the L1 and CIN/COUT footprints in `hardware/lib/`) follow the Raspberry
   Pi RP2350A Minimal board: in addition [MIT](LICENSES/MIT.txt), Copyright (c) 2026 Raspberry Pi Ltd.

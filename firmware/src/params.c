@@ -12,7 +12,8 @@
     {"sw_" z "_0", 0, 255, b0}, {"sw_" z "_1", 0, 255, b1}, {"sw_" z "_2", 0, 255, b2}, {"sw_" z "_3", 0, 255, b3}
 
 #define AUX(n, pc, sw) \
-    [P_AUX_KEY + (n) - 1] = {"aux_key" #n, 0, 0xE7, pc}, [P_AUX_SW + (n) - 1] = {"aux_sw" #n, 0, 255, sw}
+    [P_AUX_KEY + (n) - 1] = {"aux_key" #n, 0, 0xE7, pc}, [P_AUX_SW + (n) - 1] = {"aux_sw" #n, 0, 255, sw}, \
+    [P_AUX_MOD + (n) - 1] = {"aux_mod" #n, 0, 255, 0}, [P_AUX_MASK + (n) - 1] = {"aux_mask" #n, 0, 0xF3FFF, 0}
 
 const param_info_t PARAM_INFO[P_COUNT] = {
     [P_MODE]          = {"mode", 0, 1, 0},
@@ -98,6 +99,7 @@ int settings_set(kt_settings_t *s, int id, int32_t value) {
     if (((id >= P_SWBTN && id < P_SWBTN + 16) || (id >= P_AUX_SW && id < P_AUX_SW + KT_AUX_KEYS)) &&
         !swbtn_valid(value)) return 0;
     if (id >= P_AUX_KEY && id < P_AUX_KEY + KT_AUX_KEYS && value && value < 4) return 0;
+    if (id >= P_AUX_MASK && id < P_AUX_MASK + KT_AUX_KEYS && (value & 0xC000)) return 0;
     s->v[id] = value;
     return 1;
 }

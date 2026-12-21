@@ -57,6 +57,7 @@
 
 | 対象 | ライセンス |
 |---|---|
+| テストプレイの[打音](web/settings/hit_sounds.js)（[SCC Taiko Drums](https://github.com/floe-audio/Taiko-Drums) をモノラル化し、長さと音量を調整） | [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt)（S. Christian Collins、Subaqueous、Floe） |
 | 内蔵電源まわりの部品配置と銅箔パターン（Raspberry Pi の RP2350A Minimal 基板を元にしたもの: `hardware/tools/gen_layout.py` の `REG_ZONES` など、それを含む基板と製造ファイル、`hardware/lib/` の L1 と CIN/COUT のフットプリント） | Apache-2.0 と [MIT](LICENSES/MIT.txt)（Copyright (c) 2026 Raspberry Pi Ltd） |
 | 部品のシンボルとフットプリント（`hardware/lib/`、KiCad の標準ライブラリからコピーして一部を変更したもの。L1 と CIN/COUT を除く） | [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt)（[KiCad ライブラリの例外](LICENSES/KiCad-libraries-exception.txt)つき） |
 | `firmware/pico_sdk_import.cmake` と、配布するファームウェア（`firmware/release/*.uf2`）に含まれる Pico SDK・TinyUSB | [BSD-3-Clause](LICENSES/BSD-3-Clause.txt)、[MIT](LICENSES/MIT.txt)（著作権の表示は [`firmware/THIRD-PARTY.md`](firmware/THIRD-PARTY.md)） |

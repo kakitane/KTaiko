@@ -102,6 +102,7 @@
       for (let first = 0; first < count; first += GET_MAX) {
         const n = Math.min(GET_MAX, count - first);
         const d = await this.request(CMD.GET, [first, n]);
+        if (d[3] !== first || d[4] !== n || d.length < 5 + 4 * n) throw new Error('設定の受信データが不正です');
         for (let i = 0; i < n; i++) out.push(i32(d, 5 + 4 * i));
       }
       return out;
@@ -109,6 +110,7 @@
     async set(id, value) {
       const b = new Uint8Array(5); b[0] = id; put32(b, 1, value);
       const d = await this.request(CMD.SET, Array.from(b));
+      if (d[3] !== id || d.length < 8) throw new Error('設定の応答が不正です');
       return i32(d, 4);
     }
     save() { return this.request(CMD.SAVE); }

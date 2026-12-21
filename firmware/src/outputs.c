@@ -102,7 +102,10 @@ int keyout_tick(keyout_t *k, const kt_settings_t *s, uint32_t now_us, uint8_t re
         if (!(k->aux_keys & (1u << i))) continue;
         uint8_t code = (uint8_t)s->v[P_AUX_KEY + i];
         // Leave an up report before a queued hit, even if a physical key shares its usage.
-        if (!key_wanted(k, s, code)) report_add(report, code);
+        if (!code || key_wanted(k, s, code)) continue;
+        report_add(report, code);
+        // Never send an orphan modifier if the six ordinary slots are full.
+        if (report_has(report, code)) report[0] |= (uint8_t)s->v[P_AUX_MOD + i];
     }
     int changed = memcmp(report, k->last, 8) != 0;
     memcpy(k->last, report, 8);
